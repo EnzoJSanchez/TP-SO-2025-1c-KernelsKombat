@@ -1,0 +1,117 @@
+#include <../include/init_kernel.h>
+
+t_config_kernel *config_kernel;
+t_log *logger_kernel;
+t_hilos *hilos;
+int pid_AI_global;
+
+//t_io *interfaz_io;
+int socket_cpu;
+void iniciar_modulo(char *ruta_config)
+{   
+    //logger_kernel = log_create("logs_kernel.log", "KERNEL", true, LOG_LEVEL_TRACE);
+    cargar_config_kernel(ruta_config);
+    pid_AI_global = 0;
+    hilos = malloc(sizeof(t_hilos));
+    inicializar_semaforos();
+    inicializar_hilos_largo_plazo();
+}
+void cargar_config_kernel(char *ruta_config)
+{
+    t_config *config = iniciar_config(ruta_config, logger_kernel);
+    config_kernel = malloc(sizeof(t_config_kernel));
+    config_kernel->algoritmo_planif = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
+    config_kernel->ip_cpu = config_get_string_value(config, "IP_CPU");
+    config_kernel->ip_memoria = config_get_string_value(config, "IP_MEMORIA");
+    config_kernel->puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    logger_kernel = log_create("logs_kernel.log", "KERNEL", true, log_level_from_string(strdup(config_get_string_value(config, "LOG_LEVEL"))));
+    config_kernel->log_level = config_get_string_value(config, "LOG_LEVEL");
+    config_kernel->puerto_dispatch = config_get_string_value(config, "PUERTO_CPU_DISPATCH");
+    config_kernel->puerto_interrupt = config_get_string_value(config, "PUERTO_CPU_INTERRUPT");
+    config_kernel->quantum = config_get_int_value(config, "QUANTUM");
+
+    log_trace(logger_kernel, "configuracion cargada");
+}
+void inicializar_semaforos()
+{
+}
+
+int conectar_a_memoria()
+{
+    int conexion_memoria = crear_conexion(
+        logger_kernel, "MEMORIA", config_kernel->ip_memoria, config_kernel->puerto_memoria);
+    return conexion_memoria;
+}
+void generar_conexiones_a_cpu()
+{
+    pthread_t conexion_cpu_dispatch_hilo;
+    pthread_t conexion_cpu_interrupt_hilo;
+    log_trace(logger_kernel, "ip cpu:%s",config_kernel->ip_cpu);
+
+    log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
+    // conecta a por dispatch a cpu
+    config_kernel->conexion_cpu_dispatch = crear_conexion(
+        logger_kernel, "CPU", config_kernel->ip_cpu, config_kernel->puerto_dispatch);
+        if(config_kernel->conexion_cpu_dispatch>0)
+            log_trace(logger_kernel, "conectado a cpu");
+
+
+    // pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, (void *)&(config_kernel->conexion_cpu_dispatch));
+     pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, NULL);
+    pthread_detach(conexion_cpu_dispatch_hilo);
+    
+
+    // conecta a por interrupt a cpu
+    config_kernel->conexion_cpu_interrupt = crear_conexion(logger_kernel, "CPU", config_kernel->ip_cpu, config_kernel->puerto_interrupt);
+    // pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) procesar_conexion_interrupt, (void *)&(config_kernel->conexion_cpu_interrupt));
+    // pthread_detach(conexion_cpu_interrupt_hilo);
+}
+
+// void iniciar_interfaz_io()
+// {
+//     t_io *interfaz_io = malloc(sizeof(t_io));
+//     interfaz_io->en_ejecucion = false;
+//     interfaz_io->thread_en_io = NULL;
+//     interfaz_io->threads_en_espera = list_create();
+// }
+void enviar_respuesta_syscall_a_cpu(int respuesta){
+    log_trace(logger_kernel,"enviada respuesat de syscall");
+    t_paquete *paquete=crear_paquete(RESPUESTA_SYSCALL);
+    agregar_a_paquete(paquete, &respuesta,sizeof(int) );
+    enviar_paquete(paquete,config_kernel->conexion_cpu_interrupt);
+    eliminar_paquete(paquete);
+}
+void procesar_conexion_dispatch()
+{
+    // TODO: operaciones a ejecutar
+    while (1)
+    {
+
+        int fd_conexion_cpu = config_kernel->conexion_cpu_dispatch;
+        int operacion = recibir_operacion(fd_conexion_cpu);
+        log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
+        switch (operacion)
+        {
+        
+        case PROCESO_CREAR:
+            t_list *params_para_creacion = recibir_paquete(fd_conexion_cpu);
+            // char *ruta_codigo = list_get(params_para_creacion, 0);
+            // int tamanio_proceso = *((int *)list_get(params_para_creacion, 1));
+            // int prioridad_main = *((int *)list_get(params_para_creacion, 2));
+
+            // process_create(ruta_codigo, tamanio_proceso, prioridad_main);
+
+            
+            // //enviar_thread_a_cpu(sigue_ejecutando,fd_conexion_cpu);
+            // enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
+            // list_destroy_and_destroy_elements(params_para_creacion, free);
+            break;
+        
+        default:
+            log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE CPU ");
+            
+            return EXIT_FAILURE;
+         break;
+        }
+    }
+}
