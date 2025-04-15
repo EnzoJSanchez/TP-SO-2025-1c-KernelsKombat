@@ -52,9 +52,9 @@ void iniciar_conexiones(char* ip_memoria){
    //  socket_filesystem = crear_conexion(logger_memoria, "File System", cfg_memoria->IP_FILESYSTEM, cfg_memoria->PUERTO_FILESYSTEM);
 }
 
-int crear_socket_fs(){
-    return  crear_conexion(logger_memoria, "File System", cfg_memoria->IP_FILESYSTEM, cfg_memoria->PUERTO_FILESYSTEM);
-}
+//int crear_socket_fs(){
+//    return  crear_conexion(logger_memoria, "File System", cfg_memoria->IP_FILESYSTEM, cfg_memoria->PUERTO_FILESYSTEM);
+//}
 
 
 /*

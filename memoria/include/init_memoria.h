@@ -22,15 +22,15 @@
 
 typedef struct{
     char* PUERTO_ESCUCHA;
-    char* IP_FILESYSTEM;
-    char* PUERTO_FILESYSTEM;
     uint32_t TAM_MEMORIA;
-    char* PATH_INSTRUCCIONES;
-    uint32_t RETARDO_RESPUESTA;
-    char* ESQUEMA;
-    char* ALGORITMO_BUSQUEDA;
-    char** PARTICIONES;
+    uint32_t TAM_PAGINA;
+    uint32_t ENTRADAS_POR_TABLA;
+    uint32_t CANTIDAD_NIVELES;
+    uint32_t RETARDO_MEMORIA;
+    char* PATH_SWAPFILE;
+    uint32_t RETARDO_SWAP;
     char* LOG_LEVEL;
+    char* DUMP_PATH;
 } t_config_memoria;
 
 typedef struct {

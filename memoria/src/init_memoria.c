@@ -62,17 +62,17 @@ int checkProperties(char *path_config){
     }
 
     char *properties[] = {
-            "PUERTO_ESCUCHA",
-            "IP_FILESYSTEM",
-            "PUERTO_FILESYSTEM",
-            "TAM_MEMORIA",
-            "PATH_INSTRUCCIONES",
-            "RETARDO_RESPUESTA",
-            "ESQUEMA",
-            "ALGORITMO_BUSQUEDA",
-            "PARTICIONES",
-            "LOG_LEVEL",
-            NULL
+        "PUERTO_ESCUCHA",
+        "TAM_MEMORIA",
+        "TAM_PAGINA",
+        "ENTRADAS_POR_TABLA",
+        "CANTIDAD_NIVELES",
+        "RETARDO_MEMORIA",
+        "PATH_SWAPFILE",
+        "RETARDO_SWAP",
+        "LOG_LEVEL",
+        "DUMP_PATH",
+        NULL
             };
 
     //Verifico si falta alguna de las propiedades en confid
@@ -86,7 +86,7 @@ int checkProperties(char *path_config){
 }
 
 
-//Cargo todas las configuracionde en las variables tipo config
+//Cargo todas las configuraciones en las variables tipo config
 int cargar_configuracion(char *path_config){
 
     file_cfg_memoria = config_create(path_config);
@@ -94,23 +94,23 @@ int cargar_configuracion(char *path_config){
     //Cargo en la variable tipo config las configuraciones iniciales
     cfg_memoria->PUERTO_ESCUCHA = strdup(config_get_string_value(file_cfg_memoria, "PUERTO_ESCUCHA"));
 
-    cfg_memoria->IP_FILESYSTEM = strdup(config_get_string_value(file_cfg_memoria, "IP_FILESYSTEM"));
-
-    cfg_memoria->PUERTO_FILESYSTEM = strdup(config_get_string_value(file_cfg_memoria, "PUERTO_FILESYSTEM"));
-
     cfg_memoria->TAM_MEMORIA = config_get_int_value(file_cfg_memoria, "TAM_MEMORIA");
 
-    cfg_memoria->PATH_INSTRUCCIONES = strdup(config_get_string_value(file_cfg_memoria, "PATH_INSTRUCCIONES"));
+    cfg_memoria->TAM_PAGINA = config_get_int_value(file_cfg_memoria, "TAM_PAGINA");
+    
+    cfg_memoria->ENTRADAS_POR_TABLA = config_get_int_value(file_cfg_memoria, "ENTRADAS_POR_TABLA");
 
-    cfg_memoria->RETARDO_RESPUESTA = config_get_int_value(file_cfg_memoria, "RETARDO_RESPUESTA");
+    cfg_memoria->CANTIDAD_NIVELES = config_get_int_value(file_cfg_memoria, "CANTIDAD_NIVELES");
 
-    cfg_memoria->ESQUEMA = strdup(config_get_string_value(file_cfg_memoria, "ESQUEMA"));
+    cfg_memoria->RETARDO_MEMORIA = config_get_int_value(file_cfg_memoria, "RETARDO_MEMORIA");
 
-    cfg_memoria->ALGORITMO_BUSQUEDA = strdup(config_get_string_value(file_cfg_memoria, "ALGORITMO_BUSQUEDA"));
+    cfg_memoria->PATH_SWAPFILE = strdup(config_get_string_value(file_cfg_memoria, "PATH_SWAPFILE"));
 
-    cfg_memoria->PARTICIONES = config_get_array_value(file_cfg_memoria, "PARTICIONES");
+    cfg_memoria->RETARDO_SWAP = config_get_int_value(file_cfg_memoria, "RETARDO_SWAP");
 
     cfg_memoria->LOG_LEVEL = strdup(config_get_string_value(file_cfg_memoria, "LOG_LEVEL"));
+
+    cfg_memoria->DUMP_PATH = strdup(config_get_string_value(file_cfg_memoria, "DUMP_PATH"));
 
 
     config_destroy(file_cfg_memoria);
