@@ -126,6 +126,11 @@ typedef struct
     char* PUERTO_MEMORIA;
     char* PUERTO_ESCUCHA_DISPATCH;
     char* PUERTO_ESCUCHA_INTERRUPT;
+    int ENTRADAS_TLB;
+    char *REEMPLAZO_TLB;
+    int ENTRADAS_CACHE;
+    char *REEMPLAZO_CACHE;
+    int RETARDO_CACHE;
     char *LOG_LEVEL;
 } t_config_cpu;
 

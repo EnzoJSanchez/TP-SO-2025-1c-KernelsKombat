@@ -3,13 +3,12 @@
 t_config_kernel *config_kernel;
 t_log *logger_kernel;
 t_hilos *hilos;
+char *ip_cpu;
 int pid_AI_global;
-
-//t_io *interfaz_io;
 int socket_cpu;
 void iniciar_modulo(char *ruta_config)
 {   
-    //logger_kernel = log_create("logs_kernel.log", "KERNEL", true, LOG_LEVEL_TRACE);
+    ip_cpu = "127.0.0.0";
     cargar_config_kernel(ruta_config);
     pid_AI_global = 0;
     hilos = malloc(sizeof(t_hilos));
@@ -20,15 +19,17 @@ void cargar_config_kernel(char *ruta_config)
 {
     t_config *config = iniciar_config(ruta_config, logger_kernel);
     config_kernel = malloc(sizeof(t_config_kernel));
-    config_kernel->algoritmo_planif = config_get_string_value(config, "ALGORITMO_PLANIFICACION");
-    config_kernel->ip_cpu = config_get_string_value(config, "IP_CPU");
+    config_kernel->algoritmo_planif = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
+    config_kernel->algoritmo_planif_largo_plazo = config_get_string_value(config, "ALGORITMO_INGRESO_A_READY");
     config_kernel->ip_memoria = config_get_string_value(config, "IP_MEMORIA");
     config_kernel->puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
     logger_kernel = log_create("logs_kernel.log", "KERNEL", true, log_level_from_string(strdup(config_get_string_value(config, "LOG_LEVEL"))));
     config_kernel->log_level = config_get_string_value(config, "LOG_LEVEL");
-    config_kernel->puerto_dispatch = config_get_string_value(config, "PUERTO_CPU_DISPATCH");
-    config_kernel->puerto_interrupt = config_get_string_value(config, "PUERTO_CPU_INTERRUPT");
-    config_kernel->quantum = config_get_int_value(config, "QUANTUM");
+    config_kernel->puerto_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
+    config_kernel->puerto_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
+    config_kernel->puerto_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+    config_kernel->alfa = config_get_double_value(config, "ALFA");
+    config_kernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
 
     log_trace(logger_kernel, "configuracion cargada");
 }
@@ -46,12 +47,12 @@ void generar_conexiones_a_cpu()
 {
     pthread_t conexion_cpu_dispatch_hilo;
     pthread_t conexion_cpu_interrupt_hilo;
-    log_trace(logger_kernel, "ip cpu:%s",config_kernel->ip_cpu);
+    log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
 
     log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
     // conecta a por dispatch a cpu
     config_kernel->conexion_cpu_dispatch = crear_conexion(
-        logger_kernel, "CPU", config_kernel->ip_cpu, config_kernel->puerto_dispatch);
+        logger_kernel, "CPU", ip_cpu, config_kernel->puerto_dispatch);
         if(config_kernel->conexion_cpu_dispatch>0)
             log_trace(logger_kernel, "conectado a cpu");
 
@@ -62,7 +63,7 @@ void generar_conexiones_a_cpu()
     
 
     // conecta a por interrupt a cpu
-    config_kernel->conexion_cpu_interrupt = crear_conexion(logger_kernel, "CPU", config_kernel->ip_cpu, config_kernel->puerto_interrupt);
+    config_kernel->conexion_cpu_interrupt = crear_conexion(logger_kernel, "CPU", ip_cpu, config_kernel->puerto_interrupt);
     // pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) procesar_conexion_interrupt, (void *)&(config_kernel->conexion_cpu_interrupt));
     // pthread_detach(conexion_cpu_interrupt_hilo);
 }

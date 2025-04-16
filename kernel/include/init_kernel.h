@@ -11,14 +11,16 @@ typedef struct
     /* data */
     char *ip_memoria;
     char *puerto_memoria;
-    char *ip_cpu;
     char *puerto_dispatch;
     char *puerto_interrupt;
-    char *algoritmo_planif;
-    int quantum;
+    char *puerto_io;
+    char *algoritmo_planif; 
+    char *algoritmo_planif_largo_plazo;
+    int tiempo_suspension; 
+    double alfa;
     char *log_level;
-    int conexion_cpu_dispatch;
-    int conexion_cpu_interrupt;
+    int conexion_cpu_dispatch;  //NO SE USA
+    int conexion_cpu_interrupt;  //NO SE USA
 
 } t_config_kernel;
 

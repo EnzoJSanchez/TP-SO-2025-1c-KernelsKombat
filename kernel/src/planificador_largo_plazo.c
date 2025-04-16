@@ -22,14 +22,12 @@ void inicializar_listas() {
 }
 void inicializar_hilos_largo_plazo(){
     pthread_create(&(hilos->hilo_planif_largo_plazo),NULL,planificar_procesos,NULL);
-
 }
 
 void* planificar_procesos(){
     
     while (1) {
-
-       
+        
     }
     return NULL; 
 }

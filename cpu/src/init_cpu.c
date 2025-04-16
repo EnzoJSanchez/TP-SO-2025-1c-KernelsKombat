@@ -49,9 +49,20 @@ int cargar_configuracion(char *path) {
     cfg_cpu->PUERTO_ESCUCHA_INTERRUPT = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_ESCUCHA_INTERRUPT"));
     log_trace(logger_cpu, "PUERTO_ESCUCHA_INTERRUPT cargado correctamente: %s", cfg_cpu->PUERTO_ESCUCHA_INTERRUPT);
 
+    cfg_cpu->ENTRADAS_TLB = config_get_int_value(file_cfg_cpu, "ENTRADAS_TLB");
+
+        cfg_cpu->REEMPLAZO_TLB = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_TLB"));
+    log_trace(logger_cpu, "REEMPLAZO_TLB cargado correctamente: %s", cfg_cpu->REEMPLAZO_TLB);
+
+    cfg_cpu->ENTRADAS_CACHE = config_get_int_value(file_cfg_cpu, "ENTRADAS_CACHE");
+
+    cfg_cpu->REEMPLAZO_CACHE = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_CACHE"));
+    log_trace(logger_cpu, "REEMPLAZO_CACHE cargado correctamente: %s", cfg_cpu->REEMPLAZO_CACHE);
+
+    cfg_cpu->RETARDO_CACHE = config_get_int_value(file_cfg_cpu, "RETARDO_CACHE");
+
     cfg_cpu-> LOG_LEVEL = strdup(config_get_string_value(file_cfg_cpu, "LOG_LEVEL"));
     log_trace(logger_cpu, "LOG LEVEL cargado correctamente: %s", cfg_cpu->LOG_LEVEL);
-
 
     log_trace(logger_cpu, "Archivo de configuracion cargado correctamente");
     config_destroy(file_cfg_cpu);

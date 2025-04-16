@@ -1,6 +1,7 @@
 #include "../include/main.h"
 int main(int argc, char* argv[]) {
     char* path_config = "config/kernel.config";//argv[1];
+    int tamanio_proceso = 1;//argv[2];
     iniciar_modulo(path_config);
     generar_conexiones_a_cpu();
         //    int conexion=conectar_a_memoria();

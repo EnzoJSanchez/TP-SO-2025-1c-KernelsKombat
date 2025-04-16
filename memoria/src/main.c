@@ -5,7 +5,7 @@ int main(int argc, char* argv[]) {
     //char* path_config = argv[1];              //para correr por consola
     char* path_config = "config/memoria.config";   //para correr por vsc(debug)
 
-    char* ip_memoria = "127.0.0.0"; //argv[2];                //para correr por consola
+    char* ip_memoria = "127.0.0.1"; //argv[2];                //para correr por consola
     
     //-------------------Configuraciones---------------------------
     if (!init(path_config) || !cargar_configuracion(path_config)) {
