@@ -1,6 +1,7 @@
 #ifndef KERNEL_H_
 #define KERNEL_H_
 #include "../../utils/src/utils.h"
+#include "semaphore.h"
 #include <commons/collections/list.h>
 #define HILO_MAIN 0
 #define SIN_ASIGNAR -1
@@ -87,13 +88,34 @@ extern t_hilos *hilos;
 //---------------------------SEMAFOROS------------------------
 
 
+typedef struct{
+    //TODO: agregar todos los semaforos globales aca
+    sem_t mutex_lista_new;
+    sem_t mutex_lista_ready;
+    sem_t mutex_lista_exit;
+    sem_t mutex_lista_exec;
+    sem_t mutex_lista_blocked;
+    
+    sem_t inicializar_planificador;
+    sem_t sem_procesos_new;//contado de procesos en new
+    sem_t sem_procesos_ready;
+    sem_t sem_espacio_liberado_por_proceso;
+    sem_t mutex_lista_global_procesos;
+    sem_t contador_threads_en_ready;
+    sem_t espacio_en_cpu;
+    //sem_t mutex_interfaz_io;
+    //sem_t contador_tcb_en_io;
+    sem_t sem_io_sleep_en_uso;
+    sem_t sem_io_solicitud;
+    sem_t sem_sleep_io;
+    sem_t sem_finalizacion_ejecucion_cpu;
 
-// typedef struct{
-//     t_list* threads_en_espera;
-//     t_tcb* thread_en_io;
-//     bool en_ejecucion;
-// }t_io;
-// extern t_io* interfaz_io;
+
+    sem_t mutex_conexion_dispatch;
+    sem_t conexion_memoria_dump;
+}t_semaforos;
+extern t_semaforos* semaforos;
+
 //------------------------------LISTAS-------------------------
 extern t_list* lista_ready; 
 extern t_list* lista_exec;

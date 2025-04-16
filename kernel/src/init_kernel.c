@@ -3,6 +3,7 @@
 t_config_kernel *config_kernel;
 t_log *logger_kernel;
 t_hilos *hilos;
+t_semaforos *semaforos;
 char *ip_cpu;
 int pid_AI_global;
 int socket_cpu;
@@ -12,6 +13,7 @@ void iniciar_modulo(char *ruta_config)
     cargar_config_kernel(ruta_config);
     pid_AI_global = 0;
     hilos = malloc(sizeof(t_hilos));
+    semaforos = malloc(sizeof(t_semaforos));
     inicializar_semaforos();
     inicializar_hilos_largo_plazo();
 }
@@ -35,6 +37,25 @@ void cargar_config_kernel(char *ruta_config)
 }
 void inicializar_semaforos()
 {
+        sem_init(&(semaforos->mutex_lista_new), 0, 1);
+    sem_init(&(semaforos->mutex_lista_ready), 0, 1);
+    sem_init(&(semaforos->mutex_lista_exit), 0, 1);
+    sem_init(&(semaforos->mutex_lista_exec), 0, 1);
+    sem_init(&(semaforos->mutex_lista_blocked), 0, 1);
+    sem_init(&(semaforos->inicializar_planificador), 0, 0);
+    sem_init(&(semaforos->sem_procesos_new), 0, 0);
+    sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
+    sem_init(&(semaforos->espacio_en_cpu), 0, 1);
+    sem_init(&(semaforos->contador_threads_en_ready), 0, 0);
+    //sem_init(&(semaforos->mutex_interfaz_io), 0, 1);
+    //sem_init(&(semaforos->contador_tcb_en_io),0,0);
+    sem_init(&(semaforos->sem_io_sleep_en_uso),0,0); 
+    sem_init(&(semaforos->sem_io_solicitud),0,0);
+    sem_init(&(semaforos->sem_sleep_io),0,0);
+    sem_init(&(semaforos->sem_finalizacion_ejecucion_cpu),0,0);
+
+    sem_init(&(semaforos->mutex_conexion_dispatch),0,1);
+    sem_init(&(semaforos->conexion_memoria_dump),0,0);
 }
 
 int conectar_a_memoria()
@@ -56,9 +77,7 @@ void generar_conexiones_a_cpu()
         if(config_kernel->conexion_cpu_dispatch>0)
             log_trace(logger_kernel, "conectado a cpu");
 
-
-    // pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, (void *)&(config_kernel->conexion_cpu_dispatch));
-     pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, NULL);
+    pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, NULL);
     pthread_detach(conexion_cpu_dispatch_hilo);
     
 

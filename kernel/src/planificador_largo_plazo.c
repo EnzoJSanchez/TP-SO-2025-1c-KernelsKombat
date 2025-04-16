@@ -27,7 +27,18 @@ void inicializar_hilos_largo_plazo(){
 void* planificar_procesos(){
     
     while (1) {
-        
+        sem_wait(&(semaforos->sem_procesos_new));//se ingreso un proceso
+      
+
+        sem_wait(&(semaforos->mutex_lista_new));
+        t_pcb* un_pcb=NULL;
+        un_pcb=list_get(lista_new,0);
+        sem_post(&(semaforos->mutex_lista_new));
+
+        if (un_pcb == NULL) {
+            
+            continue;
+        }
     }
     return NULL; 
 }

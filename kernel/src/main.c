@@ -1,6 +1,7 @@
 #include "../include/main.h"
 int main(int argc, char* argv[]) {
-    char* path_config = "config/kernel.config";//argv[1];
+    char* path_config = "config/kernel.config";
+    char* path_instrucciones = "";//argv[1];
     int tamanio_proceso = 1;//argv[2];
     iniciar_modulo(path_config);
     generar_conexiones_a_cpu();
@@ -9,7 +10,7 @@ int main(int argc, char* argv[]) {
         // send(conexion,&soli_hand, sizeof(uint32_t), MSG_WAITALL);
         // log_trace(logger_kernel,"ENIVADO DESDE MAIN");
     
-    //process_create(argv[2],tamanio,HILO_MAIN);//PROCESO KERNEL INICIAL
+    process_create(path_instrucciones,tamanio_proceso,HILO_MAIN);//PROCESO KERNEL INICIAL
     log_trace(logger_kernel,"main envio a crear procesos y espera a que se termine el planificador largo plazo(while 1)");
     //  mostrar_pcb(list_get(lista_new,0),logger_kernel);
     //  mostrar_pcb(list_get(lista_new,1),logger_kernel);    
