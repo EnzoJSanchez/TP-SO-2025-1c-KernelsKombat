@@ -132,7 +132,7 @@ void* serializar_paquete(t_paquete* paquete, int bytes)
 }
 
 int crear_conexion(t_log* logger, const char* server_name, char* ip, char* puerto) {
- printf("Entro crear_conexion\n");
+ 	//printf("Entro crear_conexion\n");
     struct addrinfo hints, *servinfo;
 
     // Init de hints
@@ -164,7 +164,7 @@ int crear_conexion(t_log* logger, const char* server_name, char* ip, char* puert
         freeaddrinfo(servinfo);
         return 0;
     } else
-        log_trace(logger, "Cliente conectado en %s:%s (a %s)\n", ip, puerto, server_name);
+        log_info(logger, "Cliente conectado en %s:%s (a %s)\n", ip, puerto, server_name);
 
     freeaddrinfo(servinfo);
 
@@ -288,7 +288,7 @@ void enviar_paquete(t_paquete* paquete, int socket_cliente)
 	void* a_enviar = serializar_paquete(paquete, bytes);
 
 	send(socket_cliente, a_enviar, bytes, 0);
-    printf("ya envie\n"); 
+    //printf("ya envie\n"); 
 	free(a_enviar);
 }
 
