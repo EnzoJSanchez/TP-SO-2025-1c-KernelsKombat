@@ -1,30 +1,28 @@
 #include "../include/main.h"
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[])
+{
 
-    //char* path_config = argv[1];              //para correr por consola
-    char* path_config = "config/memoria.config";   //para correr por vsc(debug)
+    char *path_config = "config/memoria.config";
 
-    char* ip_memoria = "127.0.0.1"; //argv[2];                //para correr por consola
-    
-    //-------------------Configuraciones---------------------------
-    if (!init(path_config) || !cargar_configuracion(path_config)) {
+    char *ip_memoria = "127.0.0.1";
+
+    if (!init(path_config) || !cargar_configuracion(path_config))
+    {
 
         cerrar_programa();
         return EXIT_FAILURE;
     }
 
-    //-------------------Variables---------------------------
-    if (!inicializar_memoria()) {
+    if (!inicializar_memoria())
+    {
         cerrar_programa();
         return EXIT_FAILURE;
     }
     log_trace(logger_memoria, "Se inicio correctamente la Memoria");
 
-    //-------------------Servidores------------------------
-    iniciar_servidores(ip_memoria);
-    log_trace(logger_memoria, "Se inicio correctamente los servidores");
+    iniciar_conexiones(ip_memoria);
+    log_trace(logger_memoria, "Se iniciaron correctamente los servers");
 
-    //void cerrar_programa();
     return 0;
 }

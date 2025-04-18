@@ -8,16 +8,6 @@
 #include "../include/init_memoria.h"
 #include "../include/utils_memoria.h"
 
-
-//----------------------------------Estructuras---------------------------------
-
-
-
-//----------------------------------Variables Externs-------------------------
-
-
-
-//----------------------------------Prototipos---------------------------------
 void memoria_atender_cpu();
 void memoria_atender_kernel(void* arg);
 
