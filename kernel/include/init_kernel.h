@@ -34,8 +34,12 @@ typedef enum estado{
     READY,
     EXEC,
     BLOCKED,
+    SUSBLOCKED,
+    SUSREADY,
     EXIT
 } t_estado;
+
+/*
 typedef struct 
 {
     //atrib minimos requeridos
@@ -50,6 +54,17 @@ typedef struct
     char* ruta_pseudocodigo;
     int prioridad_th_main;
 } t_pcb;
+*/
+
+typedef struct{
+    uint32_t pid;
+    uint32_t pc;
+    t_estado estado;
+    t_list* metricasDeEstado;
+    t_list* metricasDeTiempo;
+    uint32_t tamanio_proceso;
+    char* ruta_pseudocodigo;
+}t_pcb;
 
 typedef struct t_tcb{
     /* data */
@@ -95,6 +110,8 @@ typedef struct{
     sem_t mutex_lista_exit;
     sem_t mutex_lista_exec;
     sem_t mutex_lista_blocked;
+    sem_t mutex_lista_susready;
+    sem_t mutex_lista_susblocked;
     
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
@@ -166,7 +183,7 @@ void enviar_thread_a_cpu(t_tcb* tcb_a_ejetucar,int socket_dispatch);
 void ejecutar_io(int tiempo);
 void *manejar_bloqueados();
 
-void *interrupcion_quantum();
+
 t_mutex* buscar_mutex(char* recurso,int pid);
 void asignar_mutex(t_tcb * tcb, t_mutex* mutex);
 t_tcb* asignar_mutex_al_siguiente_thread(t_mutex* mutex);
