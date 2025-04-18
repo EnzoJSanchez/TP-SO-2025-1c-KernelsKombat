@@ -1,14 +1,10 @@
 #include "../include/init_memoria.h"
 
-int socket_memoria;
-int socket_cpu;
-// int socket_kernel;
+
 
 t_log *logger_memoria;
-t_config *file_cfg_memoria;
 t_config_memoria *cfg_memoria;
 
-void *memoria_usuario; // espacio de usuario
 
 // Funcion que hace la inicializacion de las config y logger
 int init(char *path_config)
@@ -55,7 +51,7 @@ int checkProperties(char *path_config)
 int cargar_configuracion(char *path_config)
 {
 
-    file_cfg_memoria = config_create(path_config);
+    t_config *file_cfg_memoria = config_create(path_config);
 
     // Cargo en la variable tipo config las configuraciones iniciales
     cfg_memoria->PUERTO_ESCUCHA = strdup(config_get_string_value(file_cfg_memoria, "PUERTO_ESCUCHA"));
