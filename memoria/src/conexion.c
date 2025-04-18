@@ -1,11 +1,7 @@
 #include "../include/conexion.h"
+int socket_memoria;
+int socket_cpu;
 
-// Funcion que inicia los servidores y sockets
-void iniciar_servidores(char *ip_memoria)
-{
-
-    iniciar_conexiones(ip_memoria);
-}
 
 // Funcion que inicia los socket de memoria y los demas modulos
 void iniciar_conexiones(char *ip_memoria)

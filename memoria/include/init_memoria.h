@@ -12,13 +12,6 @@
 #include <commons/bitarray.h>
 #include <commons/collections/list.h>
 
-//#include "../include/memoria_usuario.h"
-
-
-//#include "../include/instrucciones.h"
-
-
-//----------------------------------Estructuras---------------------------------
 
 typedef struct{
     char* PUERTO_ESCUCHA;
@@ -158,10 +151,6 @@ extern void* memoria_usuario;
 extern pthread_mutex_t mutex_memoria;
 
 
-//----------------------------------Prototipos---------------------------------
-
-
-//int inicializar_configuraion(char* path_config);
 t_config_memoria *cfg_memoria_start();
 int init(char *path_config);
 int checkProperties(char *path_config);
@@ -170,10 +159,6 @@ int cargar_configuracion(char *path_config);
 int inicializar_memoria();
 
 void cerrar_programa();
-
-void mostrar_instrucciones(t_list* lista_de_instrucciones);
-
-char* generar_nombre_archivo(uint32_t pid, uint32_t tid);
 
 
 #endif /* MEMORIA_H */
