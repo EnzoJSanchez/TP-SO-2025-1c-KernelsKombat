@@ -146,7 +146,7 @@ void crear_hilo_planificador_prioridades();
 void crear_hilo_planificador_colas_multinivel();
 void *planificar_fifo();
 void *planificar_prioridades();
-void *planificar_colas_multinivel();
+void *planificar_colas_multinivel(); 
 void pasar_new_a_ready();
 void pasar_ready_a_exit();
 void pasar_new_a_exit();
