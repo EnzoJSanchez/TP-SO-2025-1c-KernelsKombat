@@ -6,7 +6,7 @@
 #include "../include/init_cpu.h"
 #include "../../utils/src/utils.h"
 #include <signal.h>
-#include<commons/config.h>
+#include <commons/config.h>
 #include <pthread.h>
 #include <math.h>
 

@@ -1,8 +1,3 @@
-#include <stdlib.h>
-#include <stdio.h>
-
-#include <commons/config.h>
-#include <pthread.h>
 #include "../include/main.h"
 
 char *path_config;
@@ -17,9 +12,7 @@ int conexion_kernel_dispatch = -1;
 int conexion_kernel_interrupt = -1;
 
 sem_t sem_valor_instruccion;
-
 sem_t sem_valor_registro_recibido;
-
 sem_t sem_valor_base_particion;
 sem_t sem_servidor_creado;
 sem_t sem_interrupcion_kernel;
@@ -38,6 +31,8 @@ sem_t semaforo_binario_nuevo_proceso;
 sem_t semaforo_sincro_contexto_syscall;
 
 int socket_memoria;
+int socket_kernel_dispatch;
+int socket_kernel_interrupt;
 
 uint32_t valor_registro_obtenido;
 int rta_resize;
@@ -49,7 +44,6 @@ int main(int argc, char *argv[])
     ip_cpu ="127.0.0.0";//argv[2];
     proceso_actual= NULL;
     lista_sockets_global = list_create();
-
 
     sem_init(&sem_valor_instruccion, 0, 0);
 
@@ -77,14 +71,12 @@ int main(int argc, char *argv[])
     prox_inst = malloc(sizeof(instr_t));
     printf("Creo prox_inst\n");
     
-
-
-
     printf("iniciando ");
+    // ESTE CHECKEO PUEDE ESTAR DE MAS
     if (!init(path_config) || !cargar_configuracion(path_config))
     {
         // cerrar_programa();
-        printf("No se pudo inicializar entrada salida");
+        printf("No se pudo inicializar configuración módulo cpu");
         liberar_memoria();
         return EXIT_FAILURE;
     }
@@ -103,6 +95,38 @@ int main(int argc, char *argv[])
         liberar_memoria();
         return EXIT_FAILURE;
     }
+
+    //Conexión kernel dispatch
+   // socket_kernel_dispatch = crear_conexion(logger_cpu, "KERNEL", cfg_cpu->IP_KERNEL, cfg_cpu->PUERTO_KERNEL_DISPATCH);
+  //  log_trace(logger_cpu, "cree la conexion con kernel dispatch");
+
+   // if (hacer_handshake(socket_memoria) == HANDSHAKE_OK)
+  //  {
+  //      log_trace(logger_cpu, "Correcto en handshake con memoria");
+  //      sem_post(&sem_servidor_creado);
+   // }
+   // else
+   // {
+   //     log_trace(logger_cpu, "Error en handshake con memoria");
+   //     liberar_memoria();
+   //     return EXIT_FAILURE;
+   // }
+
+    //Conexión kernel interrupt
+   // socket_kernel_interrupt = crear_conexion(logger_cpu, "KERNEL", cfg_cpu->IP_KERNEL, cfg_cpu->PUERTO_KERNEL_INTERRUPT);
+   // log_trace(logger_cpu, "cree la conexion con kernel interrupt");
+   // if (hacer_handshake(socket_memoria) == HANDSHAKE_OK)
+   // {
+   //     log_trace(logger_cpu, "Correcto en handshake con memoria");
+   //     sem_post(&sem_servidor_creado);
+   // }
+   // else
+   // {
+    //    log_trace(logger_cpu, "Error en handshake con memoria");
+   //     liberar_memoria();
+   //     return EXIT_FAILURE;
+   // }
+
     
 
 //     log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
@@ -116,7 +140,7 @@ int main(int argc, char *argv[])
 
 
     pthread_t servidor_dispatch;
-     pthread_create(&servidor_dispatch, NULL, (void *)crear_servidor_dispatch, ip_cpu);
+    pthread_create(&servidor_dispatch, NULL, (void *)crear_servidor_dispatch, ip_cpu);
 //    // pthread_detach(servidor_dispatch);
 
     pthread_t servidor_interrupt;

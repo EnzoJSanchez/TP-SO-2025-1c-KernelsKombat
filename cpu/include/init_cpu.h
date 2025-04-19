@@ -124,8 +124,9 @@ typedef struct
 {
     char *IP_MEMORIA;
     char* PUERTO_MEMORIA;
-    char* PUERTO_ESCUCHA_DISPATCH;
-    char* PUERTO_ESCUCHA_INTERRUPT;
+    char* IP_KERNEL;
+    char* PUERTO_KERNEL_DISPATCH;
+    char* PUERTO_KERNEL_INTERRUPT;
     int ENTRADAS_TLB;
     char *REEMPLAZO_TLB;
     int ENTRADAS_CACHE;
