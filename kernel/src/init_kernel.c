@@ -14,6 +14,7 @@ void iniciar_modulo(char *ruta_config)
     contador_pid = 0;
     hilos = malloc(sizeof(t_hilos));
     semaforos = malloc(sizeof(t_semaforos));
+    inicializar_listas();
     inicializar_semaforos();
     inicializar_hilos_largo_plazo();
 }

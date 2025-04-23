@@ -83,7 +83,7 @@ void memoria_atender_kernel(void *socket)
 				else{
 					log_trace(logger_memoria,"ENTRA EXISTE FALSE\n"); 
 					
-					int rta_crear_proceso = crear_proceso(iniciar_proceso->pid,iniciar_proceso->tamanio_proceso);
+					int rta_crear_proceso = INICIAR_PROCESO_RTA_OK; //TODO: Validar respuesta
 					log_trace(logger_memoria,"SALE CREAR PROCESO\n"); 
 					
 					if(rta_crear_proceso == INICIAR_PROCESO_RTA_OK){
