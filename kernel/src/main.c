@@ -10,10 +10,9 @@ int main(int argc, char* argv[]) {
         // send(conexion,&soli_hand, sizeof(uint32_t), MSG_WAITALL);
         // log_trace(logger_kernel,"ENIVADO DESDE MAIN");
     
-    process_create(path_instrucciones,tamanio_proceso,HILO_MAIN);//PROCESO KERNEL INICIAL
+    process_create(path_instrucciones,tamanio_proceso);
     log_trace(logger_kernel,"main envio a crear procesos y espera a que se termine el planificador largo plazo(while 1)");
     //  mostrar_pcb(list_get(lista_new,0),logger_kernel);
-    //  mostrar_pcb(list_get(lista_new,1),logger_kernel);    
     pthread_join(hilos->hilo_planif_largo_plazo, NULL);
     return 0;
 }

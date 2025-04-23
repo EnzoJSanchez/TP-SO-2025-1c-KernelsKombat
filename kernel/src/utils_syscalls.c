@@ -1,0 +1,34 @@
+#include "../include/init_kernel.h"
+
+
+t_pcb* crear_pcb(int tam_proceso,char* archivo_instrucciones) {
+    t_pcb* pcb = malloc(sizeof(t_pcb));
+    pcb->tamanio_proceso=tam_proceso;
+    pcb->metricasDeEstado = list_create();
+    pcb->metricasDeTiempo = list_create();
+    pcb->pid=contador_pid;
+    contador_pid++;
+    pcb->ruta_pseudocodigo=strdup(archivo_instrucciones);
+ 
+    return pcb;
+}
+
+void enviar_solicitud_espacio_a_memoria(t_pcb* pcb,int socket){
+    //memoria solo necesita tamanio de proceso y el pid 
+    t_paquete* paquete_a_enviar=crear_paquete(INICIAR_PROCESO);
+    agregar_a_paquete(paquete_a_enviar,&(pcb->pid),sizeof(uint32_t));
+
+    agregar_a_paquete(paquete_a_enviar,&(pcb->tamanio_proceso),sizeof(uint32_t));
+    enviar_paquete(paquete_a_enviar,socket);
+    log_warning(logger_kernel,"envio a memoria crear proceso:%d, tamanio:%d",pcb->pid,pcb->tamanio_proceso);
+    eliminar_paquete(paquete_a_enviar);
+}
+
+int recibir_resp_de_memoria_a_solicitud(int socket_memoria){
+    int cod=-1;
+    cod=recibir_operacion(socket_memoria);
+    recibir_paquete(socket_memoria);
+    log_trace(logger_kernel,"recibi paquete de memoria");
+    //list_destroy_and_destroy_elements(paquete_respuesta_memoria,free);
+    return cod;
+}

@@ -5,13 +5,13 @@ t_log *logger_kernel;
 t_hilos *hilos;
 t_semaforos *semaforos;
 char *ip_cpu;
-int pid_AI_global;
+int contador_pid;
 int socket_cpu;
 void iniciar_modulo(char *ruta_config)
 {   
     ip_cpu = "127.0.0.0";
     cargar_config_kernel(ruta_config);
-    pid_AI_global = 0;
+    contador_pid = 0;
     hilos = malloc(sizeof(t_hilos));
     semaforos = malloc(sizeof(t_semaforos));
     inicializar_semaforos();
@@ -119,7 +119,7 @@ void procesar_conexion_dispatch()
             // int tamanio_proceso = *((int *)list_get(params_para_creacion, 1));
             // int prioridad_main = *((int *)list_get(params_para_creacion, 2));
 
-            // process_create(ruta_codigo, tamanio_proceso, prioridad_main);
+            // process_create(ruta_codigo, tamanio_proceso);
 
             
             // //enviar_thread_a_cpu(sigue_ejecutando,fd_conexion_cpu);

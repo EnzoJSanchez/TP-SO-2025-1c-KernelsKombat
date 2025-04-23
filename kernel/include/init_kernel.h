@@ -27,7 +27,7 @@ typedef struct
 
 extern t_config_kernel *config_kernel;
 extern t_log *logger_kernel;
-extern int pid_AI_global;//contador de pids de procesos
+extern int contador_pid;//contador de pids de procesos
 extern int socket_cpu;
 typedef enum estado{
     NEW,
@@ -149,8 +149,8 @@ void procesar_conexion_interrupt(void *socket);
 void procesar_conexion_dispatch();
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
-void process_create(char* ruta_instrucciones,int tamanio_proceso,int prioridad_hilo_main);
-t_pcb* crear_pcb(int tam_proceso,char*archivo_instrucciones,int prioridad) ;
+void process_create(char* ruta_instrucciones,int tamanio_proceso);
+t_pcb* crear_pcb(int tam_proceso,char*archivo_instrucciones) ;
 t_tcb* crear_tcb(int prio,int pid);
 void anadir_tid_a_proceso(t_pcb* pcb);
 void enviar_solicitud_espacio_a_memoria(t_pcb* pcb_solicitante,int socket);

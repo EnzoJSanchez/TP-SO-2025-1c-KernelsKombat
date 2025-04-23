@@ -32,13 +32,17 @@ void* planificar_procesos(){
 
         sem_wait(&(semaforos->mutex_lista_new));
         t_pcb* un_pcb=NULL;
-        //TODO: verificacion de algoritmo FIFO 
-        if(true){
-        un_pcb=list_get(lista_new,0);
-        sem_post(&(semaforos->mutex_lista_new));
+        
+        bool algoritmo_fifo = config_kernel->algoritmo_planif_largo_plazo == "FIFO";
+
+        if(algoritmo_fifo){
+            un_pcb=list_get(lista_new,0);
+            sem_post(&(semaforos->mutex_lista_new));
         }
         else{
             //TODO: un_pcb = proceso_mas_chico(lista_new);
+            un_pcb=list_get(lista_new,0);
+            sem_post(&(semaforos->mutex_lista_new));
         }
 
         if (un_pcb == NULL) {
@@ -46,12 +50,11 @@ void* planificar_procesos(){
             continue;
         }else{
             int socket_memoria=conectar_a_memoria();
-          //  enviar_solicitud_espacio_a_memoria(un_pcb,socket_memoria);
+            enviar_solicitud_espacio_a_memoria(un_pcb,socket_memoria);
             //TODO: copiar esta funcion
-            // int respuesta=recibir_resp_de_memoria_a_solicitud(socket_memoria);
+            int respuesta=recibir_resp_de_memoria_a_solicitud(socket_memoria);
             close(socket_memoria);
-            if(true){
-                // respuesta==INICIAR_PROCESO_RTA_OK
+            if(respuesta==INICIAR_PROCESO_RTA_OK){
                 log_trace(logger_kernel,"recibi ok para crear proceso");
               
 
