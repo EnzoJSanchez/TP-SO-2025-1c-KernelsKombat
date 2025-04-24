@@ -6,7 +6,8 @@ int fd_mod3 = -1;
 int respuesta_syscall;
 //pcb *pcb_actual;
 
-void* crear_servidor_dispatch(char* ip_cpu){
+void* crear_servidor_dispatch(void* arg){
+    char *ip_cpu = (char *)arg;
     log_trace(logger_cpu, "empieza crear_servidor_dispatch");
 
     log_trace(logger_cpu, "valor de PUERTO_KERNEL_DISPATCH: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
@@ -22,7 +23,7 @@ void* crear_servidor_dispatch(char* ip_cpu){
     //strcpy(puerto_dispatch, cfg_cpu->PUERTO_KERNEL_DISPATCH);
     log_trace(logger_cpu, "crea puerto_dispatch");
     printf("El puerto_dispatch es: %s", puerto_dispatch);
-    fd_mod2 = iniciar_servidor(logger_cpu, "SERVER CPU DISPATCH", ip_cpu,  puerto_dispatch);
+    fd_mod2 = iniciar_servidor(logger_cpu, "SERVER CPU DISPATCH", ip_cpu, puerto_dispatch);
     log_trace(logger_cpu, "inicio servidor");
     if (fd_mod2 == 0) {
         log_error(logger_cpu, "Fallo al crear el servidor, cerrando cpu");
@@ -32,10 +33,10 @@ void* crear_servidor_dispatch(char* ip_cpu){
 
 //log_trace(logger_cpu, "POST SEMAFORO");
   //     sem_post(&sem_valor_instruccion);
-    while (server_escuchar_dispatch(logger_cpu, "DISPATCH", (uint32_t)fd_mod2,&conexion_kernel_dispatch));
+    while (server_kernel_dispatch(logger_cpu, "DISPATCH", (uint32_t)fd_mod2,&conexion_kernel_dispatch));
 }
 
-int server_escuchar_dispatch(t_log *logger, char *server_name, int server_socket, int *global_socket) {
+int server_kernel_dispatch(t_log *logger, char *server_name, int server_socket, int *global_socket) {
     log_trace(logger_cpu, "entra a server escuchar");
     int cliente_socket = esperar_cliente(logger, server_name, server_socket);
     log_trace(logger_cpu, "cliente conectado socket %d", cliente_socket);
@@ -246,7 +247,7 @@ t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
 	return proceso_nuevo;
 }
 
-int server_escuchar_interrupt(t_log *logger, char *server_name, int server_socket, int *global_socket) {
+int server_kernel_interrupt(t_log *logger, char *server_name, int server_socket, int *global_socket) {
     log_trace(logger_cpu, "entra a server escuchar");
     int cliente_socket = esperar_cliente(logger, server_name, server_socket);
     log_trace(logger_cpu, "sale de esperar_cliente");
@@ -267,7 +268,8 @@ int server_escuchar_interrupt(t_log *logger, char *server_name, int server_socke
 }
 
 
-void* crear_servidor_interrupt(char* ip_cpu){
+void* crear_servidor_interrupt(void* arg){
+    char *ip_cpu = (char *)arg;
     log_trace(logger_cpu, "empieza crear_servidor_interrupt");
 
     log_trace(logger_cpu, "valor de PUERTO_KERNEL_INTERRUPT: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
@@ -290,7 +292,7 @@ else{
         return EXIT_FAILURE;
     }
 log_trace(logger_cpu, "va a escuchar");
-    while (server_escuchar_interrupt(logger_cpu, "INTERRUPT", (uint32_t)fd_mod3,&conexion_kernel_interrupt));
+    while (server_kernel_interrupt(logger_cpu, "INTERRUPT", (uint32_t)fd_mod3,&conexion_kernel_interrupt));
 }
 
 
