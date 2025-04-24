@@ -90,10 +90,9 @@ typedef struct{
     //TODO: agregar todos los hilos aca
     pthread_t hilo_planif_largo_plazo;
     pthread_t hilo_fifo;
-    pthread_t hilo_prioridades;
-    pthread_t hilo_colas_multinivel;
+    pthread_t hilo_sjf;
+    pthread_t hilo_srt;
     pthread_t hilo_bloqueados;//maneja io,mutex, join
-    pthread_t hilo_quantum;
     pthread_t hilo_finalizacion_procesos_memoria;
     
 }t_hilos;
@@ -118,7 +117,7 @@ typedef struct{
     sem_t sem_procesos_ready;
     sem_t sem_espacio_liberado_por_proceso;
     sem_t mutex_lista_global_procesos;
-    sem_t contador_threads_en_ready;
+    sem_t contador_procesos_en_ready;
     sem_t espacio_en_cpu;
     //sem_t mutex_interfaz_io;
     //sem_t contador_tcb_en_io;
@@ -159,11 +158,11 @@ int recibir_resp_de_memoria_a_solicitud(int socket_memoria);
 void inicializar_hilos_largo_plazo();
 void inicializar_hilos_planificador();
 void crear_hilo_planificador_fifo();
-void crear_hilo_planificador_prioridades();
-void crear_hilo_planificador_colas_multinivel();
+void crear_hilo_planificador_sjf();
+void crear_hilo_planificador_srt();
 void *planificar_fifo();
-void *planificar_prioridades();
-void *planificar_colas_multinivel(); 
+void *planificar_sjf();
+void *planificar_srt(); 
 void pasar_new_a_ready();
 void pasar_ready_a_exit();
 void pasar_new_a_exit();
@@ -201,7 +200,6 @@ int buscar_indice_de_tid_en_proceso(t_pcb *pcb,int tid);
 void interfaz_io();
 void hilo_sleep_io();
 int buscar_indice_de_mayor_prioridad();
-void iniciar_quantum();
 void mostrar_tcbs(t_list* lista_tcb, t_log* logger);
 void memory_dump();
 void* atender_dump_memory();
