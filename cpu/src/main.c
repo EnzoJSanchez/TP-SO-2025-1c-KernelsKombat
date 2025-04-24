@@ -71,7 +71,7 @@ int main(int argc, char *argv[])
     prox_inst = malloc(sizeof(instr_t));
     printf("Creo prox_inst\n");
     
-    printf("iniciando ");
+    printf("Iniciando ");
     // ESTE CHECKEO PUEDE ESTAR DE MAS
     if (!init(path_config) || !cargar_configuracion(path_config))
     {
@@ -81,12 +81,12 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    log_trace(logger_cpu, "empieza el programa");
+    log_trace(logger_cpu, "Empieza el programa");
     socket_memoria = crear_conexion(logger_cpu, "MEMORIA", cfg_cpu->IP_MEMORIA, cfg_cpu->PUERTO_MEMORIA);
-    log_trace(logger_cpu, "cree la conexion con memoria");
+    log_trace(logger_cpu, "Crea la conexion con memoria");
     if (hacer_handshake(socket_memoria) == HANDSHAKE_OK)
     {
-        log_trace(logger_cpu, "Correcto en handshake con memoria");
+        log_trace(logger_cpu, "Handshake correcto con memoria");
         sem_post(&sem_servidor_creado);
     }
     else
@@ -144,7 +144,7 @@ int main(int argc, char *argv[])
 //    // pthread_detach(servidor_dispatch);
 
     pthread_t servidor_interrupt;
-     pthread_create(&servidor_interrupt, NULL, crear_servidor_interrupt, ip_cpu);
+    pthread_create(&servidor_interrupt, NULL, crear_servidor_interrupt, ip_cpu);
 //    // pthread_detach(servidor_interrupt);
 //     log_trace(logger_cpu, "cree los hilos servidor");
 
@@ -159,9 +159,9 @@ int main(int argc, char *argv[])
 //     int result = pthread_create(&hilo_ejecutar_ciclo, NULL, ejecutar_ciclo,NULL);
 
     pthread_join(servidor_dispatch, NULL);
-//     pthread_join(servidor_interrupt, NULL);
+    pthread_join(servidor_interrupt, NULL);
 //     pthread_join(hilo_ejecutar_ciclo, NULL);
-     pthread_detach(hilo_atender_memoria);
+//     pthread_detach(hilo_atender_memoria);
 }
 
 

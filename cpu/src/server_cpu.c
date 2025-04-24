@@ -6,11 +6,11 @@ int fd_mod3 = -1;
 int respuesta_syscall;
 //pcb *pcb_actual;
 
-void* crear_servidor_dispatch(void* arg){
+void* crear_cliente_dispatch(void* arg){
     char *ip_cpu = (char *)arg;
-    log_trace(logger_cpu, "empieza crear_servidor_dispatch");
+    log_trace(logger_cpu, "Empieza crear_cliente_dispatch");
 
-    log_trace(logger_cpu, "valor de PUERTO_KERNEL_DISPATCH: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
+    log_trace(logger_cpu, "Valor de PUERTO_KERNEL_DISPATCH: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
     
 
     puerto_dispatch = malloc((strlen(cfg_cpu->PUERTO_KERNEL_DISPATCH) + 1) * sizeof(char));
@@ -18,25 +18,25 @@ void* crear_servidor_dispatch(void* arg){
         strcpy(puerto_dispatch, cfg_cpu->PUERTO_KERNEL_DISPATCH);
     }
     else{
-        log_trace(logger_cpu,"error al asignar memoria a variable del puerto");
+        log_trace(logger_cpu,"Error al asignar memoria a variable del puerto");
     }
     //strcpy(puerto_dispatch, cfg_cpu->PUERTO_KERNEL_DISPATCH);
-    log_trace(logger_cpu, "crea puerto_dispatch");
+    log_trace(logger_cpu, "Crea puerto_dispatch");
     printf("El puerto_dispatch es: %s", puerto_dispatch);
-    fd_mod2 = iniciar_servidor(logger_cpu, "SERVER CPU DISPATCH", ip_cpu, puerto_dispatch);
-    log_trace(logger_cpu, "inicio servidor");
+    fd_mod2 = iniciar_cliente(logger_cpu, "KERNEL CPU DISPATCH", ip_cpu, puerto_dispatch);
+    log_trace(logger_cpu, "Inicio cliente");
     if (fd_mod2 == 0) {
-        log_error(logger_cpu, "Fallo al crear el servidor, cerrando cpu");
+        log_error(logger_cpu, "Fallo al crear el cliente, cerrando cpu");
         return EXIT_FAILURE;
     }
     
 
 //log_trace(logger_cpu, "POST SEMAFORO");
   //     sem_post(&sem_valor_instruccion);
-    while (server_kernel_dispatch(logger_cpu, "DISPATCH", (uint32_t)fd_mod2,&conexion_kernel_dispatch));
+    while (cliente_kernel_dispatch(logger_cpu, "DISPATCH", (uint32_t)fd_mod2,&conexion_kernel_dispatch));
 }
 
-int server_kernel_dispatch(t_log *logger, char *server_name, int server_socket, int *global_socket) {
+int cliente_kernel_dispatch(t_log *logger, char *server_name, int server_socket, int *global_socket) {
     log_trace(logger_cpu, "entra a server escuchar");
     int cliente_socket = esperar_cliente(logger, server_name, server_socket);
     log_trace(logger_cpu, "cliente conectado socket %d", cliente_socket);
