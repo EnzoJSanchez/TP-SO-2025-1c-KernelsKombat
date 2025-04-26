@@ -96,6 +96,13 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
+     pthread_create(&hilo_atender_memoria, NULL, (void *)atender_memoria, &socket_memoria);
+    
+     log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
+     printf("Paso  sem_servidor_creado\n");
+     // Obtener tamaño de página
+
     //Conexión kernel dispatch
    // socket_kernel_dispatch = crear_conexion(logger_cpu, "KERNEL", cfg_cpu->IP_KERNEL, cfg_cpu->PUERTO_KERNEL_DISPATCH);
   //  log_trace(logger_cpu, "cree la conexion con kernel dispatch");
@@ -127,14 +134,6 @@ int main(int argc, char *argv[])
    //     return EXIT_FAILURE;
    // }
 
-    
-
-//     log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
-//     pthread_create(&hilo_atender_memoria, NULL, (void *)atender_memoria, &socket_memoria);
-    
-//     log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
-//     printf("Paso  sem_servidor_creado\n");
-//     // Obtener tamaño de página
 
 
 

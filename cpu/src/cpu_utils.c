@@ -485,3 +485,13 @@ void trim_newline(char *str) {
         *end = '\0';  // Reemplaza el '\n' con un terminador nulo
     }
 }
+
+
+// HANDSHAKE
+
+int hacer_handshake (int socket_cliente){
+    uint32_t handshake  = HANDSHAKE;
+    printf("El handshake a enviar es: %d", handshake);
+    send(socket_cliente, &handshake, sizeof(uint32_t), NULL);
+    return recibir_operacion(socket_cliente);
+}

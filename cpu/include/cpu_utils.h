@@ -77,4 +77,8 @@ void pedir_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t tid, int 
 tipo_instruccion str_to_tipo_instruccion(const char *str);
 
 void generar_interrupcion_a_kernel(int conexion);
+
+//handshake
+int hacer_handshake (int socket_cliente);
+
 #endif //CPU_UTILS_H
