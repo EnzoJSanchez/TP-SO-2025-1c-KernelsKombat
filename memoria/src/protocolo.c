@@ -1,4 +1,7 @@
 #include "../include/protocolo.h"
+#include "../include/init_memoria.h"
+#include "../include/utils_memoria.h"
+#include "../include/memoria_sistema.h"
 
 void memoria_atender_cpu()
 {
@@ -23,6 +26,35 @@ void memoria_atender_cpu()
 
 				break;
 			}
+			break;
+		case SOLICITUD_INSTRUCCION:
+			t_list* paquete  = recibir_paquete(socket_cpu);
+			if (!paquete)
+			{
+				log_error(logger_memoria, "Error al recibir paquete de CPU");
+				break;
+			}
+
+			t_proceso_memoria *solicitud = deserializar_solicitud_instruccion(paquete);
+			if (!solicitud)
+			{
+				log_error(logger_memoria, "Error al deserializar solicitud de instruccion");
+				list_destroy(paquete);
+				break;
+			}
+
+			log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->tid, solicitud->program_counter);
+
+			t_instruccion* instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
+			if (!instruccion)
+			{
+				log_error(logger_memoria, "Error al obtener instruccion de la lista");
+				free(solicitud);
+				list_destroy(paquete);
+				break;
+			}
+			enviar_respuesta_instruccion(instruccion, socket_cpu);
+			free(instruccion);
 			break;
 
 		case -1:

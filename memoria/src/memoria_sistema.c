@@ -18,8 +18,6 @@ const char* obtener_nombre_instruccion(uint32_t codigo) {
             return "DUMP_MEMORY";
         case EXIT:
             return "EXIT";
-        case IO:
-            return "IO";
         default:
             return "EXIT";
     }
