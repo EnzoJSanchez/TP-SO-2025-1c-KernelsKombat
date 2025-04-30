@@ -8,7 +8,7 @@ bool flag_sementation_fault;
 instr_t* fetch(int conexion, t_proceso* proceso){
     
     pedir_instruccion(proceso, conexion); 
-    log_info(logger_cpu, "TID:%d -FETCH- Program Counter: %d", proceso->tid,proceso->registros_cpu.PC); //LOG OBLIGATORIO   
+    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->registros_cpu.PC); //LOG OBLIGATORIO   
     sem_wait(&sem_valor_instruccion);
     return prox_inst;
 }
@@ -23,19 +23,7 @@ tipo_instruccion decode(instr_t* instr, int conexion_memo){
 
 void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int conexion, int socket_dispatch, int socket_interrupt){
     
-        switch(tipo_inst){
-            case SET:
-            {      
-                log_info(logger_cpu, "TID: %u - Ejecutando: SET - %s %s", proceso->tid,inst->param1,inst->param2); //LOG OBLIGATORIO           
-                set(inst->param1, inst->param2, proceso);
-                break;
-            }
-            case SUM:
-            {
-                log_info(logger_cpu, "TID: %u - Ejecutando: SUM - %s %s", proceso->tid,inst->param1,inst->param2); //LOG OBLIGATORIO
-                sum(inst->param1, inst->param2, proceso);
-                break;
-            }         
+        switch(tipo_inst){      
 
             default:
                 log_trace(logger_cpu, "Hubo un error: instrucción no encontrada");
@@ -60,9 +48,8 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
     
     t_paquete* paquete_pedido_instruccion;
     paquete_pedido_instruccion = crear_paquete(SOLICITUD_INSTRUCCION);
-    log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d, TID:%d",proceso->pid,proceso->tid) ;  
+    log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d",proceso->pid);  
     agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pid),  sizeof(uint32_t));
-    agregar_a_paquete(paquete_pedido_instruccion, &(proceso->tid),  sizeof(uint32_t));
     agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->registros_cpu.PC),  sizeof(uint32_t));  
         
     enviar_paquete(paquete_pedido_instruccion, conexion); 
@@ -82,57 +69,6 @@ void set(char* registro, char* valor_char, t_proceso* proceso){
           proceso->registros_cpu.PC = valor;
             break;
         }
-        case AX:
-        {
-          proceso->registros_cpu.AX = valor;
-            break;
-        }
-        case BX:
-        {
-          proceso->registros_cpu.BX = valor;
-            break;
-        }
-        case CX:
-        {
-          proceso->registros_cpu.CX = valor;
-            break;
-        }
-        case DX:
-        {
-          proceso->registros_cpu.DX = valor;
-            break;
-        }
-        case EX:
-        {
-          proceso->registros_cpu.EX = valor;
-            break;
-        }
-        case FX: 
-        {
-          proceso->registros_cpu.FX = valor;
-            break;
-        }
-        case GX:
-        {
-          proceso->registros_cpu.GX = valor;
-            break;
-        }
-        case HX:
-        {
-          proceso->registros_cpu.HX = valor;
-            break;
-        }
-        case base:
-        {
-          proceso->registros_cpu.base = valor;
-            break;
-        }
-        case limite:
-        {
-          proceso->registros_cpu.limite = valor;
-            break;
-        }
-        
         default:
         log_trace(logger_cpu, "El registro no existe");
     }
@@ -153,46 +89,6 @@ void sum(char* registro_destino, char* registro_origen, t_proceso* proceso){
         case PC:
         {
            proceso->registros_cpu.PC = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case AX:
-        {
-           proceso->registros_cpu.AX = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case BX:
-        {
-           proceso->registros_cpu.BX = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case CX:
-        {
-           proceso->registros_cpu.CX = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case DX:
-        {
-           proceso->registros_cpu.DX = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case EX:
-        {
-           proceso->registros_cpu.EX = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case FX:
-        {
-           proceso->registros_cpu.FX = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case GX:
-        {
-           proceso->registros_cpu.GX = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        case HX:
-        {
-           proceso->registros_cpu.HX = valor_reg_destino + valor_reg_origen;
             break;
         }
         
@@ -217,47 +113,7 @@ void sub(char* registro_destino, char* registro_origen, t_proceso* proceso){
         {
            proceso->registros_cpu.PC = valor_reg_destino - valor_reg_origen;
             break;
-        }
-        case AX:
-        {
-           proceso->registros_cpu.AX = valor_reg_destino - valor_reg_origen;
-            break;
-        }
-        case BX:
-        {
-           proceso->registros_cpu.BX = valor_reg_destino - valor_reg_origen;
-            break;
-        }
-        case CX:
-        {
-           proceso->registros_cpu.CX = valor_reg_destino - valor_reg_origen;
-            break;
-        }
-        case DX:
-        {
-           proceso->registros_cpu.DX = valor_reg_destino - valor_reg_origen;
-            break;
-        }
-        case EX:
-        {
-           proceso->registros_cpu.EX = valor_reg_destino - valor_reg_origen;
-            break;
-        }
-        case FX:
-        {
-           proceso->registros_cpu.FX = valor_reg_destino - valor_reg_origen;
-            break;
-        }
-        case HX:
-        {
-           proceso->registros_cpu.HX = valor_reg_destino - valor_reg_origen;
-            break;
-        }
-        case GX:
-        {
-           proceso->registros_cpu.GX = valor_reg_destino - valor_reg_origen;
-            break;
-        }        
+        }    
         default:
         log_trace(logger_cpu, "El registro no existe");
     }
@@ -358,57 +214,7 @@ uint32_t obtenerValorActualRegistro(registros id_registro, t_proceso* proceso){
            return proceso->registros_cpu.PC;
             break;
         }
-        case AX:
-        {
-           return proceso->registros_cpu.AX;
-            break;
-        }
-        case BX:
-        {
-           return proceso->registros_cpu.BX;
-            break;
-        }
-        case CX:
-        {
-           return proceso->registros_cpu.CX;
-            break;
-        }
-        case DX:
-        {
-           return proceso->registros_cpu.DX;
-            break;
-        }
-        case EX:
-        {
-           return proceso->registros_cpu.EX;
-            break;
-        }
-        case FX:
-        {
-           return proceso->registros_cpu.FX;
-            break;
-        }
-        case GX:
-        {
-           return proceso->registros_cpu.GX;
-            break;
-        }
-        case HX:
-        {
-           return proceso->registros_cpu.HX;
-            break;
-        }
-        case base:
-        {
-           return proceso->registros_cpu.base;
-            break;
-        }
-        case limite:
-        {
-           return proceso->registros_cpu.limite;
-            break;
-        }
-      
+
         default:
         log_trace(logger_cpu, "El registro no existe");
     }
@@ -431,8 +237,7 @@ void enviar_process_exit_a_kernel(int conexion_kernel){
 void enviar_thread_exit_a_kernel(int conexion_kernel){
     t_paquete* paquete_thread_exit_kernel;   
     paquete_thread_exit_kernel = crear_paquete(HILO_SALIR);  
-    agregar_a_paquete(paquete_thread_exit_kernel,  &proceso_actual->pid,  sizeof(uint32_t)); 
-    agregar_a_paquete(paquete_thread_exit_kernel,  &proceso_actual->tid,  sizeof(uint32_t));     
+    agregar_a_paquete(paquete_thread_exit_kernel,  &proceso_actual->pid,  sizeof(uint32_t));    
     enviar_paquete(paquete_thread_exit_kernel, conexion_kernel); 
     eliminar_paquete(paquete_thread_exit_kernel);  
     //proceso_actual = NULL;    
@@ -485,3 +290,14 @@ void trim_newline(char *str) {
         *end = '\0';  // Reemplaza el '\n' con un terminador nulo
     }
 }
+
+ void solicitar_contexto_a_memoria(t_proceso* proceso, int conexion){
+    printf("entro a paquete_solicitud_contexto\n");
+    t_paquete* paquete_solicitud_contexto;
+
+    paquete_solicitud_contexto = crear_paquete(SOLICITUD_CONTEXTO); 
+    log_trace(logger_cpu,"pidiendo contexto a memoria pid:%d",proceso->pid);
+    agregar_a_paquete(paquete_solicitud_contexto, &proceso->pid,  sizeof(uint32_t));
+    enviar_paquete(paquete_solicitud_contexto, conexion); 
+    eliminar_paquete(paquete_solicitud_contexto);
+ }

@@ -32,3 +32,15 @@ int recibir_resp_de_memoria_a_solicitud(int socket_memoria){
     //list_destroy_and_destroy_elements(paquete_respuesta_memoria,free);
     return cod;
 }
+
+void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar,int socket_dispatch){
+    t_paquete * paquete=crear_paquete(PROCESO_EJECUTAR);
+   
+    uint32_t valor_pid=(uint32_t)(pcb_a_ejecutar->pid);
+    agregar_a_paquete(paquete,&valor_pid,sizeof(uint32_t));
+    sem_wait(&(semaforos->mutex_conexion_dispatch));
+    enviar_paquete(paquete,socket_dispatch);
+    sem_post(&(semaforos->mutex_conexion_dispatch));
+    log_warning(logger_kernel,"envio hilo a cpu pid:%d,socket:%d",pcb_a_ejecutar->pid,socket_dispatch);
+    eliminar_paquete(paquete);
+}

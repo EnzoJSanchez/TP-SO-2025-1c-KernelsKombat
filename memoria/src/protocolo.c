@@ -14,6 +14,26 @@ void memoria_atender_cpu()
 
 		switch (cod_op)
 		{
+		
+		case SOLICITUD_CONTEXTO:
+			log_trace(logger_memoria, "Recibí SOLICITUD_CONTEXTO \n");
+			t_list* valores_sol_contexto = recibir_paquete(socket_cpu);
+			uint32_t pid = *(uint32_t*)list_get(valores_sol_contexto, 0);
+			/* t_m_contexto* contexto_encontrado = buscar_contexto_en_lista(pid,tid); //TODO:borrar tid
+			if(contexto_encontrado == NULL){
+				log_error(logger_memoria, "NO SE ENCONTRO EL CONTEXTO\n");
+			}
+			contexto_encontrado->pid = pid;
+			log_trace(logger_memoria,"contexto encontrado: registros");
+			log_trace(logger_memoria,"PC=%d",contexto_encontrado->registros.PC);
+			//log_trace(logger_memoria,"Base=%d",contexto_encontrado->base);
+			//log_trace(logger_memoria,"Limite=%d",contexto_encontrado->limite);
+			enviar_respuesta_contexto(contexto_encontrado,socket_cpu);
+			free(contexto_encontrado);
+			list_destroy_and_destroy_elements(valores_sol_contexto, free);
+			//TODO: revisar 
+			*/ 
+			break;
 		case HANDSHAKE:
 			log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", socket_cpu);
 			response = HANDSHAKE_OK;

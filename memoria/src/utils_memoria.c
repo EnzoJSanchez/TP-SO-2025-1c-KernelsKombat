@@ -62,44 +62,10 @@ void deserializar_contexto(t_m_contexto* contexto,t_list*  lista_paquete ){
     
     contexto->pid = *(uint32_t*)list_get(lista_paquete, 0);
     log_trace(logger_memoria,"Pid recibido: %d \n", contexto->pid);
-    
-    contexto->tid = *(uint32_t*)list_get(lista_paquete, 1);
-    log_trace(logger_memoria,"Tid recibido: %d \n", contexto->tid);
 
     contexto->registros.PC = *(uint32_t*)list_get(lista_paquete, 2);
     log_trace(logger_memoria,"Registro PC recibido: %d \n", contexto->registros.PC);
 
-    contexto->registros.AX = *(uint32_t*)list_get(lista_paquete, 3);
-    log_trace(logger_memoria,"Registro AX recibido: %d \n", contexto->registros.AX);
-
-    contexto->registros.BX = *(uint32_t*)list_get(lista_paquete, 4);
-    log_trace(logger_memoria,"Registro BX recibido: %d \n", contexto->registros.BX);
-
-    contexto->registros.CX = *(uint32_t*)list_get(lista_paquete, 5);
-    log_trace(logger_memoria,"Registro CX recibido: %d \n", contexto->registros.CX);
-
-    contexto->registros.DX = *(uint32_t*)list_get(lista_paquete, 6);
-    log_trace(logger_memoria,"Registro DX recibido: %d \n", contexto->registros.DX);
-
-    contexto->registros.EX = *(uint32_t*)list_get(lista_paquete, 7);
-    log_trace(logger_memoria,"Registro EX recibido: %d \n", contexto->registros.EX);
-
-    contexto->registros.FX = *(uint32_t*)list_get(lista_paquete, 8);
-    log_trace(logger_memoria,"Registro FX recibido: %d \n", contexto->registros.FX);
-
-    contexto->registros.GX = *(uint32_t*)list_get(lista_paquete, 9);
-    log_trace(logger_memoria,"Registro GX recibido: %d \n", contexto->registros.GX);
-
-    contexto->registros.HX = *(uint32_t*)list_get(lista_paquete, 10);
-    log_trace(logger_memoria,"Registro HX recibido: %d \n", contexto->registros.HX);
-
-    contexto->base = *(uint32_t*)list_get(lista_paquete, 11);
-    log_trace(logger_memoria,"Registro base recibido: %d \n", contexto->base);
-
-    contexto->limite = *(uint32_t*)list_get(lista_paquete, 12);
-    log_trace(logger_memoria,"Registro limite recibido: %d \n", contexto->limite);
-
-   // return contexto;
 }
 
 
@@ -129,6 +95,25 @@ void enviar_respuesta_instruccion(char* proxima_instruccion ,int socket_cpu) {
     log_trace(logger_memoria,"Instruccion enviada %s\n", proxima_instruccion); 
     log_trace(logger_memoria,"LONGITUD DE LA INTRUCCION: %d\n", strlen(proxima_instruccion)); 
     eliminar_paquete(paquete_instruccion);
+}
+
+void enviar_respuesta_contexto(t_m_contexto* pcbproceso, int socket_cpu) {
+    t_paquete* paquete_cpu = crear_paquete(SOLICITUD_CONTEXTO_RTA); // Tipo de paquete que indica envío a CPU
+
+    // Agregar información del PCB al paquete
+    agregar_a_paquete(paquete_cpu, &pcbproceso->pid, sizeof(uint32_t));
+
+    // Agregar los registros de la CPU al paquete individualmente
+    agregar_a_paquete(paquete_cpu, &pcbproceso->registros.PC, sizeof(uint32_t));
+  
+
+    // Enviar el paquete a la CPU
+    enviar_paquete(paquete_cpu, socket_cpu); 
+    
+    log_trace(logger_memoria,"Contexto enviado para pid %d", pcbproceso->pid); 
+    
+    // Liberar recursos del paquete
+    eliminar_paquete(paquete_cpu);
 }
 
 

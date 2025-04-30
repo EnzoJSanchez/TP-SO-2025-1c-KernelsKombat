@@ -87,12 +87,10 @@ typedef struct
 
 //---------------------- HILOS ------------------------------
 typedef struct{
-    //TODO: agregar todos los hilos aca
     pthread_t hilo_planif_largo_plazo;
     pthread_t hilo_fifo;
     pthread_t hilo_sjf;
     pthread_t hilo_srt;
-    pthread_t hilo_bloqueados;//maneja io,mutex, join
     pthread_t hilo_finalizacion_procesos_memoria;
     
 }t_hilos;
@@ -178,7 +176,7 @@ void inicializar_listas();
 t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 t_tcb* thread_create(char* pseudocodigo,int prio,int pid);
-void enviar_thread_a_cpu(t_tcb* tcb_a_ejetucar,int socket_dispatch);
+void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
 void ejecutar_io(int tiempo);
 void *manejar_bloqueados();
 

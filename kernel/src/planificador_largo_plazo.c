@@ -51,7 +51,6 @@ void* planificar_procesos(){
         }else{
             int socket_memoria=conectar_a_memoria();
             enviar_solicitud_espacio_a_memoria(un_pcb,socket_memoria);
-            //TODO: copiar esta funcion
             int respuesta=recibir_resp_de_memoria_a_solicitud(socket_memoria);
             close(socket_memoria);
             if(respuesta==INICIAR_PROCESO_RTA_OK){
