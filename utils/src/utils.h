@@ -91,8 +91,17 @@ typedef  enum
 
 //---------------FILESYSTEM-MEMORIA-------------------
     CREACION_DUMP,
-    
-}op_code;  
+
+//---------------INSTRUCCIONES CPU-------------------
+    NOOP,
+    WRITE,
+    READ,
+    GOTO,
+    IO,
+    INIT_PROC,
+    DUMP_MEMORY,
+    EXIT
+} op_code;  
 
 typedef struct {
     uint32_t size; // Tamaño del payload
@@ -105,6 +114,16 @@ typedef struct
 	op_code codigo_operacion;
 	t_buffer* buffer;
 } t_paquete;
+
+typedef struct instruccion {
+    uint32_t pid;
+    uint32_t nro_instruccion;
+    uint32_t codigo_instruccion;
+    uint32_t tam_par_uno;
+    uint32_t tam_par_dos;
+    uint32_t tam_par_tres;
+    char* parametro[3];
+}t_instruccion;
 
 void* recibir_buffer(int*, int);
 int iniciar_servidor(t_log *logger, const char *name, char *ip, char *puerto);

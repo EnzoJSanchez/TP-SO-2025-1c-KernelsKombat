@@ -118,16 +118,16 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
 }
 
 
-void enviar_respuesta_instruccion(char* proxima_instruccion ,int socket_cpu) {
+void enviar_instruccion(t_instruccion* proxima_instruccion ,int socket_cpu) {
     t_paquete* paquete_instruccion;
  
     paquete_instruccion = crear_paquete(SOLICITUD_INSTRUCCION_RTA);
 
-    agregar_a_paquete(paquete_instruccion, proxima_instruccion,  strlen(proxima_instruccion) + 1);          
+    agregar_a_paquete(paquete_instruccion, proxima_instruccion,  strlen(proxima_instruccion));          
     
     enviar_paquete(paquete_instruccion, socket_cpu);   
     log_trace(logger_memoria,"Instruccion enviada %s\n", proxima_instruccion); 
-    log_trace(logger_memoria,"LONGITUD DE LA INTRUCCION: %d\n", strlen(proxima_instruccion)); 
+    log_trace(logger_memoria,"LONGITUD DE LA INSTRUCCION: %d\n", strlen(proxima_instruccion));
     eliminar_paquete(paquete_instruccion);
 }
 

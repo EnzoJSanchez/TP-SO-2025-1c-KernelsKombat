@@ -53,7 +53,7 @@ void memoria_atender_cpu()
 				list_destroy(paquete);
 				break;
 			}
-			enviar_respuesta_instruccion(instruccion, socket_cpu);
+			enviar_instruccion(instruccion, socket_cpu);
 			free(instruccion);
 			break;
 

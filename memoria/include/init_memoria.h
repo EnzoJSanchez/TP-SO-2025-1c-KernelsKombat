@@ -12,6 +12,7 @@
 #include <commons/bitarray.h>
 #include <commons/collections/list.h>
 
+extern t_list* instrucciones;
 
 typedef struct{
     char* PUERTO_ESCUCHA;

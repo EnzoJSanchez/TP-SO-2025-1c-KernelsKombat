@@ -6,7 +6,7 @@
 #include "../../utils/src/utils.h"
 #include "../include/conexion.h"
 #include "../include/init_memoria.h"
-
-t_logger* logger_memoria;
+#include "../include/memoria_sistema.h"
+#include "../include/utils_memoria.h"
 
 #endif
