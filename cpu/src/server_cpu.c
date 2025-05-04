@@ -83,6 +83,31 @@ void procesar_conexion_dispatch(void *v_args){
     
             case PROCESO_EJECUTAR:
             {
+                sem_wait(&semaforo_binario_nuevo_proceso);
+                printf("Ejecutando proceso\n");
+                t_list* lista_paquete_proceso_ejecutar = recibir_paquete(cliente_socket);
+                t_proceso* proceso = proceso_deserializar(lista_paquete_proceso_ejecutar); 
+                log_trace(logger_cpu, "Proceso a ejecutar: %d", proceso->pid);
+                //reinicio cpu para ejecutar otro proceso
+                pthread_mutex_lock(&mutex_interrupcion_kernel);  
+                interrupcion_kernel=false;
+                respuesta_syscall=-1;
+                fin_ciclo=false;
+                 if (proceso_actual != NULL) {
+                free(proceso_actual);
+                 proceso_actual = NULL;
+                }
+                pthread_mutex_unlock(&mutex_interrupcion_kernel);  
+
+                pthread_mutex_lock(&mutex_proceso_actual);//asigno proceso nuevo para ejecutar
+               
+                proceso_actual = proceso;           
+                solicitar_contexto_a_memoria(proceso,socket_memoria);
+                log_info(logger_cpu, "## PID: <%d> - Solicito Contexto Ejecución",proceso->pid);
+                sem_wait(&sem_valor_base_particion);
+                pthread_mutex_unlock(&mutex_proceso_actual);
+                list_destroy_and_destroy_elements(lista_paquete_proceso_ejecutar,free);
+                sem_post(&semaforo_binario_iniciar_ciclo);
                 
                 break;
             }
@@ -178,39 +203,45 @@ void atender_memoria(int *socket_mr) {
             break;
         }
         switch (cop) {
+            case SOLICITUD_CONTEXTO_RTA: 
+                t_list* lista_paquete_contexto = recibir_paquete(socket_memoria_server);
+                //proceso_actual = malloc(sizeof(t_proceso)); el malloc deberia estar hecho cuand llega PROCESO_EJECUTAR
+                deserializar_contexto_(proceso_actual,lista_paquete_contexto);
+                list_destroy_and_destroy_elements(lista_paquete_contexto, free);
+                sem_post(&sem_valor_base_particion);
+            break;
+            case SOLICITUD_INSTRUCCION_RTA:
+            log_trace(logger_cpu, "SE RECIBE INSTRUCCION DE MEMORIA");
 
-case SOLICITUD_INSTRUCCION_RTA:
-    log_trace(logger_cpu, "SE RECIBE INSTRUCCION DE MEMORIA");
+            t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
+            log_trace(logger_cpu, "Paquete recibido");
 
-    t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
-    log_trace(logger_cpu, "Paquete recibido");
+            instr_t* instruccion_recibida = instruccion_deserializar(lista_paquete_instruccion_rec);
 
-    instr_t* instruccion_recibida = instruccion_deserializar(lista_paquete_instruccion_rec);
+            if (instruccion_recibida != NULL) {
+                // Liberar prox_inst anterior antes de asignar uno nuevo
+                if (prox_inst != NULL) {
+                    free_instr(prox_inst);
+                    prox_inst = NULL;
+                }
+                prox_inst = instruccion_recibida;
+                log_trace(logger_cpu, "EL codigo de instrucción es %d ",prox_inst->id);
 
-    if (instruccion_recibida != NULL) {
-        // Liberar prox_inst anterior antes de asignar uno nuevo
-        if (prox_inst != NULL) {
-            free_instr(prox_inst);
-            prox_inst = NULL;
-        }
-        prox_inst = instruccion_recibida;
-        log_trace(logger_cpu, "EL codigo de instrucción es %d ",prox_inst->id);
+                // Liberar lista después de su uso
+                list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
 
-        // Liberar lista después de su uso
-        list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
-
-        // Semáforo para el flujo del FETCH
-        sem_post(&sem_valor_instruccion);
-    } else {
-        log_error(logger_cpu, "Error al deserializar la instrucción");
-        list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
-    }
-    break;
-    default:
-                {
+                // Semáforo para el flujo del FETCH
+                sem_post(&sem_valor_instruccion);
+            } else {
+                log_error(logger_cpu, "Error al deserializar la instrucción");
+                list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
+            }
+            break;
+            default:
+                    {
                     log_error(logger_cpu, "Operacion invalida enviada desde Memoria:%d",cop);
                     break;
-                }
+                    }
             break;
         }
     }
@@ -229,20 +260,7 @@ t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
     proceso_nuevo->pid = *((uint32_t*)list_get(lista_paquete_proceso, 0));
     log_trace(logger_cpu, "recibi el pid:%u",proceso_nuevo->pid);
 
-    proceso_nuevo->tid = *((uint32_t*)list_get(lista_paquete_proceso, 1));
-    log_trace(logger_cpu, "recibi el tid:%u",proceso_nuevo->tid);
-
     proceso_nuevo->registros_cpu.PC = 0;
-    proceso_nuevo->registros_cpu.AX = 0;
-    proceso_nuevo->registros_cpu.BX = 0;
-    proceso_nuevo->registros_cpu.CX = 0;
-    proceso_nuevo->registros_cpu.DX = 0;
-    proceso_nuevo->registros_cpu.EX = 0;
-    proceso_nuevo->registros_cpu.FX = 0;
-    proceso_nuevo->registros_cpu.GX = 0;
-    proceso_nuevo->registros_cpu.HX = 0;
-    proceso_nuevo->registros_cpu.base = 0;
-    proceso_nuevo->registros_cpu.limite = 0;
 	return proceso_nuevo;
 }
 
@@ -386,3 +404,11 @@ void free_instr(instr_t *instr) {
     free(instr);
     log_trace(logger_cpu, "instr_t liberado correctamente.");
 }
+void deserializar_contexto_(t_proceso* proceso, t_list* lista_contexto){    
+   //0 pid
+    proceso->pid = *(uint32_t*)list_get(lista_contexto, 0);
+    log_trace(logger_cpu,"program counter recibido:%s",list_get(lista_contexto, 1));
+    proceso->registros_cpu.PC = *(uint32_t*)list_get(lista_contexto, 1);
+    log_trace(logger_cpu,"program counter cargado:%d",proceso->registros_cpu.PC);
+    
+}  

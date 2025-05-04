@@ -1,0 +1,159 @@
+#include "../include/init_kernel.h"
+
+void inicializar_hilos_planificador()
+{
+
+    if (strcmp(config_kernel->algoritmo_planif, "FIFO") == 0)
+    {
+        log_trace(logger_kernel, "Planificador FIFO seleccionado");
+        crear_hilo_planificador_fifo();
+    }
+    else if (strcmp(config_kernel->algoritmo_planif, "SJF") == 0)
+    {
+        log_trace(logger_kernel, "Planificador por SJF seleccionado");
+        crear_hilo_planificador_sjf();
+    }
+    else if (strcmp(config_kernel->algoritmo_planif, "SRT") == 0)
+    {
+        log_trace(logger_kernel, "Planificador por SJF con desalojo seleccionado");
+        crear_hilo_planificador_srt();
+    }
+    else
+    {
+        log_error(logger_kernel, "Planificador no reconocido");
+    }
+}
+void crear_hilo_planificador_fifo()
+{
+    pthread_create(&(hilos->hilo_fifo), NULL, planificar_fifo, NULL);
+    pthread_detach(hilos->hilo_fifo);
+    log_trace(logger_kernel, "Hilo de Planificador FIFO creado correctamente");
+}
+void crear_hilo_planificador_sjf()
+{
+    pthread_create(&(hilos->hilo_sjf), NULL, planificar_sjf, NULL);
+    pthread_detach(hilos->hilo_sjf);
+    log_trace(logger_kernel, "Hilo de Planificador por SJF creado correctamente");
+}
+
+void crear_hilo_planificador_srt()
+{
+    pthread_create(&(hilos->hilo_srt), NULL, planificar_srt, NULL);
+    pthread_detach(hilos->hilo_srt);
+    log_trace(logger_kernel, "Hilo de Planificador por SJF con desalojo creado correctamente");
+}
+
+void *planificar_fifo()
+{
+    // mueve procesos de ready a exec
+    while (1)
+    {
+
+        sem_wait(&(semaforos->contador_procesos_en_ready));
+        sem_wait(&(semaforos->espacio_en_cpu));
+        // saco de ready
+        sem_wait(&(semaforos->mutex_lista_ready));
+        t_pcb *pcb = NULL;
+        pcb = list_remove(lista_ready, 0);
+        sem_post(&(semaforos->mutex_lista_ready));
+        // agrego a exec
+        sem_wait(&(semaforos->mutex_lista_exec));
+        list_add(lista_exec, pcb);
+        sem_post(&(semaforos->mutex_lista_exec));
+
+        log_trace(logger_kernel, "Paso a exec el pcb con pid:%d", pcb->pid);
+
+        enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
+    }
+}
+
+void *planificar_sjf()
+{
+    while (1)
+    {
+        sem_wait(&(semaforos->contador_procesos_en_ready));
+        sem_wait(&(semaforos->espacio_en_cpu));
+
+        ordenar_cola_ready_sjf();
+        // saco de ready
+        sem_wait(&(semaforos->mutex_lista_ready));
+        t_pcb *pcb = NULL;
+        pcb = list_remove(lista_ready, 0); 
+        sem_post(&(semaforos->mutex_lista_ready));
+        // agrego a exec
+        sem_wait(&(semaforos->mutex_lista_exec));
+        list_add(lista_exec, pcb);
+        sem_post(&(semaforos->mutex_lista_exec));
+
+        log_trace(logger_kernel,"Paso a exec el pcb con pid:%d ",pcb->pid);
+        enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
+    }
+}
+
+void *planificar_srt()
+{
+    while (1)
+    {
+        sem_wait(&(semaforos->contador_procesos_en_ready));
+        sem_wait(&(semaforos->espacio_en_cpu));
+        //TODO: CON DESALOJO
+        ordenar_cola_ready_sjf();
+
+        sem_wait(&(semaforos->mutex_lista_ready));
+        t_pcb *pcb = NULL;
+        pcb = list_remove(lista_ready, 0);
+        sem_post(&(semaforos->mutex_lista_ready));
+        // agrego a exec
+        sem_wait(&(semaforos->mutex_lista_exec));
+        list_add(lista_exec, pcb);
+        sem_post(&(semaforos->mutex_lista_exec));
+
+        log_trace(logger_kernel,"Paso a exec el pcb con pid:%d",pcb->pid);
+        enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
+    }
+}
+
+void ordenar_cola_ready_sjf(void) {
+    sem_wait(&(semaforos->mutex_lista_ready));
+    list_sort(lista_ready, (void*) algoritmo_SJF);
+
+    for (int i = 0; i < list_size(lista_ready); i++) {
+        t_pcb* tmp = (t_pcb*) list_get(lista_ready, i);
+        log_warning(logger_kernel, "%d - PID:%d - Estimacion %f - Tiempo restante %f", 
+                    i, tmp->pid, tmp->estimacion_rafaga, tmp->tiempo_restante);
+    }
+
+    sem_post(&(semaforos->mutex_lista_ready));
+}
+bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2) {
+    double p1 = proceso1 -> tiempo_restante ? proceso1 -> tiempo_restante : proceso1 -> estimacion_rafaga;
+    double p2 = proceso2 -> tiempo_restante ? proceso2 -> tiempo_restante : proceso2 -> estimacion_rafaga;
+
+    return (p1 <= p2);
+}
+ // -----------------------------------------------------------------------------------------
+
+void pasar_ready_a_execute()
+{
+    mover_procesos(lista_ready, lista_exec, &(semaforos->mutex_lista_ready), &(semaforos->mutex_lista_exec), EXEC);
+}
+void pasar_execute_a_ready()
+{
+    mover_procesos(lista_exec, lista_ready, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_ready), READY);
+}
+void pasar_blocked_a_exit()
+{
+    mover_procesos(lista_blocked, lista_exit, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_exit), EXIT);
+}
+void pasar_blocked_a_ready()
+{
+    mover_procesos(lista_blocked, lista_ready, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_ready), READY);
+}
+void pasar_execute_a_exit()
+{
+    mover_procesos(lista_exec, lista_exit, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_exit), EXIT);
+}
+void pasar_execute_a_blocked()
+{
+    mover_procesos(lista_exec, lista_blocked, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_blocked), BLOCKED);
+}

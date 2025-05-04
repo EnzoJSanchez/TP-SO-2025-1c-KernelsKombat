@@ -1,6 +1,7 @@
 #ifndef KERNEL_H_
 #define KERNEL_H_
 #include "../../utils/src/utils.h"
+#include "semaphore.h"
 #include <commons/collections/list.h>
 #define HILO_MAIN 0
 #define SIN_ASIGNAR -1
@@ -26,29 +27,29 @@ typedef struct
 
 extern t_config_kernel *config_kernel;
 extern t_log *logger_kernel;
-extern int pid_AI_global;//contador de pids de procesos
+extern int contador_pid;//contador de pids de procesos
 extern int socket_cpu;
 typedef enum estado{
     NEW,
     READY,
     EXEC,
     BLOCKED,
+    SUSBLOCKED,
+    SUSREADY,
     EXIT
 } t_estado;
-typedef struct 
-{
-    //atrib minimos requeridos
-    int pid;
-    int contador_AI_tids;//contador auto-incremental TODO: FIXME: deberia asegurar con mutex??
-    t_list *lista_tids;
-    t_list *lista_mutex;
-    t_estado estado;
 
-    //atrib de creacion 
-    int tamanio_proceso;
+typedef struct{
+    uint32_t pid;
+    uint32_t pc;
+    t_estado estado;
+    t_list* metricasDeEstado;
+    t_list* metricasDeTiempo;
+    uint32_t tamanio_proceso;
     char* ruta_pseudocodigo;
-    int prioridad_th_main;
-} t_pcb;
+    double estimacion_rafaga;
+    double tiempo_restante;
+}t_pcb;
 
 typedef struct t_tcb{
     /* data */
@@ -71,13 +72,10 @@ typedef struct
 
 //---------------------- HILOS ------------------------------
 typedef struct{
-    //TODO: agregar todos los hilos aca
     pthread_t hilo_planif_largo_plazo;
     pthread_t hilo_fifo;
-    pthread_t hilo_prioridades;
-    pthread_t hilo_colas_multinivel;
-    pthread_t hilo_bloqueados;//maneja io,mutex, join
-    pthread_t hilo_quantum;
+    pthread_t hilo_sjf;
+    pthread_t hilo_srt;
     pthread_t hilo_finalizacion_procesos_memoria;
     
 }t_hilos;
@@ -87,13 +85,35 @@ extern t_hilos *hilos;
 //---------------------------SEMAFOROS------------------------
 
 
+typedef struct{
+    sem_t mutex_lista_new;
+    sem_t mutex_lista_ready;
+    sem_t mutex_lista_exit;
+    sem_t mutex_lista_exec;
+    sem_t mutex_lista_blocked;
+    sem_t mutex_lista_susready;
+    sem_t mutex_lista_susblocked;
+    
+    sem_t inicializar_planificador;
+    sem_t sem_procesos_new;//contado de procesos en new
+    sem_t sem_procesos_ready;
+    sem_t sem_espacio_liberado_por_proceso;
+    sem_t mutex_lista_global_procesos;
+    sem_t contador_procesos_en_ready;
+    sem_t espacio_en_cpu;
+    //sem_t mutex_interfaz_io;
+    //sem_t contador_tcb_en_io;
+    sem_t sem_io_sleep_en_uso;
+    sem_t sem_io_solicitud;
+    sem_t sem_sleep_io;
+    sem_t sem_finalizacion_ejecucion_cpu;
 
-// typedef struct{
-//     t_list* threads_en_espera;
-//     t_tcb* thread_en_io;
-//     bool en_ejecucion;
-// }t_io;
-// extern t_io* interfaz_io;
+
+    sem_t mutex_conexion_dispatch;
+    sem_t conexion_memoria_dump;
+}t_semaforos;
+extern t_semaforos* semaforos;
+
 //------------------------------LISTAS-------------------------
 extern t_list* lista_ready; 
 extern t_list* lista_exec;
@@ -106,25 +126,26 @@ extern t_list* lista_espera_io;
 void desbloquear_hilos_por_fin_de_hilo(t_tcb* tcb_finalizado);
 int conectar_a_memoria();
 void generar_conexiones_a_cpu();
+void generar_conexiones_a_io();
 void procesar_conexion_interrupt(void *socket);
 void procesar_conexion_dispatch();
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
-void process_create(char* ruta_instrucciones,int tamanio_proceso,int prioridad_hilo_main);
-t_pcb* crear_pcb(int tam_proceso,char*archivo_instrucciones,int prioridad) ;
+void process_create(char* ruta_instrucciones,int tamanio_proceso);
+t_pcb* crear_pcb(int tam_proceso,char*archivo_instrucciones) ;
 t_tcb* crear_tcb(int prio,int pid);
 void anadir_tid_a_proceso(t_pcb* pcb);
 void enviar_solicitud_espacio_a_memoria(t_pcb* pcb_solicitante,int socket);
 int recibir_resp_de_memoria_a_solicitud(int socket_memoria);
-
+bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2);
 void inicializar_hilos_largo_plazo();
 void inicializar_hilos_planificador();
 void crear_hilo_planificador_fifo();
-void crear_hilo_planificador_prioridades();
-void crear_hilo_planificador_colas_multinivel();
+void crear_hilo_planificador_sjf();
+void crear_hilo_planificador_srt();
 void *planificar_fifo();
-void *planificar_prioridades();
-void *planificar_colas_multinivel();
+void *planificar_sjf();
+void *planificar_srt(); 
 void pasar_new_a_ready();
 void pasar_ready_a_exit();
 void pasar_new_a_exit();
@@ -140,11 +161,11 @@ void inicializar_listas();
 t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 t_tcb* thread_create(char* pseudocodigo,int prio,int pid);
-void enviar_thread_a_cpu(t_tcb* tcb_a_ejetucar,int socket_dispatch);
+void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
 void ejecutar_io(int tiempo);
 void *manejar_bloqueados();
 
-void *interrupcion_quantum();
+
 t_mutex* buscar_mutex(char* recurso,int pid);
 void asignar_mutex(t_tcb * tcb, t_mutex* mutex);
 t_tcb* asignar_mutex_al_siguiente_thread(t_mutex* mutex);
@@ -162,7 +183,6 @@ int buscar_indice_de_tid_en_proceso(t_pcb *pcb,int tid);
 void interfaz_io();
 void hilo_sleep_io();
 int buscar_indice_de_mayor_prioridad();
-void iniciar_quantum();
 void mostrar_tcbs(t_list* lista_tcb, t_log* logger);
 void memory_dump();
 void* atender_dump_memory();

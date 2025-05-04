@@ -27,7 +27,88 @@ void inicializar_hilos_largo_plazo(){
 void* planificar_procesos(){
     
     while (1) {
+        sem_wait(&(semaforos->sem_procesos_new));//se ingreso un proceso
+      
+
+        sem_wait(&(semaforos->mutex_lista_new));
+        t_pcb* un_pcb=NULL;
         
+        bool algoritmo_fifo = config_kernel->algoritmo_planif_largo_plazo == "FIFO";
+
+        if(algoritmo_fifo){
+            un_pcb=list_get(lista_new,0);
+            sem_post(&(semaforos->mutex_lista_new));
+        }
+        else{
+            //TODO: un_pcb = proceso_mas_chico(lista_new);
+            un_pcb=list_get(lista_new,0);
+            sem_post(&(semaforos->mutex_lista_new));
+        }
+
+        if (un_pcb == NULL) {
+            
+            continue;
+        }else{
+            int socket_memoria=conectar_a_memoria();
+            enviar_solicitud_espacio_a_memoria(un_pcb,socket_memoria);
+            int respuesta=recibir_resp_de_memoria_a_solicitud(socket_memoria);
+            close(socket_memoria);
+            if(respuesta==INICIAR_PROCESO_RTA_OK){
+                log_trace(logger_kernel,"recibi ok para crear proceso");
+
+                pasar_new_a_ready();  
+
+                //Le avisamos a planif_corto_plazo que tiene un thread en ready
+                sem_post(&(semaforos->contador_procesos_en_ready));
+            }else{
+                log_trace(logger_kernel, "No hay espacio en memoria para proc PCB:%d, se esperara liberacion por parte de otro proceso \n", un_pcb->pid);
+                
+                //el proceso continua en new hasta que se elimine otro proceso(EXIT)
+            }
+                 
+        }
     }
     return NULL; 
 }
+
+void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado) {
+    //TODO: Manejo de metricas
+    if (!list_is_empty(lista_origen)) {
+        sem_wait(sem_origen);
+        t_pcb* pcb = (t_pcb*)list_remove(lista_origen, 0);
+        sem_post(sem_origen);
+        if (nuevo_estado == EXIT){
+            log_info(logger_kernel, "Hilo con PID %d movido a la lista EXIT", pcb->pid);
+            //aca deberia mandar a memoria la eliminacion del hilo
+            //TODO: Enviar finalizacion a memoria
+            // pthread_t hilo_manejo_exit;
+            // pthread_create(&hilo_manejo_exit,NULL,enviar_a_memoria_proceso_saliente,(void*)pcb);
+            // pthread_detach(hilo_manejo_exit);
+            
+        }else{
+            sem_wait(sem_destino);
+            pcb->estado = nuevo_estado;
+            list_add(lista_destino, pcb);
+            sem_post(sem_destino);
+
+        if (nuevo_estado == NEW) {
+            log_info(logger_kernel, "Hilo con PID %d movido a la lista NEW", pcb->pid);
+        }
+        else if(nuevo_estado == READY){
+            log_info(logger_kernel, "Hilo con PID %d movido a la lista READY", pcb->pid);
+        }
+        else if(nuevo_estado == EXEC){
+            log_info(logger_kernel, "Hilo con PID %d movido a la lista EXEC",pcb->pid);
+        }
+        else if(nuevo_estado == BLOCKED){
+            log_info(logger_kernel, "Hilo con PID %d movido a la lista BLOCKED", pcb->pid);
+        }else 
+            log_info(logger_kernel, "No hay hilos en la lista origen");
+        }
+    }
+}
+
+void pasar_new_a_ready() {
+    mover_procesos(lista_new, lista_ready, &(semaforos->mutex_lista_new), &(semaforos->mutex_lista_ready), READY); 
+}
+

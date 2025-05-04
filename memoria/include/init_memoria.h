@@ -77,7 +77,6 @@ typedef struct{
 //----------------Serializar/Deserializar------------------
 typedef struct{
     uint32_t pid;
-    uint32_t tid;
     t_registro_hilos registros;
     uint32_t base;
     uint32_t limite;
