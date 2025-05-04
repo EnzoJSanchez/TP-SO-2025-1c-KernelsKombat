@@ -126,6 +126,7 @@ extern t_list* lista_espera_io;
 void desbloquear_hilos_por_fin_de_hilo(t_tcb* tcb_finalizado);
 int conectar_a_memoria();
 void generar_conexiones_a_cpu();
+void generar_conexiones_a_io();
 void procesar_conexion_interrupt(void *socket);
 void procesar_conexion_dispatch();
 void iniciar_modulo(char *ruta_config);

@@ -89,6 +89,12 @@ void generar_conexiones_a_cpu()
     // pthread_detach(conexion_cpu_interrupt_hilo);
 }
 
+void generar_conexiones_a_io(){
+    // Conexion con IO
+    int servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel","127.0.0.1","8003");
+    int socket_io = esperar_cliente(logger_kernel,"IO",servidor_kernel);
+}
+
 // void iniciar_interfaz_io()
 // {
 //     t_io *interfaz_io = malloc(sizeof(t_io));
