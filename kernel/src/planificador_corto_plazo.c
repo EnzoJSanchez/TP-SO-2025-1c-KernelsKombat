@@ -73,17 +73,19 @@ void *planificar_sjf()
     {
         sem_wait(&(semaforos->contador_procesos_en_ready));
         sem_wait(&(semaforos->espacio_en_cpu));
+
+        ordenar_cola_ready_sjf();
         // saco de ready
         sem_wait(&(semaforos->mutex_lista_ready));
         t_pcb *pcb = NULL;
-        pcb = list_remove(lista_ready, 0); //TODO: Utilizar ordenamiento SJF
+        pcb = list_remove(lista_ready, 0); 
         sem_post(&(semaforos->mutex_lista_ready));
         // agrego a exec
         sem_wait(&(semaforos->mutex_lista_exec));
         list_add(lista_exec, pcb);
         sem_post(&(semaforos->mutex_lista_exec));
-        log_trace(logger_kernel,"Paso a exec el pcb con pid:%d ",pcb->pid);
 
+        log_trace(logger_kernel,"Paso a exec el pcb con pid:%d ",pcb->pid);
         enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
     }
 }
@@ -94,19 +96,40 @@ void *planificar_srt()
     {
         sem_wait(&(semaforos->contador_procesos_en_ready));
         sem_wait(&(semaforos->espacio_en_cpu));
-        // saco de ready
+        //TODO: CON DESALOJO
+        ordenar_cola_ready_sjf();
+
         sem_wait(&(semaforos->mutex_lista_ready));
         t_pcb *pcb = NULL;
-        int indice_del_prioritario = 0; //TODO: Utilizar ordenamiento SJF desalojo 
-        pcb = list_remove(lista_ready, indice_del_prioritario);
+        pcb = list_remove(lista_ready, 0);
         sem_post(&(semaforos->mutex_lista_ready));
         // agrego a exec
         sem_wait(&(semaforos->mutex_lista_exec));
         list_add(lista_exec, pcb);
         sem_post(&(semaforos->mutex_lista_exec));
+
         log_trace(logger_kernel,"Paso a exec el pcb con pid:%d",pcb->pid);
         enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
     }
+}
+
+void ordenar_cola_ready_sjf(void) {
+    sem_wait(&(semaforos->mutex_lista_ready));
+    list_sort(lista_ready, (void*) algoritmo_SJF);
+
+    for (int i = 0; i < list_size(lista_ready); i++) {
+        t_pcb* tmp = (t_pcb*) list_get(lista_ready, i);
+        log_warning(logger_kernel, "%d - PID:%d - Estimacion %f - Tiempo restante %f", 
+                    i, tmp->pid, tmp->estimacion_rafaga, tmp->tiempo_restante);
+    }
+
+    sem_post(&(semaforos->mutex_lista_ready));
+}
+bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2) {
+    double p1 = proceso1 -> tiempo_restante ? proceso1 -> tiempo_restante : proceso1 -> estimacion_rafaga;
+    double p2 = proceso2 -> tiempo_restante ? proceso2 -> tiempo_restante : proceso2 -> estimacion_rafaga;
+
+    return (p1 <= p2);
 }
  // -----------------------------------------------------------------------------------------
 

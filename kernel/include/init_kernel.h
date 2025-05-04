@@ -39,23 +39,6 @@ typedef enum estado{
     EXIT
 } t_estado;
 
-/*
-typedef struct 
-{
-    //atrib minimos requeridos
-    int pid;
-    int contador_AI_tids;//contador auto-incremental TODO: FIXME: deberia asegurar con mutex??
-    t_list *lista_tids;
-    t_list *lista_mutex;
-    t_estado estado;
-
-    //atrib de creacion 
-    int tamanio_proceso;
-    char* ruta_pseudocodigo;
-    int prioridad_th_main;
-} t_pcb;
-*/
-
 typedef struct{
     uint32_t pid;
     uint32_t pc;
@@ -64,6 +47,8 @@ typedef struct{
     t_list* metricasDeTiempo;
     uint32_t tamanio_proceso;
     char* ruta_pseudocodigo;
+    double estimacion_rafaga;
+    double tiempo_restante;
 }t_pcb;
 
 typedef struct t_tcb{
@@ -101,7 +86,6 @@ extern t_hilos *hilos;
 
 
 typedef struct{
-    //TODO: agregar todos los semaforos globales aca
     sem_t mutex_lista_new;
     sem_t mutex_lista_ready;
     sem_t mutex_lista_exit;
@@ -152,7 +136,7 @@ t_tcb* crear_tcb(int prio,int pid);
 void anadir_tid_a_proceso(t_pcb* pcb);
 void enviar_solicitud_espacio_a_memoria(t_pcb* pcb_solicitante,int socket);
 int recibir_resp_de_memoria_a_solicitud(int socket_memoria);
-
+bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2);
 void inicializar_hilos_largo_plazo();
 void inicializar_hilos_planificador();
 void crear_hilo_planificador_fifo();
