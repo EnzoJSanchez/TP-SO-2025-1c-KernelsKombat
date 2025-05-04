@@ -9,17 +9,17 @@ int respuesta_syscall;
 void* crear_servidor_dispatch(char* ip_cpu){
     log_trace(logger_cpu, "empieza crear_servidor_dispatch");
 
-    log_trace(logger_cpu, "valor de PUERTO_ESCUCHA_DISPATCH: %s", cfg_cpu->PUERTO_ESCUCHA_DISPATCH);
+    log_trace(logger_cpu, "valor de PUERTO_KERNEL_DISPATCH: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
     
 
-    puerto_dispatch = malloc((strlen(cfg_cpu->PUERTO_ESCUCHA_DISPATCH) + 1) * sizeof(char));
+    puerto_dispatch = malloc((strlen(cfg_cpu->PUERTO_KERNEL_DISPATCH) + 1) * sizeof(char));
     if (puerto_dispatch != NULL) {
-        strcpy(puerto_dispatch, cfg_cpu->PUERTO_ESCUCHA_DISPATCH);
+        strcpy(puerto_dispatch, cfg_cpu->PUERTO_KERNEL_DISPATCH);
     }
     else{
         log_trace(logger_cpu,"error al asignar memoria a variable del puerto");
     }
-    //strcpy(puerto_dispatch, cfg_cpu->PUERTO_ESCUCHA_DISPATCH);
+    //strcpy(puerto_dispatch, cfg_cpu->PUERTO_KERNEL_DISPATCH);
     log_trace(logger_cpu, "crea puerto_dispatch");
     printf("El puerto_dispatch es: %s", puerto_dispatch);
     fd_mod2 = iniciar_servidor(logger_cpu, "SERVER CPU DISPATCH", ip_cpu,  puerto_dispatch);
@@ -288,17 +288,17 @@ int server_escuchar_interrupt(t_log *logger, char *server_name, int server_socke
 void* crear_servidor_interrupt(char* ip_cpu){
     log_trace(logger_cpu, "empieza crear_servidor_interrupt");
 
-    log_trace(logger_cpu, "valor de PUERTO_ESCUCHA_INTERRUPT: %s", cfg_cpu->PUERTO_ESCUCHA_INTERRUPT);
+    log_trace(logger_cpu, "valor de PUERTO_KERNEL_INTERRUPT: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     
 
-    puerto_interrupt = malloc((strlen(cfg_cpu->PUERTO_ESCUCHA_INTERRUPT) + 1) * sizeof(char));
+    puerto_interrupt = malloc((strlen(cfg_cpu->PUERTO_KERNEL_INTERRUPT) + 1) * sizeof(char));
 if (puerto_interrupt != NULL) {
-    strcpy(puerto_interrupt, cfg_cpu->PUERTO_ESCUCHA_INTERRUPT);
+    strcpy(puerto_interrupt, cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 }
 else{
     log_trace(logger_cpu,"error al asignar memoria a variable del puerto");
 }
-    //strcpy(puerto_interrupt, cfg_cpu->PUERTO_ESCUCHA_INTERRUPT);
+    //strcpy(puerto_interrupt, cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     log_trace(logger_cpu, "crea puerto_interrupt");
     printf("El puerto_interrupt es: %s", puerto_interrupt);
     fd_mod3 = iniciar_servidor(logger_cpu, "SERVER CPU INTERRUPT", ip_cpu,  puerto_interrupt);

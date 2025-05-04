@@ -25,6 +25,7 @@ typedef  enum
     HANDSHAKE = 1,
     HANDSHAKE_OK,
     OK,
+    PAQUETE,
 
 //---------------CPU-KERNEL-------------------
 

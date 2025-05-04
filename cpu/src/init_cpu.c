@@ -16,10 +16,16 @@ int checkProperties(char *path_config) {
     char *properties[] = {
             "IP_MEMORIA",
             "PUERTO_MEMORIA",
-            "PUERTO_ESCUCHA_DISPATCH",
-            "PUERTO_ESCUCHA_INTERRUPT",
+            "IP_KERNEL",
+            "PUERTO_KERNEL_DISPATCH",
+            "PUERTO_KERNEL_INTERRUPT",
+            "ENTRADAS_TLB",
+            "REEMPLAZO_TLB",
+            "ENTRADAS_CACHE",
+            "REEMPLAZO_CACHE",
+            "RETARDO_CACHE",
             "LOG_LEVEL",
-            NULL
+            NULL // ?
             };
 
     // Falta alguna propiedad
@@ -43,15 +49,15 @@ int cargar_configuracion(char *path) {
     cfg_cpu->PUERTO_MEMORIA = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_MEMORIA"));
     log_trace(logger_cpu, "PUERTO_MEMORIA cargado correctamente: %s", cfg_cpu->PUERTO_MEMORIA);
 
-    cfg_cpu->PUERTO_ESCUCHA_DISPATCH = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_ESCUCHA_DISPATCH"));
-    log_trace(logger_cpu, "PUERTO_ESCUCHA_DISPATCH cargado correctamente: %s", cfg_cpu->PUERTO_ESCUCHA_DISPATCH);
+    cfg_cpu->PUERTO_KERNEL_DISPATCH = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_KERNEL_DISPATCH"));
+    log_trace(logger_cpu, "PUERTO_KERNEL_DISPATCH cargado correctamente: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
 
-    cfg_cpu->PUERTO_ESCUCHA_INTERRUPT = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_ESCUCHA_INTERRUPT"));
-    log_trace(logger_cpu, "PUERTO_ESCUCHA_INTERRUPT cargado correctamente: %s", cfg_cpu->PUERTO_ESCUCHA_INTERRUPT);
+    cfg_cpu->PUERTO_KERNEL_INTERRUPT = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_KERNEL_INTERRUPT"));
+    log_trace(logger_cpu, "PUERTO_KERNEL_INTERRUPT cargado correctamente: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 
     cfg_cpu->ENTRADAS_TLB = config_get_int_value(file_cfg_cpu, "ENTRADAS_TLB");
 
-        cfg_cpu->REEMPLAZO_TLB = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_TLB"));
+    cfg_cpu->REEMPLAZO_TLB = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_TLB"));
     log_trace(logger_cpu, "REEMPLAZO_TLB cargado correctamente: %s", cfg_cpu->REEMPLAZO_TLB);
 
     cfg_cpu->ENTRADAS_CACHE = config_get_int_value(file_cfg_cpu, "ENTRADAS_CACHE");
@@ -69,12 +75,12 @@ int cargar_configuracion(char *path) {
     return true;
 }
 
-
-
 int init(char *path_config) {
     //inicializo estructura de configuracion
     cfg_cpu = cfg_cpu_start();
     t_config *config_previo = config_create(path_config);
+
+    // FAlTA CHECKEAR SI LOG_LEVEL ESTA EN EL CONFIG ANTES DE USARLO
 
     //logger_cpu = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
     logger_cpu = log_create("cpu.log", "CPU", true, log_level_from_string(config_get_string_value(config_previo, "LOG_LEVEL")));
@@ -82,26 +88,18 @@ int init(char *path_config) {
         printf("No pude crear el logger");
         return false;
     }
-
  
     config_destroy(config_previo);
     return checkProperties(path_config);
 }
-
-
-
-
-   
-
-
 
 void cerrar_programa() {
     //cortar_conexiones();
     //cerrar_servers();  
     //config_destroy(file_cfg_cpu);
     free(cfg_cpu->IP_MEMORIA);
-    free(cfg_cpu->PUERTO_ESCUCHA_DISPATCH);
-    free(cfg_cpu->PUERTO_ESCUCHA_INTERRUPT);
+    free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
+    free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     free(cfg_cpu);
 
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");
