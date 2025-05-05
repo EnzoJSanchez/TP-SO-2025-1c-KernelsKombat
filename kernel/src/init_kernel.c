@@ -7,6 +7,7 @@ t_semaforos *semaforos;
 char *ip_cpu;
 int contador_pid;
 int socket_cpu;
+int servidor_kernel;
 void iniciar_modulo(char *ruta_config)
 {   
     ip_cpu = "127.0.0.0";
@@ -49,8 +50,6 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
     sem_init(&(semaforos->espacio_en_cpu), 0, 1);
     sem_init(&(semaforos->contador_procesos_en_ready), 0, 0);
-    //sem_init(&(semaforos->mutex_interfaz_io), 0, 1);
-    //sem_init(&(semaforos->contador_tcb_en_io),0,0);
     sem_init(&(semaforos->sem_io_sleep_en_uso),0,0); 
     sem_init(&(semaforos->sem_io_solicitud),0,0);
     sem_init(&(semaforos->sem_sleep_io),0,0);
@@ -65,6 +64,15 @@ int conectar_a_memoria()
     int conexion_memoria = crear_conexion(
         logger_kernel, "MEMORIA", config_kernel->ip_memoria, config_kernel->puerto_memoria);
     return conexion_memoria;
+}
+
+void iniciar_conexiones(){
+    servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel","127.0.0.1","8003");
+
+    generar_conexiones_a_cpu();
+    pthread_t hilo_io_conexiones;
+    pthread_create(&hilo_io_conexiones, NULL, (void*) generar_conexiones_a_io, NULL);
+    pthread_detach(hilo_io_conexiones);
 }
 void generar_conexiones_a_cpu()
 {
@@ -90,9 +98,18 @@ void generar_conexiones_a_cpu()
 }
 
 void generar_conexiones_a_io(){
-    // Conexion con IO
-    int servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel","127.0.0.1","8003");
-    int socket_io = esperar_cliente(logger_kernel,"IO",servidor_kernel);
+    while (1)
+    {
+        int socket_aux;
+        int *nuevo_socket = malloc(sizeof(int));
+
+        socket_aux = esperar_cliente(logger_kernel, "IO", servidor_kernel);
+        pthread_t hilo_io;
+        *nuevo_socket = socket_aux;
+        pthread_create(&hilo_io, NULL, (void *)procesar_conexion_io, nuevo_socket);
+        pthread_detach(hilo_io);
+        log_info(logger_kernel, "## IO conectado - FD del socket:  %d", socket_aux);
+    }
 }
 
 // void iniciar_interfaz_io()
@@ -137,6 +154,26 @@ void procesar_conexion_dispatch()
         
         default:
             log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE CPU ");
+            
+            return EXIT_FAILURE;
+         break;
+        }
+    }
+}
+
+void procesar_conexion_io()
+{
+    // TODO: operaciones a ejecutar
+    while (1)
+    {
+
+        int fd_conexion_io = config_kernel->conexion_cpu_dispatch;
+        int operacion = recibir_operacion(fd_conexion_io);
+        log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
+        switch (operacion)
+        {
+        default:
+            log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE IO ");
             
             return EXIT_FAILURE;
          break;

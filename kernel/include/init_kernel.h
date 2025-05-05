@@ -129,6 +129,7 @@ void generar_conexiones_a_cpu();
 void generar_conexiones_a_io();
 void procesar_conexion_interrupt(void *socket);
 void procesar_conexion_dispatch();
+void procesar_conexion_io();
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
 void process_create(char* ruta_instrucciones,int tamanio_proceso);

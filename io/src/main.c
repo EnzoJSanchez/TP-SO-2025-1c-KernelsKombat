@@ -1,5 +1,6 @@
 #include "../include/main.h"
 
+pthread_t hilo_kernel;
 int main(int argc, char* argv[]) {
     int socket_kernel;
 
@@ -23,6 +24,9 @@ int main(int argc, char* argv[]) {
         enviar_paquete(paquete,socket_kernel);
 
         free(interfaz_io);
+
+        pthread_create(&(hilo_kernel),NULL,atender_kernel,NULL);
+        pthread_join(hilo_kernel,NULL);
     }
 
     else
@@ -37,4 +41,12 @@ int conectar_a_kernel() {
     int conexion_kernel = crear_conexion(io_logger,"KERNEL","127.0.0.1","8003");
     
     return conexion_kernel;
+}
+
+void* atender_kernel(){
+    
+    while (1) {
+        
+    }
+    return NULL; 
 }
