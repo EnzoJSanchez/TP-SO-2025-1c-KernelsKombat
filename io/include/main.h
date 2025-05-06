@@ -2,7 +2,6 @@
 #include <string.h>
 #include <stdlib.h>
 #include "../../utils/src/utils.h"
+#include "../include/protocolo.h"
 
-void enviar_mensaje(char* mensaje, int socket_cliente);
-
-t_log* io_logger;
+t_log* logger_io;
