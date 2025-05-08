@@ -67,8 +67,8 @@ typedef  enum
     BASE_PARTICION_RTA,
 
 
-//---------------FILESYSTEM-KERNEL-------------------
-
+//---------------IO-KERNEL-------------------
+    INICIALIZAR_IO,
 
 //----------------KERNEL-MEMORIA
     INICIAR_PROCESO,

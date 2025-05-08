@@ -8,6 +8,7 @@ char *ip_cpu;
 int contador_pid;
 int socket_cpu;
 int servidor_kernel;
+t_list* lista_io;
 void iniciar_modulo(char *ruta_config)
 {   
     ip_cpu = "127.0.0.0";
@@ -15,6 +16,7 @@ void iniciar_modulo(char *ruta_config)
     contador_pid = 0;
     hilos = malloc(sizeof(t_hilos));
     semaforos = malloc(sizeof(t_semaforos));
+    lista_io = list_create();
     inicializar_listas();
     inicializar_semaforos();
     inicializar_hilos_largo_plazo();
@@ -62,7 +64,7 @@ void inicializar_semaforos()
 int conectar_a_memoria()
 {
     int conexion_memoria = crear_conexion(
-        logger_kernel, "MEMORIA", config_kernel->ip_memoria, config_kernel->puerto_memoria);
+    logger_kernel, "MEMORIA", config_kernel->ip_memoria, config_kernel->puerto_memoria);
     return conexion_memoria;
 }
 
@@ -161,17 +163,24 @@ void procesar_conexion_dispatch()
     }
 }
 
-void procesar_conexion_io()
+void* procesar_conexion_io(void* arg)
 {
     // TODO: operaciones a ejecutar
     while (1)
     {
-
-        int fd_conexion_io = config_kernel->conexion_cpu_dispatch;
+        
+        int fd_conexion_io =*((int*)arg);
+        free(arg);
         int operacion = recibir_operacion(fd_conexion_io);
         log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
         {
+        case INICIALIZAR_IO:
+            t_list *params_para_creacion = recibir_paquete(fd_conexion_io);
+            char *nombre_io = list_get(params_para_creacion, 0);
+            //TODO: revisar si llega bien el nombre
+            agregar_io(nombre_io,fd_conexion_io);
+        break;
         default:
             log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE IO ");
             
@@ -179,4 +188,11 @@ void procesar_conexion_io()
          break;
         }
     }
+}
+
+void agregar_io(char* nombre_io, int socket_io){
+    t_io *io = malloc(sizeof(t_io));
+    io -> nombre = nombre_io;
+    io->socket = socket_io;
+   list_add(lista_io, io);
 }

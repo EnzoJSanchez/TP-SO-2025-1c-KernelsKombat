@@ -1,14 +1,14 @@
 #include "../include/main.h"
 
 pthread_t hilo_kernel;
+int socket_kernel;
 int main(int argc, char* argv[]) {
-    int socket_kernel;
 
     io_logger = log_create("logs_io","I/O",1,LOG_LEVEL_INFO);
     log_info(io_logger,"Iniciando modulo IO... ");
 
     argc = 2; // Comentar si se pasa el nombre por parametro
-    argv[1] = "Impresora"; // Comentar si se pasa el nombre por parametro
+    argv[1] = "impresora"; // Comentar si se pasa el nombre por parametro
     
     if(argc > 1) {
         char* interfaz_io = malloc(strlen(argv[1]));
@@ -18,10 +18,7 @@ int main(int argc, char* argv[]) {
         
         socket_kernel = conectar_a_kernel();
 
-        // Para el handshake inicial
-        t_paquete* paquete = crear_paquete(PAQUETE);
-        agregar_a_paquete(paquete,interfaz_io,strlen(interfaz_io)+1);
-        enviar_paquete(paquete,socket_kernel);
+        enviar_io_kernel("impresora");
 
         free(interfaz_io);
 
@@ -49,4 +46,13 @@ void* atender_kernel(){
         
     }
     return NULL; 
+}
+
+void enviar_io_kernel(char* nombre_io){
+    t_paquete* paquete;   
+    paquete = crear_paquete(INICIALIZAR_IO); 
+    
+    agregar_a_paquete(paquete,  &nombre_io,  sizeof(char));   
+    enviar_paquete(paquete, socket_kernel); 
+    eliminar_paquete(paquete);    
 }

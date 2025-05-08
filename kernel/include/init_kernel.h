@@ -39,6 +39,7 @@ typedef enum estado{
     EXIT
 } t_estado;
 
+
 typedef struct{
     uint32_t pid;
     uint32_t pc;
@@ -50,6 +51,13 @@ typedef struct{
     double estimacion_rafaga;
     double tiempo_restante;
 }t_pcb;
+
+typedef struct{
+    char* nombre;
+    int socket;
+    
+}t_io;
+
 
 typedef struct t_tcb{
     /* data */
@@ -129,7 +137,7 @@ void generar_conexiones_a_cpu();
 void generar_conexiones_a_io();
 void procesar_conexion_interrupt(void *socket);
 void procesar_conexion_dispatch();
-void procesar_conexion_io();
+void* procesar_conexion_io(void* arg);
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
 void process_create(char* ruta_instrucciones,int tamanio_proceso);
