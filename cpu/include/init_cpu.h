@@ -33,7 +33,7 @@ extern pthread_mutex_t mutex_proceso_actual;
 extern pthread_mutex_t mutex_proceso_interrumpido_actual;
 extern pthread_mutex_t mutex_interrupcion_kernel;
 extern int base_particion;
-
+extern char* cpu_nombre;
 extern int respuesta_syscall;
 extern sem_t semaforo_respuesta_syscall;
 extern bool fin_ciclo;

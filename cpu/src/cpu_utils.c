@@ -3,7 +3,7 @@
 int tamanioParams;
 int tamanioInterfaces;
 t_proceso* proceso_actual;
-
+uint32_t handshake  = HANDSHAKE;
 bool flag_sementation_fault;
 instr_t* fetch(int conexion, t_proceso* proceso){
     
@@ -487,11 +487,75 @@ void trim_newline(char *str) {
 }
 
 
-// HANDSHAKE
+////////////////////////////////  HANDSHAKES //////////////////////////////////////////
 
-int hacer_handshake (int socket_cliente){
-    uint32_t handshake  = HANDSHAKE;
+bool realizar_handshake_con_memoria (int socket_cliente, char* servidor_nombre){
+    
     printf("El handshake a enviar es: %d", handshake);
     send(socket_cliente, &handshake, sizeof(uint32_t), NULL);
-    return recibir_operacion(socket_cliente);
+    
+    if (recibir_operacion(socket_cliente) == HANDSHAKE_OK)
+    {
+        log_trace(logger_cpu, "Handshake correcto con %s", servidor_nombre);
+        // sem_post(&sem_servidor_creado);
+    }
+    else
+    {
+        log_trace(logger_cpu, "Error en handshake con %s", servidor_nombre);
+        log_trace(logger_cpu, "Cerrando conexión con %s", servidor_nombre);
+        close(socket_cliente);
+        return false;
+    }
+    return true;
+}
+
+bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre){
+
+    // Creo paquete
+    t_paquete* handshake_paquete = crear_paquete(handshake);
+
+    int tamanio_nombre = strlen(cpu_nombre) + 1;
+    // Agrego el nombre de CPU al buffer
+    agregar_a_buffer(handshake_paquete->buffer, cpu_nombre, tamanio_nombre);
+
+    // Envio paquete
+    enviar_paquete(handshake_paquete, socket_cliente);
+
+    eliminar_paquete(handshake_paquete);
+
+    // Recibir respuesta del handshake
+    if (recibir_operacion(socket_cliente) == HANDSHAKE_OK)
+    {
+        log_trace(logger_cpu, "Handshake correcto con %s", servidor_nombre);
+        // sem_post(&sem_servidor_creado);
+    }
+    else
+    {
+        log_trace(logger_cpu, "Error en handshake con %s", servidor_nombre);
+        log_trace(logger_cpu, "Cerrando conexión con %s", servidor_nombre);
+        close(socket_cliente);
+        return false;
+    }
+    return true;
+}
+
+////////////////////////////////  MEMORIA //////////////////////////////////////////
+
+void liberar_memoria()
+{
+    // Liberar semáforos
+    sem_destroy(&sem_valor_instruccion);
+
+    sem_destroy(&sem_valor_base_particion);
+
+    /*free(prox_inst);*/
+
+    // Liberar strings
+   /* free(path_config);
+    free(ip_cpu);
+    free(valor_registro_obtenido);
+*/
+
+    // Liberar config y logger(declarados en init_cpu)
+    cerrar_programa();
 }

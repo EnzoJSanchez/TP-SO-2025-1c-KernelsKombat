@@ -1,36 +1,30 @@
 #include"../include/cliente_interrupt.h"
-char * puerto_interrupt;
-int fd_mod3 = -1;
+int fd_interrupt = -1;
 
-void* crear_cliente_interrupt(void* arg){
+void* atender_cliente_interrupt(void* arg){
     char *ip_cpu = (char *)arg;
-    log_trace(logger_cpu, "empieza crear_servidor_interrupt");
-
-    log_trace(logger_cpu, "valor de PUERTO_KERNEL_INTERRUPT: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
+    log_trace(logger_cpu, "Empieza atender_client_interrupt");
+    log_trace(logger_cpu, "Valor de PUERTO_KERNEL_INTERRUPT: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     
+    fd_interrupt = crear_conexion(logger_cpu, "KERNEL INTERRUPT", ip_cpu,  cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 
-    puerto_interrupt = malloc((strlen(cfg_cpu->PUERTO_KERNEL_INTERRUPT) + 1) * sizeof(char));
-if (puerto_interrupt != NULL) {
-    strcpy(puerto_interrupt, cfg_cpu->PUERTO_KERNEL_INTERRUPT);
-}
-else{
-    log_trace(logger_cpu,"error al asignar memoria a variable del puerto");
-}
-    //strcpy(puerto_interrupt, cfg_cpu->PUERTO_KERNEL_INTERRUPT);
-    log_trace(logger_cpu, "crea puerto_interrupt");
-    printf("El puerto_interrupt es: %s", puerto_interrupt);
-    fd_mod3 = iniciar_servidor(logger_cpu, "SERVER CPU INTERRUPT", ip_cpu,  puerto_interrupt);
-    log_trace(logger_cpu, "inicio servidor");
-    if (fd_mod3 == 0) {
-        log_error(logger_cpu, "Fallo al crear el servidor, cerrando cpu");
-        return EXIT_FAILURE;
+    if (fd_interrupt == 0) {
+        log_error(logger_cpu, "Fallo al crear conexión con kernel interrupt, cerrando cpu %s", cpu_nombre);
+        return NULL;
     }
-log_trace(logger_cpu, "va a escuchar");
-    while (cliente_kernel_interrupt(logger_cpu, "INTERRUPT", (uint32_t)fd_mod3,&conexion_kernel_interrupt));
+    log_trace(logger_cpu, "Inicio de cliente interrupt exitoso");
+
+    // HANDSHAKE
+
+    if (!realizar_handshake_con_kernel(fd_interrupt, "Kernel interrupt")) return NULL;
+
+    log_trace(logger_cpu, "Handshake con kernel interrupt exitoso");
+    
+    while (cliente_kernel_interrupt(logger_cpu, "INTERRUPT", (uint32_t)fd_interrupt,&conexion_kernel_interrupt));
 }
 
 int cliente_kernel_interrupt(t_log *logger, char *server_name, int server_socket, int *global_socket) {
-    log_trace(logger_cpu, "entra a server escuchar");
+    log_trace(logger_cpu, "Esperando interrupcion del kernel");
     int cliente_socket = esperar_cliente(logger, server_name, server_socket);
     log_trace(logger_cpu, "sale de esperar_cliente");
     *global_socket = cliente_socket;

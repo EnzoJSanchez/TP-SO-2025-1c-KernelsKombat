@@ -10,21 +10,6 @@
 #include <pthread.h>
 #include <math.h>
 
-typedef enum
-{
-    PC,
-	AX,
-	BX,
-	CX,
-	DX,
-    EX,
-    FX,
-    GX,
-    HX,
-    base,
-    limite,
-    REG_NO_ENC
-}registros;
 
 //ciclo de instrccciones 
 
@@ -78,7 +63,12 @@ tipo_instruccion str_to_tipo_instruccion(const char *str);
 
 void generar_interrupcion_a_kernel(int conexion);
 
-//handshake
-int hacer_handshake (int socket_cliente);
+//handshakes
+
+bool realizar_handshake_con_memoria(int socket_cliente, char* servidor_nombre);
+bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre);
+
+//memoria
+void liberar_memoria();
 
 #endif //CPU_UTILS_H

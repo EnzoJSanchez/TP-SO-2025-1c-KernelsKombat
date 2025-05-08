@@ -1,7 +1,10 @@
 #include "../include/cliente_memoria.h"
 
-void atender_memoria(void *socket_mr) {
-   int socket_memoria_server = (int *)socket_mr;
+void* atender_memoria(void *socket_mr) {
+    realizar_handshake_con_memoria(socket_mr, "Memoria");
+
+    log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
+    int socket_memoria_server = (int *)socket_mr;
   // free(socket);
     op_code cop;
   
