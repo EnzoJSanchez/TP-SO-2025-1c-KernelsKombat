@@ -489,20 +489,22 @@ void trim_newline(char *str) {
 
 ////////////////////////////////  HANDSHAKES //////////////////////////////////////////
 
-bool realizar_handshake_con_memoria (int socket_cliente, char* servidor_nombre){
+bool realizar_handshake_con_memoria (int socket_cliente){
     
-    printf("El handshake a enviar es: %d", handshake);
-    send(socket_cliente, &handshake, sizeof(uint32_t), NULL);
+    if (send(socket_cliente, &handshake, sizeof(uint32_t), 0) == -1) {
+        log_error(logger_cpu, "Fallo al enviar handshake a Memoria");
+        close(socket_cliente);
+        return false;
+    }
     
     if (recibir_operacion(socket_cliente) == HANDSHAKE_OK)
     {
-        log_trace(logger_cpu, "Handshake correcto con %s", servidor_nombre);
-        // sem_post(&sem_servidor_creado);
+        log_trace(logger_cpu, "Handshake correcto con Memoria");
     }
     else
     {
-        log_trace(logger_cpu, "Error en handshake con %s", servidor_nombre);
-        log_trace(logger_cpu, "Cerrando conexión con %s", servidor_nombre);
+        log_trace(logger_cpu, "Error en handshake con Memoria");
+        log_trace(logger_cpu, "Cerrando conexión con Memoria");
         close(socket_cliente);
         return false;
     }

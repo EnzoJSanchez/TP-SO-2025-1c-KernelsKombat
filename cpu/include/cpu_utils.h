@@ -65,7 +65,7 @@ void generar_interrupcion_a_kernel(int conexion);
 
 //handshakes
 
-bool realizar_handshake_con_memoria(int socket_cliente, char* servidor_nombre);
+bool realizar_handshake_con_memoria(int socket_cliente);
 bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre);
 
 //memoria
