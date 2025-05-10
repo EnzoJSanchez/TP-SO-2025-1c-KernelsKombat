@@ -43,7 +43,7 @@ void memoria_atender_cpu()
 				break;
 			}
 
-			log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->tid, solicitud->program_counter);
+			log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->program_counter);
 
 			t_instruccion* instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
 			if (!instruccion)

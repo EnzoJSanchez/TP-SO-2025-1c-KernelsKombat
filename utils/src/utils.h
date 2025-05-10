@@ -122,8 +122,7 @@ typedef struct instruccion {
     uint32_t codigo_instruccion;
     uint32_t tam_par_uno;
     uint32_t tam_par_dos;
-    uint32_t tam_par_tres;
-    char* parametro[3];
+    char* parametro[2];
 }t_instruccion;
 
 void* recibir_buffer(int*, int);

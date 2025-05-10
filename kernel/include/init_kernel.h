@@ -33,7 +33,7 @@ typedef enum estado{
     READY,
     EXEC,
     BLOCKED,
-    EXIT
+    //EXIT
 } t_estado;
 typedef struct 
 {

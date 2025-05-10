@@ -32,3 +32,29 @@ void iniciar_conexiones(char *ip_memoria)
         log_info(logger_memoria, "## Kernel conectado - FD del socket:  %d", socket_aux);
     }
 }
+
+void agregar_instrucciones_prueba() {
+    t_instruccion* instruccion = malloc(sizeof(t_instruccion));
+    instruccion->pid = 15;
+    instruccion->codigo_instruccion = 3;
+    instruccion->nro_instruccion = 3;
+    instruccion->tam_par_uno = 0;
+    instruccion->tam_par_dos = 0;
+    instruccion->parametro[0] = NULL;
+    instruccion->parametro[1] = NULL;
+
+    list_add(instrucciones,instruccion);
+
+    t_instruccion* instruccion2 = malloc(sizeof(t_instruccion));
+    instruccion2->pid = 4;
+    instruccion2->codigo_instruccion = 7;
+    instruccion2->nro_instruccion = 2;
+    instruccion2->tam_par_uno = 0;
+    instruccion2->tam_par_dos = 0;
+    instruccion2->parametro[0] = NULL;
+    instruccion2->parametro[1] = NULL;
+
+    list_add(instrucciones,instruccion2);
+    
+    return;
+}
