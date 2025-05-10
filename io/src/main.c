@@ -1,22 +1,40 @@
-#include "../include/main.h"
+#include "../include/init_io.h"
+#include "../include/protocolo.h"
+#include "../include/solicitud_io.h"
+#include <pthread.h>
 
-int main(int argc, char *argv[]) {
-    if (!inicializar_io("config/io.config")) {
+pthread_t hilo_kernel;
+
+int main(int argc, char *argv[])
+{
+    if (argc < 2)
+    {
+        printf("faltó el nombre del dispositivo I/O como argumento.\n");
+        return EXIT_FAILURE;
+    }
+
+    char *nombre_dispositivo = argv[1];
+
+    if (!inicializar_io("config/io.config"))
+    {
+        log_error(logger_io, "Error al inicializar el archivo config de I/O.");
         return EXIT_FAILURE;
     }
 
     int socket_kernel = conectar_con_kernel();
-    if (socket_kernel == -1) {
-        log_error(logger_io, "No se pudo establecer conexión con el Kernel");
+    if (socket_kernel == -1)
+    {
+        log_error(logger_io, "No se pudo conectar al Kernel.");
         cerrar_programa();
         return EXIT_FAILURE;
     }
 
-    handshake_con_kernel(socket_kernel, config_nombre_dispositivo());
+    handshake_con_kernel(socket_kernel, nombre_dispositivo);
 
-    //esperar_solicitud_io(socket_kernel); 
+    // inicio hilo que atiende al kernel
+    pthread_create(&hilo_kernel, NULL, atender_kernel, &socket_kernel);
+    pthread_join(hilo_kernel, NULL);
 
     cerrar_programa();
-    return 0;
-
+    return EXIT_SUCCESS;
 }

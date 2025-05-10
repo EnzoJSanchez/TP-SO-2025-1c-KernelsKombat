@@ -1,7 +1,10 @@
 #include "../include/init_io.h"
+#include "../../utils/src/utils.h"
 
-t_log *logger_io = NULL;
-t_config *config_io = NULL;
+
+t_log* logger_io = NULL;
+t_config* config_io = NULL;
+
 
 bool inicializar_io(char *path_config)
 {
@@ -30,9 +33,4 @@ void cerrar_programa()
 {
     log_destroy(logger_io);
     config_destroy(config_io);
-}
-
-char *config_nombre_dispositivo()
-{
-    return config_get_string_value(config_io, "NOMBRE_DISPOSITIVO");
 }

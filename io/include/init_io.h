@@ -11,6 +11,6 @@ extern t_config *config_io;
 
 bool inicializar_io(char *path_config);
 void cerrar_programa();
-char *config_nombre_dispositivo();
+
 
 #endif
