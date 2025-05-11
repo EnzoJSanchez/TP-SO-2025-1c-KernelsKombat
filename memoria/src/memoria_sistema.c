@@ -37,22 +37,3 @@ void loggear_instruccion(t_instruccion* instruccion) {
     
     return;
 }
-
-t_instruccion* obtener_instruccion(uint32_t pid,uint32_t pc) {
-    t_list_iterator* i_instrucciones = list_iterator_create(instrucciones);
-    t_instruccion* instruccion;
-
-    while(list_iterator_has_next(i_instrucciones)) {
-        instruccion = list_iterator_next(i_instrucciones);
-
-        if(instruccion->pid == pid && instruccion->nro_instruccion == pc) {
-            loggear_instruccion(instruccion);
-            list_iterator_remove(i_instrucciones);
-            break;
-        }
-    }
-
-    list_iterator_destroy(i_instrucciones);
-
-    return instruccion;
-}
