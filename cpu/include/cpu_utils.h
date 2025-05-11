@@ -23,11 +23,6 @@ void check_interrupt( int conexion_kernel);
 
 //instrucciones
 
-void set(char* registro, char* valor, t_proceso* proceso);
-void sum(char* registro_destino, char* registro_origen, t_proceso* proceso);
-void sub(char* registro_destino, char* registro_origen, t_proceso* proceso);
-void jnz(char* registro, char* inst_char, t_proceso* proceso);
-void loguear(char* registro);
 
 // syscalls
 
@@ -44,10 +39,6 @@ void enviar_process_exit_a_kernel(int conexion_kernel);
 void enviar_thread_exit_a_kernel(int conexion_kernel);
 
 
-void* crear_servidor_dispatch(char* ip_cpu);//
-void* crear_servidor_interrupt(char* ip_cpu);//
-registros identificarRegistro(char* registro);
-uint32_t obtenerValorActualRegistro(registros id_registro, t_proceso* proceso);
 
 
 //devuelve la direccion fisica

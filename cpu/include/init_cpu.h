@@ -16,8 +16,6 @@ extern int conexion_kernel_interrupt;
 
 extern sem_t sem_valor_instruccion;
 extern int socket_memoria;
-extern uint32_t valor_registro_obtenido;
-extern sem_t sem_valor_registro_recibido;
 extern int rta_resize;
 extern sem_t sem_valor_resize_recibido;
 extern sem_t sem_valor_base_particion;
@@ -45,36 +43,23 @@ typedef struct {
 } t_procesar_conexion_args;
 
 
-typedef struct 
-{
-    uint32_t PC;
-}t_registros_CPU;
+
 typedef struct {
-    uint32_t pid; 
-    t_registros_CPU registros_cpu;
+    uint32_t pid;
+    uint32_t PC;
 } t_proceso;
 extern t_proceso* proceso_actual;
 
 typedef enum
 {
-    SET,
-    READ_MEM,
-    WRITE_MEM,
-	SUM,
-    SUB,
-    JNZ,
-    LOG,
-    DUMP_MEMORY,
+    NOOP,
+    WRITE,
+    READ,
+	GOTO,
     IO,
-    PROCESS_CREATE,
-    THREAD_CREATE ,
-    THREAD_JOIN,
-    THREAD_CANCEL,
-    MUTEX_CREATE,
-    MUTEX_LOCK,
-    MUTEX_UNLOCK,
-    THREAD_EXIT,
-    PROCESS_EXIT  
+    INIT_PROC,
+    DUMP_MEMORY,
+    EXIT  
 }tipo_instruccion;
 
 

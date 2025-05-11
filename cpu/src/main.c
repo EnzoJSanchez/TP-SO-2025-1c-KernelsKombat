@@ -10,7 +10,6 @@ int conexion_kernel_dispatch = -1;
 int conexion_kernel_interrupt = -1;
 
 int socket_memoria;
-uint32_t valor_registro_obtenido;
 int rta_resize;
 char* cpu_nombre;
 
@@ -55,10 +54,9 @@ int main(int argc, char *argv[])
     pthread_create(&cliente_interrupt, NULL, atender_cliente_interrupt, cfg_cpu->IP_KERNEL);
     // pthread_detach(cliente_interrupt);
 
-
+    pthread_detach(hilo_atender_memoria);
     pthread_join(cliente_dispatch, NULL);
     pthread_join(cliente_interrupt, NULL);
-    pthread_detach(hilo_atender_memoria);
     // pthread_join(hilo_ejecutar_ciclo, NULL);
 }
 

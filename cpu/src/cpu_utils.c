@@ -8,7 +8,7 @@ bool flag_sementation_fault;
 instr_t* fetch(int conexion, t_proceso* proceso){
     
     pedir_instruccion(proceso, conexion); 
-    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->registros_cpu.PC); //LOG OBLIGATORIO   
+    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->PC); //LOG OBLIGATORIO   
     sem_wait(&sem_valor_instruccion);
     return prox_inst;
 }
@@ -50,99 +50,13 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
     paquete_pedido_instruccion = crear_paquete(SOLICITUD_INSTRUCCION);
     log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d",proceso->pid);  
     agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pid),  sizeof(uint32_t));
-    agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->registros_cpu.PC),  sizeof(uint32_t));  
+    agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->PC),  sizeof(uint32_t));  
         
     enviar_paquete(paquete_pedido_instruccion, conexion); 
     eliminar_paquete(paquete_pedido_instruccion);
 }
 
 //////////////////////////////////////// INSTRUCCIONES //////////////////////////////////////////
-void set(char* registro, char* valor_char, t_proceso* proceso){
-    char *endptr;     
-    registros registro_elegido = identificarRegistro(registro);
-    //uint32_t valor = strtoul(valor_char, &endptr, 10);// Convertir la cadena a uint32_t
-    uint32_t valor = atoi(valor_char);
-    //pthread_mutex_lock(&mutex_proceso_actual);
-    switch(registro_elegido){
-        case PC:
-        {
-          proceso->registros_cpu.PC = valor;
-            break;
-        }
-        default:
-        log_trace(logger_cpu, "El registro no existe");
-    }
-   // pthread_mutex_unlock(&mutex_proceso_actual);
-
-    //proceso->pcb->registros_cpu.AX;
-   // registro = valor;
-}
-
-void sum(char* registro_destino, char* registro_origen, t_proceso* proceso){
-    registros id_registro_destino = identificarRegistro(registro_destino);
-    registros id_registro_origen = identificarRegistro(registro_origen);
-
-    uint32_t valor_reg_destino = obtenerValorActualRegistro(id_registro_destino,proceso);
-    uint32_t valor_reg_origen = obtenerValorActualRegistro(id_registro_origen,proceso);
-    pthread_mutex_lock(&mutex_proceso_actual);
-    switch(id_registro_destino){
-        case PC:
-        {
-           proceso->registros_cpu.PC = valor_reg_destino + valor_reg_origen;
-            break;
-        }
-        
-        default:
-        log_trace(logger_cpu, "El registro no existe");
-    }
-    pthread_mutex_unlock(&mutex_proceso_actual);
-
-
-    
-}
-
-void sub(char* registro_destino, char* registro_origen, t_proceso* proceso){
-    registros id_registro_destino = identificarRegistro(registro_destino);
-    registros id_registro_origen = identificarRegistro(registro_origen);
-
-    uint32_t valor_reg_destino = obtenerValorActualRegistro(id_registro_destino,proceso);
-    uint32_t valor_reg_origen = obtenerValorActualRegistro(id_registro_origen,proceso);
-    pthread_mutex_lock(&mutex_proceso_actual);
-    switch(id_registro_destino){
-        case PC:
-        {
-           proceso->registros_cpu.PC = valor_reg_destino - valor_reg_origen;
-            break;
-        }    
-        default:
-        log_trace(logger_cpu, "El registro no existe");
-    }
-    pthread_mutex_unlock(&mutex_proceso_actual);
-  
-}
-
-
-void jnz(char* registro, char* inst_char, t_proceso* proceso){
-    registros id_registro = identificarRegistro(registro);
-    uint32_t valor_registro = obtenerValorActualRegistro(id_registro,proceso);
-    int inst =  atoi(inst_char)  ;//string_a_uint32(inst_char);  
-    if(valor_registro != 0){
-        pthread_mutex_lock(&mutex_proceso_actual);
-        log_trace(logger_cpu, "valor solcitado JNZ  %d", inst);
-        proceso->registros_cpu.PC = inst;
-        log_trace(logger_cpu, "valor nuevo  %d", proceso->registros_cpu.PC);
-        pthread_mutex_unlock(&mutex_proceso_actual);
-    }else{
-        proceso->registros_cpu.PC += 1; // continuo en la siguiente instrucción
-    }
-
-}
-
-void loguear(char* registro){
-    registros id_registro = identificarRegistro(registro);
-    uint32_t valor_reg = obtenerValorActualRegistro(id_registro,proceso_actual);
-    log_trace(logger_cpu, "valor registro %s: %d",registro, valor_reg);
-}
 
 void limpiarCadena(char* cadena) {
     char* token;
@@ -163,62 +77,6 @@ void limpiarCadena(char* cadena) {
 }
 
 
-registros identificarRegistro(char* registro){
-    printf("ENTRO A IDENTIFICAR_REGISTRO: %s\n",registro); 
-    log_trace(logger_cpu, "Identificar Registro: %s", registro);
-    limpiarCadena(registro);
-    if(strcmp(registro,"PC") == 0){
-        
-        return PC;
-    }
-    else if(strcmp(registro,"AX") == 0){
-         printf("Entro AX \n"); 
-        return AX;
-    }
-    else if(strcmp(registro,"BX") == 0){
-        return BX;
-    }
-    else if(strcmp(registro,"CX") == 0){
-        return CX;
-    }
-    else if(strcmp(registro,"DX") == 0){
-        return DX;
-    }
-    else if(strcmp(registro,"EX") == 0){
-        return EX;
-    }
-    else if(strcmp(registro,"FX") == 0){
-        return FX;
-    }
-    else if(strcmp(registro,"GX") == 0){
-        return GX;
-    }
-    else if(strcmp(registro,"HX") == 0){
-        return HX;
-    }
-    else if(strcmp(registro,"base") == 0){
-        return base;
-    }
-    else if(strcmp(registro,"limite") == 0){
-        return limite;
-    }
-    else{
-        return REG_NO_ENC;
-    }
-}
-
-uint32_t obtenerValorActualRegistro(registros id_registro, t_proceso* proceso){
-    switch(id_registro){
-        case PC:
-        {
-           return proceso->registros_cpu.PC;
-            break;
-        }
-
-        default:
-        log_trace(logger_cpu, "El registro no existe");
-    }
-}
 
 //////////////////////////////////////// SYSCALLS //////////////////////////////////////////
 
@@ -257,24 +115,14 @@ tipo_instruccion str_to_tipo_instruccion(const char *str) {
     trim_newline(mutable_str);
 
     tipo_instruccion instruccion_a_devolver = -1;
-    if (strcmp(mutable_str, "SET") == 0) instruccion_a_devolver = SET;
-    else if (strcmp(mutable_str, "READ_MEM") == 0) instruccion_a_devolver = READ_MEM;
-    else if (strcmp(mutable_str, "WRITE_MEM") == 0) instruccion_a_devolver = WRITE_MEM;
-    else if (strcmp(mutable_str, "SUM") == 0) instruccion_a_devolver = SUM;
-    else if (strcmp(mutable_str, "SUB") == 0) instruccion_a_devolver = SUB;
-    else if (strcmp(mutable_str, "JNZ") == 0) instruccion_a_devolver = JNZ;
-    else if (strcmp(mutable_str, "LOG") == 0) instruccion_a_devolver = LOG;
-    else if (strcmp(mutable_str, "DUMP_MEMORY") == 0) instruccion_a_devolver = DUMP_MEMORY;
+    if (strcmp(mutable_str, "NOOP") == 0) instruccion_a_devolver = NOOP;
+    else if (strcmp(mutable_str, "WRITE") == 0) instruccion_a_devolver = WRITE;
+    else if (strcmp(mutable_str, "READ") == 0) instruccion_a_devolver = READ;
+    else if (strcmp(mutable_str, "GOTO") == 0) instruccion_a_devolver = GOTO;
     else if (strcmp(mutable_str, "IO") == 0) instruccion_a_devolver = IO;
-    else if (strcmp(mutable_str, "PROCESS_CREATE") == 0) instruccion_a_devolver = PROCESS_CREATE;
-    else if (strcmp(mutable_str, "THREAD_CREATE") == 0) instruccion_a_devolver = THREAD_CREATE;
-    else if (strcmp(mutable_str, "THREAD_JOIN") == 0) instruccion_a_devolver = THREAD_JOIN;
-    else if (strcmp(mutable_str, "THREAD_CANCEL") == 0) instruccion_a_devolver = THREAD_CANCEL;
-    else if (strcmp(mutable_str, "MUTEX_CREATE") == 0) instruccion_a_devolver = MUTEX_CREATE;
-    else if (strcmp(mutable_str, "MUTEX_LOCK") == 0) instruccion_a_devolver = MUTEX_LOCK;
-    else if (strcmp(mutable_str, "MUTEX_UNLOCK") == 0) instruccion_a_devolver = MUTEX_UNLOCK;
-    else if (strcmp(mutable_str, "THREAD_EXIT") == 0) instruccion_a_devolver = THREAD_EXIT;
-    else if (strcmp(mutable_str, "PROCESS_EXIT") == 0) instruccion_a_devolver = PROCESS_EXIT;
+    else if (strcmp(mutable_str, "INIT_PROC") == 0) instruccion_a_devolver = INIT_PROC;
+    else if (strcmp(mutable_str, "DUMP_MEMORY") == 0) instruccion_a_devolver = DUMP_MEMORY;
+    else if (strcmp(mutable_str, "EXIT") == 0) instruccion_a_devolver = EXIT;
     else log_trace(logger_cpu, "Instrucción desconocida: %s", str);
 
     log_trace(logger_cpu, "Código de instrucción devuelto: %d", instruccion_a_devolver);
@@ -360,7 +208,6 @@ void liberar_memoria()
     // Liberar strings
    /* free(path_config);
     free(ip_cpu);
-    free(valor_registro_obtenido);
 */
 
     // Liberar config y logger(declarados en init_cpu)
