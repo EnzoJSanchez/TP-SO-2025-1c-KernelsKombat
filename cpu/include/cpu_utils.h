@@ -30,8 +30,6 @@ void enviar_dump_memory_a_kernel(int socket_dispatch);
 void enviar_io_a_kernel(char* tiempo ,int socket_dispatch);
 void enviar_process_create_a_kernel(char* nombre_pseudocodigo, char* tamanio_proceso, char* prioridad_hilo, int socket_dispatch);
 void enviar_thread_create_a_kernel(char* nombre_pseudocodigo, char* prioridad_hilo, int socket_dispatch);
-void enviar_thread_join_a_kernel(char* tid ,int socket_dispatch);
-void enviar_thread_cancel_a_kernel(char* tid ,int socket_dispatch);
 void enviar_mutex_create_a_kernel(char* recurso, int conexion_kernel);
 void enviar_mutex_lock_a_kernel(char* recurso, int conexion_kernel);
 void enviar_mutex_unlock_a_kernel(char* recurso, int conexion_kernel);

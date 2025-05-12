@@ -6,9 +6,6 @@ t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
     proceso_nuevo->pid = *((uint32_t*)list_get(lista_paquete_proceso, 0));
     log_trace(logger_cpu, "recibi el pid:%u",proceso_nuevo->pid);
 
-    proceso_nuevo->tid = *((uint32_t*)list_get(lista_paquete_proceso, 1));
-    log_trace(logger_cpu, "recibi el tid:%u",proceso_nuevo->tid);
-
 
 
 

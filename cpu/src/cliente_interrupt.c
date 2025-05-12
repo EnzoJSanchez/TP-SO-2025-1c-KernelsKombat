@@ -28,7 +28,7 @@ int cliente_kernel_interrupt(t_log *logger, char *server_name, int server_socket
     int cliente_socket = esperar_cliente(logger, server_name, server_socket);
     log_trace(logger_cpu, "sale de esperar_cliente");
     *global_socket = cliente_socket;
-    sem_post(&sem_conexion_interrupt_iniciado);
+    // sem_post(&sem_conexion_interrupt_iniciado);
     if (cliente_socket != -1) {
         pthread_t atenderProcesoNuevo;
          t_procesar_conexion_args *args = malloc(sizeof(t_procesar_conexion_args));
@@ -68,11 +68,10 @@ void procesar_conexion_interrupt(void *v_args){
         switch (cop){       
             case FIN_DE_QUANTUM:
             {
-                pthread_mutex_lock(&mutex_interrupcion_kernel);  
+                // pthread_mutex_lock(&mutex_interrupcion_kernel);  
                 t_list *params_fin_q = recibir_paquete(cliente_socket);
                 int pid=*((int *)list_get(params_fin_q, 0));
-                int tid=*((int *)list_get(params_fin_q, 1));    
-                log_info(logger_cpu, "## Llega interrupción al puerto Interrupt para pid:%d tid:%d",pid, tid); // LOG OBLIGATORIO
+                // log_info(logger_cpu, "## Llega interrupción al puerto Interrupt para pid:%d tid:%d",pid, tid); // LOG OBLIGATORIO
 
                 //log_trace(logger_cpu, "##EJECUTANDO PID:%d ,TID: %d",proceso_actual->pid, proceso_actual->tid); 
                 //pthread_mutex_lock(&mutex_proceso_actual);
@@ -80,7 +79,7 @@ void procesar_conexion_interrupt(void *v_args){
                // pthread_mutex_unlock(&mutex_proceso_actual);
                 interrupcion_kernel=true;           
                 list_destroy_and_destroy_elements(params_fin_q,free);
-                pthread_mutex_unlock(&mutex_interrupcion_kernel);  
+                // pthread_mutex_unlock(&mutex_interrupcion_kernel);  
                 break;
 
             }
@@ -91,7 +90,7 @@ void procesar_conexion_interrupt(void *v_args){
 
                 respuesta_syscall=*((int*)list_get(params_syscall,0));
 
-                sem_post(&semaforo_respuesta_syscall);
+                // sem_post(&semaforo_respuesta_syscall);
 
                 list_destroy_and_destroy_elements(params_syscall,free);
                 

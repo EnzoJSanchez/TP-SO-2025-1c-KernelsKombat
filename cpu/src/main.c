@@ -1,8 +1,8 @@
 #include "../include/main.h"
 
 char *path_config;
-char *ip_cpu;
-bool fin_ciclo=false;
+// char *ip_cpu;
+// bool fin_ciclo=false;
 
 bool interrupcion_kernel;
 instr_t *prox_inst;
@@ -10,11 +10,12 @@ int conexion_kernel_dispatch = -1;
 int conexion_kernel_interrupt = -1;
 
 int socket_memoria;
-int rta_resize;
+// int rta_resize;
 char* cpu_nombre;
 
 int main(int argc, char *argv[])
 {
+    printf("Llega aca 1");
     if (argc < 2) {
         fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
         return EXIT_FAILURE;
@@ -23,8 +24,6 @@ int main(int argc, char *argv[])
     cpu_nombre = argv[1];
 
     
-    log_trace(logger_cpu, "Iniciando %s", cpu_nombre);
-
     if (!init(path_config) || !cargar_configuracion(path_config))
     {
         // cerrar_programa();
@@ -32,6 +31,8 @@ int main(int argc, char *argv[])
         liberar_memoria();
         return EXIT_FAILURE;
     }
+
+    log_trace(logger_cpu, "Iniciando %s", cpu_nombre);
     path_config = "config/cpu.config";
     cpu_nombre = argv[1];
 

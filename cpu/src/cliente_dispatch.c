@@ -34,7 +34,7 @@ int cliente_kernel_dispatch(t_log *logger, char *server_name, int server_socket,
 }
 
 
-void procesar_conexion_dispatch(void *v_args){
+void* procesar_conexion_dispatch(void *v_args){
      t_procesar_conexion_args *args = (t_procesar_conexion_args *) v_args;
 
     int cliente_socket = args->fd;

@@ -38,7 +38,7 @@ void* atender_memoria(void *socket_mr) {
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
 
                     // Semáforo para el flujo del FETCH
-                    sem_post(&sem_valor_instruccion);
+                    // sem_post(&sem_valor_instruccion);
                 } else {
                     log_error(logger_cpu, "Error al deserializar la instrucción");
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);

@@ -9,7 +9,7 @@ instr_t* fetch(int conexion, t_proceso* proceso){
     
     pedir_instruccion(proceso, conexion); 
     log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->PC); //LOG OBLIGATORIO   
-    sem_wait(&sem_valor_instruccion);
+    // sem_wait(&sem_valor_instruccion);
     return prox_inst;
 }
 
@@ -33,14 +33,14 @@ void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int c
 void check_interrupt(int conexion_kernel){
     log_trace(logger_cpu,"ENTRO EN CHECK INTERRUPT\n");    
   
-    pthread_mutex_lock(&mutex_interrupcion_kernel);
+    // pthread_mutex_lock(&mutex_interrupcion_kernel);
     
     if(interrupcion_kernel && proceso_actual != NULL){
         log_trace(logger_cpu,"ENTRO EN IF DEL  CHECK INTERRUPT\n");
       
         interrupcion_kernel = false;
     }
-    pthread_mutex_unlock(&mutex_interrupcion_kernel);
+    // pthread_mutex_unlock(&mutex_interrupcion_kernel);
     
 }
 
@@ -199,9 +199,9 @@ bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre){
 void liberar_memoria()
 {
     // Liberar semáforos
-    sem_destroy(&sem_valor_instruccion);
+    // sem_destroy(&sem_valor_instruccion);
 
-    sem_destroy(&sem_valor_base_particion);
+    // sem_destroy(&sem_valor_base_particion);
 
     /*free(prox_inst);*/
 

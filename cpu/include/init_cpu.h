@@ -14,7 +14,7 @@ extern t_list* lista_sockets_global;
 extern int conexion_kernel_dispatch;
 extern int conexion_kernel_interrupt;
 
-extern sem_t sem_valor_instruccion;
+// extern sem_t sem_valor_instruccion;
 extern int socket_memoria;
 extern int rta_resize;
 extern sem_t sem_valor_resize_recibido;
