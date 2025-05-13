@@ -88,6 +88,7 @@ int init(char *path_config);
 
 int hacer_handshake (int socket_cliente);
 
+char * conseguir_nombre_log();
 
 void cerrar_programa();
 

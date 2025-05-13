@@ -87,17 +87,36 @@ int init(char *path_config) {
     cfg_cpu = cfg_cpu_start();
     t_config *config_previo = config_create(path_config);
 
-    // FAlTA CHECKEAR SI LOG_LEVEL ESTA EN EL CONFIG ANTES DE USARLO
+    char * nombre_log = conseguir_nombre_log();
 
-    //logger_cpu = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
-    logger_cpu = log_create("cpu.log", "CPU", true, log_level_from_string(config_get_string_value(config_previo, "LOG_LEVEL")));
-    if (logger_cpu == NULL) {
-        printf("No pude crear el logger");
+    if (!config_has_property(config_previo, "LOG_LEVEL")) {
+        fprintf(stderr, "No se encontró LOG_LEVEL en el archivo de configuración/n");
         return false;
     }
- 
+
+    logger_cpu = log_create(nombre_log, "CPU", true, log_level_from_string(config_get_string_value(config_previo, "LOG_LEVEL")));
+    if (logger_cpu == NULL) {
+        log_error(logger_cpu, "No se pudo crear el logger");
+        return false;
+    }
+    
+    free(nombre_log);
     config_destroy(config_previo);
     return checkProperties(path_config);
+}
+
+char * conseguir_nombre_log(){
+    const char* extension = ".log";
+    
+    char * nombre_log = malloc(strlen(extension)+ strlen(cpu_nombre) + 1);
+    if (nombre_log == NULL) {
+        fprintf(stderr, "Error al reservar memoria para el nombre del log\n");
+        exit(EXIT_FAILURE);
+    }
+    
+    strcpy(nombre_log, cpu_nombre);
+    strcat(nombre_log, extension);
+    return nombre_log;
 }
 
 void cerrar_programa() {
