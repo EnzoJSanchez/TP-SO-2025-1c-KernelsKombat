@@ -97,6 +97,18 @@ void *planificar_srt()
         sem_wait(&(semaforos->contador_procesos_en_ready));
         sem_wait(&(semaforos->espacio_en_cpu));
         //TODO: CON DESALOJO
+
+        sem_wait(&(semaforos->mutex_lista_exec));
+        if (list_size(lista_exec) > 0) {
+            log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
+            t_pcb *pcb = NULL;
+            pcb = list_remove(lista_exec, 0);   
+            enviar_interrumpir_cpu(pcb, INTERRUPCION);
+
+            continue;
+        }
+        sem_post(&(semaforos->mutex_lista_exec));
+
         ordenar_cola_ready_sjf();
 
         sem_wait(&(semaforos->mutex_lista_ready));
