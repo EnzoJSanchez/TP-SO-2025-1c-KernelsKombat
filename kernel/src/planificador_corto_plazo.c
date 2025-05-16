@@ -78,7 +78,8 @@ void *planificar_sjf()
         // saco de ready
         sem_wait(&(semaforos->mutex_lista_ready));
         t_pcb *pcb = NULL;
-        pcb = list_remove(lista_ready, 0); 
+        pcb = list_remove(lista_ready, 0);  
+        pcb -> tiempo_restante = 0;
         sem_post(&(semaforos->mutex_lista_ready));
         // agrego a exec
         sem_wait(&(semaforos->mutex_lista_exec));
@@ -103,6 +104,7 @@ void *planificar_srt()
             log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
             t_pcb *pcb = NULL;
             pcb = list_remove(lista_exec, 0);   
+            pcb -> tiempo_restante = pcb -> estimacion_rafaga - pcb -> tiempo_ejecucion;
             enviar_interrumpir_cpu(pcb, INTERRUPCION);
 
             continue;
@@ -114,6 +116,7 @@ void *planificar_srt()
         sem_wait(&(semaforos->mutex_lista_ready));
         t_pcb *pcb = NULL;
         pcb = list_remove(lista_ready, 0);
+        pcb -> tiempo_restante = 0;
         sem_post(&(semaforos->mutex_lista_ready));
         // agrego a exec
         sem_wait(&(semaforos->mutex_lista_exec));

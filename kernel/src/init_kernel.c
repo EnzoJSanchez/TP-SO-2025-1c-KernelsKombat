@@ -175,7 +175,7 @@ void* procesar_conexion_io(void* arg)
         log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
         {
-        case INICIALIZAR_IO:
+        case HANDSHAKE:
             t_list *params_para_creacion = recibir_paquete(fd_conexion_io);
             char *nombre_io = list_get(params_para_creacion, 0);
             //TODO: revisar si llega bien el nombre
