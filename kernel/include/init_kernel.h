@@ -58,26 +58,6 @@ typedef struct{
     
 }t_io;
 
-
-typedef struct t_tcb{
-    /* data */
-    int tid;
-    int prioridad;
-    int pid;
-    int tiempo_de_io;
-    t_estado estado;
-    void * thread_target;//hilo que se espera que termine
-    t_list *mutex_asignados;
-} t_tcb;
-
-typedef struct
-{
-    char* recurso;//recurso, identificador del mutex
-    t_list* lista_threads_bloquedos;
-    t_tcb* thread_asignado;
-    int estado;
-} t_mutex;
-
 //---------------------- HILOS ------------------------------
 typedef struct{
     pthread_t hilo_planif_largo_plazo;
@@ -110,7 +90,6 @@ typedef struct{
     sem_t contador_procesos_en_ready;
     sem_t espacio_en_cpu;
     //sem_t mutex_interfaz_io;
-    //sem_t contador_tcb_en_io;
     sem_t sem_io_sleep_en_uso;
     sem_t sem_io_solicitud;
     sem_t sem_sleep_io;
@@ -131,7 +110,6 @@ extern t_list* lista_new;
 extern t_list* lista_procesos_global;
 extern t_list* lista_espera_io;
 
-void desbloquear_hilos_por_fin_de_hilo(t_tcb* tcb_finalizado);
 int conectar_a_memoria();
 void generar_conexiones_a_cpu();
 void generar_conexiones_a_io();
@@ -142,8 +120,6 @@ void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
 void process_create(char* ruta_instrucciones,int tamanio_proceso);
 t_pcb* crear_pcb(int tam_proceso,char*archivo_instrucciones) ;
-t_tcb* crear_tcb(int prio,int pid);
-void anadir_tid_a_proceso(t_pcb* pcb);
 void enviar_solicitud_espacio_a_memoria(t_pcb* pcb_solicitante,int socket);
 int recibir_resp_de_memoria_a_solicitud(int socket_memoria);
 bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2);
@@ -169,30 +145,18 @@ void* planificar_procesos();
 void inicializar_listas();
 t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
-t_tcb* thread_create(char* pseudocodigo,int prio,int pid);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
 void ejecutar_io(int tiempo);
 void *manejar_bloqueados();
 
 
-t_mutex* buscar_mutex(char* recurso,int pid);
-void asignar_mutex(t_tcb * tcb, t_mutex* mutex);
-t_tcb* asignar_mutex_al_siguiente_thread(t_mutex* mutex);
 void mutex_lock(char* recurso);
 void mutex_create(char* nombre_mutex,int pid_mutex);
-void thread_exit(t_tcb* t);
-void thread_cancel(int tid,int pid);
 
-void enviar_interrumpir_cpu(t_tcb* tcb, int motivo_interrrupt);
-void enviar_a_memoria_creacion_thread(t_tcb* tcb_nuevo,char* pseudo,int socket);
-void* enviar_a_memoria_thread_saliente(void* t);
-bool quitar_tid_de_proceso(t_tcb *t);
-void destruir_tcb(t_tcb* t);
-int buscar_indice_de_tid_en_proceso(t_pcb *pcb,int tid);
+void enviar_interrumpir_cpu(t_pcb* pcb, int motivo_interrrupt);
 void interfaz_io();
 void hilo_sleep_io();
 int buscar_indice_de_mayor_prioridad();
-void mostrar_tcbs(t_list* lista_tcb, t_log* logger);
 void memory_dump();
 void* atender_dump_memory();
 void manejar_interrupcion_fin_quantum();
@@ -200,6 +164,5 @@ void enviar_respuesta_syscall_a_cpu(int respuesta);
 void cancelar_hilos_asociados(int pid);
 void inicializar_hilo_verificacion_fin_de_ejecucion();
 void verificar_fin_ejecucion_prev_quantum();
-void enviar_a_memoria_memory_dump(int pid, int tid, int socket_conexion_memoria);
 void* enviar_a_memoria_proceso_saliente(void* t);
 #endif /* KERNEL_H_ */

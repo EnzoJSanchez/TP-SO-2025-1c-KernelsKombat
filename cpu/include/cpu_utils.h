@@ -10,21 +10,6 @@
 #include <pthread.h>
 #include <math.h>
 
-typedef enum
-{
-    PC,
-	AX,
-	BX,
-	CX,
-	DX,
-    EX,
-    FX,
-    GX,
-    HX,
-    base,
-    limite,
-    REG_NO_ENC
-}registros;
 
 //ciclo de instrccciones 
 
@@ -38,11 +23,6 @@ void check_interrupt( int conexion_kernel);
 
 //instrucciones
 
-void set(char* registro, char* valor, t_proceso* proceso);
-void sum(char* registro_destino, char* registro_origen, t_proceso* proceso);
-void sub(char* registro_destino, char* registro_origen, t_proceso* proceso);
-void jnz(char* registro, char* inst_char, t_proceso* proceso);
-void loguear(char* registro);
 
 // syscalls
 
@@ -50,8 +30,6 @@ void enviar_dump_memory_a_kernel(int socket_dispatch);
 void enviar_io_a_kernel(char* tiempo ,int socket_dispatch);
 void enviar_process_create_a_kernel(char* nombre_pseudocodigo, char* tamanio_proceso, char* prioridad_hilo, int socket_dispatch);
 void enviar_thread_create_a_kernel(char* nombre_pseudocodigo, char* prioridad_hilo, int socket_dispatch);
-void enviar_thread_join_a_kernel(char* tid ,int socket_dispatch);
-void enviar_thread_cancel_a_kernel(char* tid ,int socket_dispatch);
 void enviar_mutex_create_a_kernel(char* recurso, int conexion_kernel);
 void enviar_mutex_lock_a_kernel(char* recurso, int conexion_kernel);
 void enviar_mutex_unlock_a_kernel(char* recurso, int conexion_kernel);
@@ -59,10 +37,6 @@ void enviar_process_exit_a_kernel(int conexion_kernel);
 void enviar_thread_exit_a_kernel(int conexion_kernel);
 
 
-void* crear_servidor_dispatch(char* ip_cpu);//
-void* crear_servidor_interrupt(char* ip_cpu);//
-registros identificarRegistro(char* registro);
-uint32_t obtenerValorActualRegistro(registros id_registro, t_proceso* proceso);
 
 
 //devuelve la direccion fisica
@@ -77,4 +51,13 @@ void pedir_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t tid, int 
 tipo_instruccion str_to_tipo_instruccion(const char *str);
 
 void generar_interrupcion_a_kernel(int conexion);
+
+//handshakes
+
+bool realizar_handshake_con_memoria(int socket_cliente);
+bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre);
+
+//memoria
+void liberar_memoria();
+
 #endif //CPU_UTILS_H

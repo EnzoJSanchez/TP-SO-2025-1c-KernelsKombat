@@ -143,6 +143,13 @@ bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2) {
 
     return (p1 <= p2);
 }
+
+void enviar_interrumpir_cpu(t_pcb* pcb, int motivo_interrrupt){
+    t_paquete* paquete=crear_paquete(motivo_interrrupt);
+    agregar_a_paquete(paquete,&(pcb->pid),sizeof(int));
+    enviar_paquete(paquete,config_kernel->conexion_cpu_interrupt);
+    eliminar_paquete(paquete);
+}
  // -----------------------------------------------------------------------------------------
 
 void pasar_ready_a_execute()

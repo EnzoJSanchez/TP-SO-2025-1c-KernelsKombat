@@ -143,24 +143,6 @@ void procesar_conexion_interrupt(void *v_args){
 
 
         switch (cop){       
-            case FIN_DE_QUANTUM:
-            {
-                pthread_mutex_lock(&mutex_interrupcion_kernel);  
-                t_list *params_fin_q = recibir_paquete(cliente_socket);
-                int pid=*((int *)list_get(params_fin_q, 0));
-                int tid=*((int *)list_get(params_fin_q, 1));    
-                log_info(logger_cpu, "## Llega interrupción al puerto Interrupt para pid:%d tid:%d",pid, tid); // LOG OBLIGATORIO
-
-                //log_trace(logger_cpu, "##EJECUTANDO PID:%d ,TID: %d",proceso_actual->pid, proceso_actual->tid); 
-                //pthread_mutex_lock(&mutex_proceso_actual);
-                //proceso_actual = NULL;//TODO: no deberia hacer: interrupcion_kernel=true en lugar del proceso?? 
-               // pthread_mutex_unlock(&mutex_proceso_actual);
-                interrupcion_kernel=true;           
-                list_destroy_and_destroy_elements(params_fin_q,free);
-                pthread_mutex_unlock(&mutex_interrupcion_kernel);  
-                break;
-
-            }
             case RESPUESTA_SYSCALL:
                 {
                 log_trace(logger_cpu, "Recibiendo respuesta syscall");

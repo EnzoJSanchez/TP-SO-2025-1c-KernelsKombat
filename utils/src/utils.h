@@ -68,8 +68,10 @@ typedef  enum
 
 
 //---------------IO-KERNEL-------------------
-    INICIALIZAR_IO,
 
+    INICIALIZAR_IO,
+    IO_FINALIZADA,
+    SOLICITUD_IO,
 //----------------KERNEL-MEMORIA
     INICIAR_PROCESO,
     INICIAR_PROCESO_RTA_OK,

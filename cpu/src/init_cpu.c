@@ -1,7 +1,7 @@
 #include "../include/init_cpu.h"
 
 t_log *logger_cpu; // Definición de la variable global
-t_config_cpu *cfg_cpu;
+t_config_cpu *cfg_cpu;  //Definición global del config
 t_config *file_cfg_cpu;
 int base_particion;
 
@@ -31,6 +31,7 @@ int checkProperties(char *path_config) {
     // Falta alguna propiedad
     if (!config_has_all_properties(config, properties)) {
         log_error(logger_cpu, "Propiedades faltantes en el archivo de configuracion");
+        config_destroy(config);
         return false;
     }
 
@@ -42,6 +43,12 @@ int checkProperties(char *path_config) {
 int cargar_configuracion(char *path) {
 
     file_cfg_cpu = config_create(path);
+
+    if (file_cfg_cpu == NULL){
+		log_error(logger_cpu, "No se puedo abrir el archivo de configuración.");
+		config_destroy(file_cfg_cpu);
+		return false;
+	};
 
     cfg_cpu->IP_MEMORIA = strdup(config_get_string_value(file_cfg_cpu, "IP_MEMORIA"));
     log_trace(logger_cpu, "IP_MEMORIA cargado correctamente: %s", cfg_cpu->IP_MEMORIA);
