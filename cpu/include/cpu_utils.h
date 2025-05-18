@@ -22,17 +22,15 @@ void check_interrupt( int conexion_kernel);
 
 
 //instrucciones
+t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) ;
+
+instr_t* instruccion_deserializar(t_list* lista_paquete_inst);
+
+void armar_instr(instr_t *instr, const char *input);
 
 
 // syscalls
 
-void enviar_dump_memory_a_kernel(int socket_dispatch);
-void enviar_io_a_kernel(char* tiempo ,int socket_dispatch);
-void enviar_process_create_a_kernel(char* nombre_pseudocodigo, char* tamanio_proceso, char* prioridad_hilo, int socket_dispatch);
-void enviar_thread_create_a_kernel(char* nombre_pseudocodigo, char* prioridad_hilo, int socket_dispatch);
-void enviar_mutex_create_a_kernel(char* recurso, int conexion_kernel);
-void enviar_mutex_lock_a_kernel(char* recurso, int conexion_kernel);
-void enviar_mutex_unlock_a_kernel(char* recurso, int conexion_kernel);
 void enviar_process_exit_a_kernel(int conexion_kernel);
 void enviar_thread_exit_a_kernel(int conexion_kernel);
 
@@ -53,7 +51,6 @@ tipo_instruccion str_to_tipo_instruccion(const char *str);
 void generar_interrupcion_a_kernel(int conexion);
 
 //handshakes
-
 bool realizar_handshake_con_memoria(int socket_cliente);
 bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre);
 

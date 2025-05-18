@@ -9,10 +9,7 @@
 #include "../../utils/src/utils.h"
 #include "../include/init_cpu.h"
 
-t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) ;
+void ejecutar_ciclo_de_instrucciones(int *conexion_mer, t_proceso *proceso, int *socket_dispatch, int *socket_interrupt);
 
-instr_t* instruccion_deserializar(t_list* lista_paquete_inst);
-
-void armar_instr(instr_t *instr, const char *input);
 
 #endif //INSTRUCTIONS_CPU_H

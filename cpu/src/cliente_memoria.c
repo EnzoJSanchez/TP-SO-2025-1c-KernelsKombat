@@ -5,23 +5,21 @@ void* atender_memoria(void *socket_mr) {
 
     if (!realizar_handshake_con_memoria(socket_memoria_server)) return NULL;
 
-    log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
+    log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria);
   // free(socket);
     op_code cop;
   
     while (socket_memoria_server != -1) {
 
         if (recv(socket_memoria_server, &cop, sizeof(int32_t), MSG_WAITALL) != sizeof(int32_t)) {
-            log_trace(logger_cpu, "DISCONNECT! Atender memoria");
-
+            log_trace(logger_cpu, "DISCONNECT! Socket memoria");
             break;
         }
         switch (cop) {
             case SOLICITUD_INSTRUCCION_RTA:
-                log_trace(logger_cpu, "SE RECIBE INSTRUCCION DE MEMORIA");
+                log_trace(logger_cpu, "Se recibe instrucción de memoria");
 
                 t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
-                log_trace(logger_cpu, "Paquete recibido");
 
                 instr_t* instruccion_recibida = instruccion_deserializar(lista_paquete_instruccion_rec);
 
