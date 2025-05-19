@@ -4,15 +4,15 @@ int tamanioParams;
 int tamanioInterfaces;
 t_proceso* proceso_actual;
 uint32_t handshake  = HANDSHAKE;
-bool flag_sementation_fault;
 int respuesta_syscall;
+bool flag_sementation_fault;
 
 
 //////////////////////////////////////// CICLO DE INSTRUCCIÓN //////////////////////////////////////////
 
 instr_t* fetch(int conexion, t_proceso* proceso){
     pedir_instruccion(proceso, conexion); 
-    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->PC); //LOG OBLIGATORIO   
+    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->pc); //LOG OBLIGATORIO   
     sem_wait(&sem_valor_instruccion);
     return instr_a_ejecutar;
 }
@@ -25,8 +25,35 @@ tipo_instruccion decode(instr_t* instr){
 
 void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int conexion, int socket_dispatch, int socket_interrupt){
     
-        switch(tipo_inst){      
+        switch(tipo_inst){
+            // INSTRUCIONES
+            case NOOP:{
+                // Nose bien que hacer acá todavía
+                break;
+            };
+            case WRITE:{
+                break;
+            };
+            case READ:{
+                break;
+            };
+            case GOTO:{
+                break;
+            };
 
+            // SYSCALLS
+            case IO:{
+                break;
+            };
+            case INIT_PROC:{
+                break;
+            };
+            case DUMP_MEMORY:{
+                break;
+            };
+            case EXIT:{
+                break;
+            };
             default:
                 log_trace(logger_cpu, "Hubo un error: instrucción no encontrada");
         }
@@ -209,7 +236,7 @@ void enviar_thread_exit_a_kernel(int conexion_kernel){
     //proceso_actual = NULL;    
 }
 
-void es_syscall(tipo_instruccion tipo_instr){
+bool es_syscall(tipo_instruccion tipo_instr){
     return tipo_instr == IO ||
            tipo_instr == INIT_PROC || 
            tipo_instr == DUMP_MEMORY || 

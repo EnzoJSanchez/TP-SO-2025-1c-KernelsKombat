@@ -1,113 +1,76 @@
 #include"../include/cliente_interrupt.h"
-int fd_interrupt = -1;
 
 void* atender_cliente_interrupt(void* arg){
     char *ip_cpu = (char *)arg;
     log_trace(logger_cpu, "Empieza atender_client_interrupt");
     log_trace(logger_cpu, "Valor de PUERTO_KERNEL_INTERRUPT: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     
-    fd_interrupt = crear_conexion(logger_cpu, "KERNEL INTERRUPT", ip_cpu,  cfg_cpu->PUERTO_KERNEL_INTERRUPT);
+    socket_kernel_interrupt = crear_conexion(logger_cpu, "KERNEL INTERRUPT", ip_cpu,  cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 
-    if (fd_interrupt == 0) {
+    if (socket_kernel_interrupt == 0) {
         log_error(logger_cpu, "Fallo al crear conexión con kernel interrupt, cerrando cpu %s", cpu_nombre);
         return NULL;
     }
     log_trace(logger_cpu, "Inicio de cliente interrupt exitoso");
 
     // HANDSHAKE
-
-    if (!realizar_handshake_con_kernel(fd_interrupt, "Kernel interrupt")) return NULL;
+    if (!realizar_handshake_con_kernel(socket_kernel_interrupt, "Kernel interrupt")) return NULL;
 
     log_trace(logger_cpu, "Handshake con kernel interrupt exitoso");
     
-    while (cliente_kernel_interrupt(logger_cpu, "INTERRUPT", (uint32_t)fd_interrupt,&socket_kernel_interrupt));
+    procesar_conexion_interrupt(logger_cpu, "INTERRUPT");
 }
 
-int cliente_kernel_interrupt(t_log *logger, char *server_name, int server_socket, int *global_socket) {
+int procesar_conexion_interrupt(t_log *logger, char *server_name) {
     log_trace(logger_cpu, "Esperando interrupcion del kernel");
-    int cliente_socket = esperar_cliente(logger, server_name, server_socket);
-    log_trace(logger_cpu, "sale de esperar_cliente");
-    *global_socket = cliente_socket;
+
     // sem_post(&sem_conexion_interrupt_iniciado);
-    if (cliente_socket != -1) {
-        pthread_t atenderProcesoNuevo;
-         t_procesar_conexion_args *args = malloc(sizeof(t_procesar_conexion_args));
- 
-        args->fd = cliente_socket;
-        args->server_name = server_name;
-        //pthread_create(&atenderProcesoNuevo, NULL,procesar_conexion,cliente_socket);//TODO:Redefinir procesar_conexion para que reciba un PCB
-        pthread_create(&atenderProcesoNuevo, NULL,(void*)procesar_conexion_interrupt,(void*)args);
-        pthread_detach(atenderProcesoNuevo);
-        return 1;
-    }
-    return 0;
-}
+    op_code cop;
+
+    while (socket_kernel_interrupt != -1) {
 
 
-void procesar_conexion_interrupt(void *v_args){
-     t_procesar_conexion_args *args = (t_procesar_conexion_args *) v_args;
-   
-    int cliente_socket = args->fd;
-    char *server_name = args->server_name;
-    free(args);
-
-     op_code cop;
-
-    while (cliente_socket != -1) {
-    
- 
-        if (recv(cliente_socket, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
+        if (recv(socket_kernel_interrupt, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
             log_trace(logger_cpu, "DISCONNECT! KERNEL");
 
             break;
         }
         
-           printf("COP:%d\n",cop);
-
+        printf("COP:%d\n",cop);
 
         switch (cop){       
-            case FIN_DE_QUANTUM:
-            {
-                // pthread_mutex_lock(&mutex_interrupcion_kernel);  
-                t_list *params_fin_q = recibir_paquete(cliente_socket);
-                int pid=*((int *)list_get(params_fin_q, 0));
-                // log_info(logger_cpu, "## Llega interrupción al puerto Interrupt para pid:%d tid:%d",pid, tid); // LOG OBLIGATORIO
-
-                //log_trace(logger_cpu, "##EJECUTANDO PID:%d ,TID: %d",proceso_actual->pid, proceso_actual->tid); 
-                //pthread_mutex_lock(&mutex_proceso_actual);
-                //proceso_actual = NULL;//TODO: no deberia hacer: interrupcion_kernel=true en lugar del proceso?? 
-               // pthread_mutex_unlock(&mutex_proceso_actual);
-                interrupcion_kernel=true;           
-                list_destroy_and_destroy_elements(params_fin_q,free);
-                // pthread_mutex_unlock(&mutex_interrupcion_kernel);  
-                break;
+            case FIN_DE_QUANTUM:{
 
             }
+            
             case RESPUESTA_SYSCALL:
                 {
                 log_trace(logger_cpu, "Recibiendo respuesta syscall");
-                t_list* params_syscall= (char*)recibir_paquete(cliente_socket);
+                t_list* params_syscall= (char*)recibir_paquete(socket_kernel_interrupt);
 
                 respuesta_syscall=*((int*)list_get(params_syscall,0));
 
-                // sem_post(&semaforo_respuesta_syscall);
+                // sem_post(&sem_respuesta_syscall);
 
                 list_destroy_and_destroy_elements(params_syscall,free);
                 
                 break;
             }
-
             default:
             {
                 printf("Codigo de operacion no identifcado\n");
                 break;
             }
-            
-           
         }   
-  
-  
     }
+    return 0;
+}
+
+
+     
+   
+    
+
+    
 
  
-}

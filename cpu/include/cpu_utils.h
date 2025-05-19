@@ -73,7 +73,7 @@ void enviar_process_exit_a_kernel(int conexion_kernel);
 void enviar_thread_exit_a_kernel(int conexion_kernel);
 
 uint32_t mmu(uint32_t direccion_logica, t_proceso*  proceso, int conexion, int socket_kernel_dispatch);
-void es_syscall(tipo_instruccion tipo_instr);
+bool es_syscall(tipo_instruccion tipo_instr);
 
 char* uint32_to_string(uint32_t number);
 //char* concatenar_cadenas(const char* str1, const char* str2);
@@ -109,7 +109,7 @@ extern pthread_mutex_t mutex_proceso_actual;
 extern pthread_mutex_t mutex_proceso_interrumpido_actual;
 extern pthread_mutex_t mutex_interrupcion_kernel;
 extern int base_particion;
-extern sem_t semaforo_respuesta_syscall;
+extern sem_t sem_respuesta_syscall;
 extern sem_t semaforo_binario_iniciar_ciclo;
 extern sem_t sem_nuevo_proceso;
 
@@ -122,6 +122,7 @@ extern int socket_kernel_dispatch;
 extern int socket_kernel_interrupt;
 extern bool fin_ciclo;
 extern char * path_config;
+extern bool flag_sementation_fault;
 
 
 // Utils

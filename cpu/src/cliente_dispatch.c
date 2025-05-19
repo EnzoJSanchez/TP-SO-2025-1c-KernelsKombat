@@ -1,5 +1,4 @@
 #include"../include/cliente_dispatch.h"
-//pcb *pcb_actual;
 
 void* atender_cliente_dispatch(void* arg){
     char *ip_cpu = (char *)arg;
@@ -19,7 +18,7 @@ void* atender_cliente_dispatch(void* arg){
 
     log_trace(logger_cpu, "Handshake con kernel dispatch exitoso");
     
-    while (procesar_conexion_dispatch(logger_cpu, "DISPATCH"));
+    procesar_conexion_dispatch(logger_cpu, "DISPATCH");
 }
 
 int procesar_conexion_dispatch(t_log *logger, char *server_name){
@@ -52,7 +51,7 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
                 // Asigno proceso a variable compartida
                 pthread_mutex_lock(&mutex_proceso_actual);
                 proceso_actual = proceso_nuevo;
-                thread_mutex_unlock(&mutex_proceso_actual);
+                pthread_mutex_unlock(&mutex_proceso_actual);
 
                 // Inicio la ejecucion
                 sem_post(&sem_inicio_ejecucion);
@@ -72,4 +71,5 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
         }   
  
     }
+    return 0;
 }
