@@ -15,6 +15,69 @@ extern sem_t sem_inicio_ejecucion;
 
 
 void iniciar_semaforos(void);
+typedef struct 
+{
+    uint32_t PC;
+    uint32_t AX;
+    uint32_t BX;
+    uint32_t CX;
+    uint32_t DX;
+    uint32_t EX;
+    uint32_t FX;
+    uint32_t GX;
+    uint32_t HX;
+    uint32_t base;
+    uint32_t limite;
+}t_registros_CPU;
+
+/*
+typedef struct {
+    uint32_t pid; 
+    uint32_t tid;
+    t_registros_CPU registros_cpu;
+} t_proceso;*/
+
+/*extern t_proceso* proceso_actual;*/
+
+typedef enum
+{
+    SET,
+    READ_MEM,
+    WRITE_MEM,
+	SUM,
+    SUB,
+    JNZ,
+    LOG,
+    //DUMP_MEMORY,
+    //IO,
+    PROCESS_CREATE,
+    THREAD_CREATE ,
+    THREAD_JOIN,
+    THREAD_CANCEL,
+    MUTEX_CREATE,
+    MUTEX_LOCK,
+    MUTEX_UNLOCK,
+    THREAD_EXIT,
+    PROCESS_EXIT  
+} Tipo_instruccion;
+
+/*
+typedef struct {
+    uint8_t idLength;
+    Tipo_instruccion id; // el id seria el nombre de la instruccion
+    uint8_t param1Length;
+    char* param1;
+    uint8_t param2Length;
+    char* param2;
+    uint8_t param3Length;
+    char* param3;
+    uint8_t param4Length;
+    char* param4;
+    uint8_t param5Length;
+    char* param5;
+} instr_t;
+extern instr_t *prox_inst;*/
+
 
 int checkProperties(char *path_config);
 

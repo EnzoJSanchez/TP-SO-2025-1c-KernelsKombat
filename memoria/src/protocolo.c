@@ -1,4 +1,7 @@
 #include "../include/protocolo.h"
+#include "../include/init_memoria.h"
+#include "../include/utils_memoria.h"
+#include "../include/memoria_sistema.h"
 
 void memoria_atender_cpu()
 {
@@ -44,6 +47,35 @@ void memoria_atender_cpu()
 				break;
 			}
 			break;
+		case SOLICITUD_INSTRUCCION:
+			t_list* paquete  = recibir_paquete(socket_cpu);
+			if (!paquete)
+			{
+				log_error(logger_memoria, "Error al recibir paquete de CPU");
+				break;
+			}
+
+			t_proceso_memoria *solicitud = deserializar_solicitud_instruccion(paquete);
+			if (!solicitud)
+			{
+				log_error(logger_memoria, "Error al deserializar solicitud de instruccion");
+				list_destroy(paquete);
+				break;
+			}
+
+			log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->program_counter);
+
+			t_instruccion* instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
+			if (!instruccion)
+			{
+				log_error(logger_memoria, "Error al obtener instruccion de la lista");
+				free(solicitud);
+				list_destroy(paquete);
+				break;
+			}
+			enviar_instruccion(instruccion, socket_cpu);
+			free(instruccion);
+			break;
 
 		case -1:
 			log_error(logger_memoria, "CPU se desconecto. Terminando servidor.\n");
@@ -57,19 +89,17 @@ void memoria_atender_cpu()
 	}
 }
 
-void memoria_atender_kernel(void *socket)
-{
+void memoria_atender_kernel(void *socket) {
 
 	int fd_kernel = *((int *)socket);
 	free(socket);
-	while (1)
-	{
-		// Se queda esperando a que KErnel le envie algo y extrae el cod de operacion
+
+	while (1) {
+		// Se queda esperando a que Kernel le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_kernel);
 		op_code response;
 
-		switch (cod_op)
-		{
+		switch (cod_op) {
 			case HANDSHAKE:
 				log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
 				response = HANDSHAKE_OK;
@@ -90,17 +120,19 @@ void memoria_atender_kernel(void *socket)
 				}
 
 				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_ini_proceso);
+
 				if (!iniciar_proceso) {
 					log_error(logger_memoria, "Error al deserializar iniciar_proceso");
 					break;
 				}
+
 				log_trace(logger_memoria,"SALIO DE DESEREALIZACION:%d\n",iniciar_proceso->pid);
-				if(false){ //TODO: existe_proceso_en_memoria(iniciar_proceso->pid)
+
+				if(false) { //TODO: existe_proceso_en_memoria(iniciar_proceso->pid)
 					log_trace(logger_memoria,"ENTRA EXISTE\n"); 
 					//Enviar rta ERROR:Ya existe
 					enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,INICIAR_PROCESO_RTA_ERROR_YA_EXISTE);
-				}
-				else{
+				} else {
 					log_trace(logger_memoria,"ENTRA EXISTE FALSE\n"); 
 					
 					int rta_crear_proceso = INICIAR_PROCESO_RTA_OK; //TODO: Validar respuesta
@@ -113,27 +145,35 @@ void memoria_atender_kernel(void *socket)
 						log_trace(logger_memoria, "enviada respuesta OK hay espacio \n");
 					}
 
-					else{
+					else {
 						
 						enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,rta_crear_proceso);
-							log_trace(logger_memoria, "enviada respuesta no hay espacio \n");
+						log_trace(logger_memoria, "enviada respuesta no hay espacio \n");
 					}
 				}
-				
 				
 				log_trace(logger_memoria, "enviada respuesta de INICIAR_PROCESO_RTA \n");
 				free(iniciar_proceso);
 				list_destroy_and_destroy_elements(valores_ini_proceso, free);
 				break;
-			case -1:
 
+			case SOLICITUD_ESPACIO_LIBRE:
+				log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
+				uint32_t espacio_libre = 2048; //lo pongo de ejemplo, el checkpoint pide que sea un mock nomás.
+				if (send(fd_kernel, &espacio_libre, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
+					log_error(logger_memoria, "Error al enviar espacio libre a Kernel");
+					
+				}
+
+				break;
+
+			case -1:
 				log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
 				return NULL;
 				break;
 
 			default:
 				log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
-
 				break;
 		}
 	}

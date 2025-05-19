@@ -23,18 +23,20 @@ typedef struct {
 } t_proceso;
 extern t_proceso* proceso_actual;
 
-
 typedef enum
 {
-    NOOP,
+    /*NOOP,
     WRITE,
     READ,
 	GOTO,
     IO,
     INIT_PROC,
     DUMP_MEMORY,
-    EXIT  
+    EXIT  */
+    YA_DEFINIDO
+    
 }tipo_instruccion;
+
 
 typedef struct {
     uint8_t idLength;

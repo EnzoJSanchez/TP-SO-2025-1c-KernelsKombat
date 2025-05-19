@@ -1,10 +1,8 @@
 #include "../include/init_memoria.h"
 
-
-
 t_log *logger_memoria;
 t_config_memoria *cfg_memoria;
-
+t_list* instrucciones;
 
 // Funcion que hace la inicializacion de las config y logger
 int init(char *path_config)
@@ -87,6 +85,8 @@ int inicializar_memoria()
     {
         return false;
     }
+
+    instrucciones = list_create();
 
     return true;
 }
