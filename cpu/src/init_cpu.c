@@ -5,6 +5,31 @@ t_config_cpu *cfg_cpu;  //Definición global del config
 t_config *file_cfg_cpu;
 int base_particion;
 
+char *path_config;
+bool fin_ciclo = false;
+bool interrupcion_kernel;
+instr_t *instr_a_ejecutar;
+int socket_kernel_dispatch = -1;
+int socket_kernel_interrupt = -1;
+
+int socket_memoria;
+// int rta_resize;
+char* cpu_nombre;
+
+instr_t *instr_a_ejecutar;
+instr_a_ejecutar = malloc(sizeof(instr_t));
+
+
+//////////////////////////////////////// SEMÁFOROS //////////////////////////////////////////
+
+sem_t sem_inicio_ejecucion;
+
+void iniciar_semaforos(void){
+
+    sem_init(&sem_inicio_ejecucion, 0, 0);
+}
+
+
 int checkProperties(char *path_config) {
     // config valida
     t_config *config = config_create(path_config);
@@ -99,6 +124,8 @@ int init(char *path_config) {
         log_error(logger_cpu, "No se pudo crear el logger");
         return false;
     }
+
+    iniciar_semaforos();
     
     free(nombre_log);
     config_destroy(config_previo);

@@ -5,21 +5,21 @@ int tamanioInterfaces;
 t_proceso* proceso_actual;
 uint32_t handshake  = HANDSHAKE;
 bool flag_sementation_fault;
+int respuesta_syscall;
+
 
 //////////////////////////////////////// CICLO DE INSTRUCCIÓN //////////////////////////////////////////
 
 instr_t* fetch(int conexion, t_proceso* proceso){
     pedir_instruccion(proceso, conexion); 
     log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->PC); //LOG OBLIGATORIO   
-    // sem_wait(&sem_valor_instruccion);
-    return prox_inst;
+    sem_wait(&sem_valor_instruccion);
+    return instr_a_ejecutar;
 }
 
-tipo_instruccion decode(instr_t* instr, int conexion_memo){
-    log_trace(logger_cpu, "EL codigo de instrucción es %d ",instr->id);
-     
+tipo_instruccion decode(instr_t* instr){
+    log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
     return instr->id  ; 
-  
 }
 
 
@@ -50,9 +50,9 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
     
     t_paquete* paquete_pedido_instruccion;
     paquete_pedido_instruccion = crear_paquete(SOLICITUD_INSTRUCCION);
-    log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d",proceso->pid);  
+    log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d, PC=%d",proceso->pid, proceso->pc);  
     agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pid),  sizeof(uint32_t));
-    agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->PC),  sizeof(uint32_t));  
+    agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pc),  sizeof(uint32_t));  
         
     enviar_paquete(paquete_pedido_instruccion, conexion); 
     eliminar_paquete(paquete_pedido_instruccion);
@@ -64,8 +64,10 @@ t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
     t_proceso *proceso_nuevo = malloc(sizeof(t_proceso));
    
     proceso_nuevo->pid = *((uint32_t*)list_get(lista_paquete_proceso, 0));
-    log_trace(logger_cpu, "recibi el pid:%u",proceso_nuevo->pid);
+    log_trace(logger_cpu, "Recibí el pid:%u",proceso_nuevo->pid);
 
+    proceso_nuevo->pc = *((uint32_t*)list_get(lista_paquete_proceso, 1));
+    log_trace(logger_cpu, "Recibí el pc:%u",proceso_nuevo->pc);
 
 	return proceso_nuevo;
 }
@@ -207,6 +209,12 @@ void enviar_thread_exit_a_kernel(int conexion_kernel){
     //proceso_actual = NULL;    
 }
 
+void es_syscall(tipo_instruccion tipo_instr){
+    return tipo_instr == IO ||
+           tipo_instr == INIT_PROC || 
+           tipo_instr == DUMP_MEMORY || 
+           tipo_instr == EXIT;
+}
 
 ////////////////////////////////  UTILS //////////////////////////////////////////
 
@@ -234,6 +242,18 @@ void limpiarCadena(char* cadena) {
 
     // Copiar la cadena limpia de vuelta a la cadena original
     strcpy(cadena, cadenaLimpia);
+}
+
+void resetear_cpu(void){
+
+    interrupcion_kernel = false;
+    respuesta_syscall = -1;
+    fin_ciclo = false;
+
+    if (proceso_actual != NULL) {
+        free(proceso_actual);
+        proceso_actual = NULL;
+    }
 }
 
 
@@ -300,7 +320,7 @@ void liberar_memoria()
 
     // sem_destroy(&sem_valor_base_particion);
 
-    /*free(prox_inst);*/
+    /*free(instr_a_ejecutar);*/
 
     // Liberar strings
    /* free(path_config);

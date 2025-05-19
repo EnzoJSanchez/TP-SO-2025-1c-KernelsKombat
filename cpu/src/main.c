@@ -1,18 +1,5 @@
 #include "../include/main.h"
 
-char *path_config;
-// char *ip_cpu;
-// bool fin_ciclo=false;
-
-bool interrupcion_kernel;
-instr_t *prox_inst;
-int conexion_kernel_dispatch = -1;
-int conexion_kernel_interrupt = -1;
-
-int socket_memoria;
-// int rta_resize;
-char* cpu_nombre;
-
 int main(int argc, char *argv[])
 {
     printf("Llega aca 1");
@@ -43,7 +30,6 @@ int main(int argc, char *argv[])
     pthread_t hilo_memoria;
     pthread_create(&hilo_memoria, NULL, atender_memoria, &socket_memoria);
     // log_trace(logger_cpu,"Conexión memoria: %d",socket_memoria);
-    // Obtener tamaño de página
 
 
     //////////////////////////// CONEXIONES CON KERNEL ////////////////////////////

@@ -1,6 +1,4 @@
 #include"../include/cliente_dispatch.h"
-int fd_dispatch = -1;
-int respuesta_syscall;
 //pcb *pcb_actual;
 
 void* atender_cliente_dispatch(void* arg){
@@ -8,55 +6,61 @@ void* atender_cliente_dispatch(void* arg){
     log_trace(logger_cpu, "Empieza atender_cliente_dispatch");
     log_trace(logger_cpu, "Valor de PUERTO_KERNEL_DISPATCH: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
     
-    fd_dispatch = crear_conexion(logger_cpu, "KERNEL DISPATCH", ip_cpu, cfg_cpu->PUERTO_KERNEL_DISPATCH);
+    socket_kernel_dispatch = crear_conexion(logger_cpu, "KERNEL DISPATCH", ip_cpu, cfg_cpu->PUERTO_KERNEL_DISPATCH);
 
-    if (fd_dispatch == 0) {
+    if (socket_kernel_dispatch == 0) {
         log_error(logger_cpu, "Fallo al crear conexión con kernel dispatch, cerrando cpu %s", cpu_nombre);
         return NULL;
     }
     log_trace(logger_cpu, "Inicio de cliente dispatch exitoso");
 
     // HANDSHAKE
-    if (!realizar_handshake_con_kernel(fd_dispatch, "Kernel dispatch")) return NULL;
+    if (!realizar_handshake_con_kernel(socket_kernel_dispatch, "Kernel dispatch")) return NULL;
 
     log_trace(logger_cpu, "Handshake con kernel dispatch exitoso");
     
-    while (cliente_kernel_dispatch(logger_cpu, "DISPATCH", (uint32_t)fd_dispatch,&conexion_kernel_dispatch));
+    while (procesar_conexion_dispatch(logger_cpu, "DISPATCH"));
 }
 
-int cliente_kernel_dispatch(t_log *logger, char *server_name, int server_socket, int *global_socket) {
+int procesar_conexion_dispatch(t_log *logger, char *server_name){
     log_trace(logger_cpu, "Esperando proceso para ejecutar");
-    int cliente_socket = esperar_cliente(logger, server_name, server_socket);
-    log_trace(logger_cpu, "cliente conectado socket %d", cliente_socket);
-    *global_socket = cliente_socket; 
-    
-    return 0;
-}
 
-
-void* procesar_conexion_dispatch(void *v_args){
-     t_procesar_conexion_args *args = (t_procesar_conexion_args *) v_args;
-
-    int cliente_socket = args->fd;
-    char *server_name = args->server_name;
-    free(args);
-
-     op_code cop;
+    op_code cop;
  
-    while (cliente_socket != -1) {
-   
-        if (recv(cliente_socket, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
-            log_trace(logger_cpu, "DISCONNECT! KERNEL");
+    while (socket_kernel_dispatch != -1) {
 
+        if (recv(socket_kernel_dispatch, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
+            log_trace(logger_cpu, "DISCONNECT! KERNEL");
             break;
         }
-           printf("COP:%d\n",cop);
+        printf("COP:%d\n",cop);
 
         switch (cop){
-    
             case PROCESO_EJECUTAR:
             {
+                log_trace(logger_cpu, "Llega nuevo proceso a ejecutar");
+                sem_wait(&sem_nuevo_proceso);
+                // Recibo el pid y pc, y los agrego a una lista
+                t_list* lista_paquete_proceso_ejecutar = recibir_paquete(socket_kernel_dispatch);
+                // Cargo el pid y pc en una estructura tipo t_proceso
+                t_proceso *proceso_nuevo = proceso_deserializar(lista_paquete_proceso_ejecutar);
+                // Reseteo cpu
+                pthread_mutex_lock(&mutex_interrupcion_kernel);
+                resetear_cpu();
+                pthread_mutex_unlock(&mutex_interrupcion_kernel);
                 
+                // Asigno proceso a variable compartida
+                pthread_mutex_lock(&mutex_proceso_actual);
+                proceso_actual = proceso_nuevo;
+                thread_mutex_unlock(&mutex_proceso_actual);
+
+                // Inicio la ejecucion
+                sem_post(&sem_inicio_ejecucion);
+                
+                // Libero memoria
+                pthread_mutex_unlock(&mutex_proceso_actual);
+                list_destroy_and_destroy_elements(lista_paquete_proceso_ejecutar,free);
+
                 break;
             }
             default:

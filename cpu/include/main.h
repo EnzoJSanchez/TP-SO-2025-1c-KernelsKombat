@@ -14,5 +14,4 @@
 #include <pthread.h>
 
 
-
 #endif //CPU_MAIN_H

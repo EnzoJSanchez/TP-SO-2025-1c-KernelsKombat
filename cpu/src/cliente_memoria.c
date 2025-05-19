@@ -24,13 +24,13 @@ void* atender_memoria(void *socket_mr) {
                 instr_t* instruccion_recibida = instruccion_deserializar(lista_paquete_instruccion_rec);
 
                 if (instruccion_recibida != NULL) {
-                    // Liberar prox_inst anterior antes de asignar uno nuevo
-                    if (prox_inst != NULL) {
-                        free_instr(prox_inst);
-                        prox_inst = NULL;
+                    // Liberar instr_a_ejecutar anterior antes de asignar uno nuevo
+                    if (instr_a_ejecutar != NULL) {
+                        free_instr(instr_a_ejecutar);
+                        instr_a_ejecutar = NULL;
                     }
-                    prox_inst = instruccion_recibida;
-                    log_trace(logger_cpu, "EL codigo de instrucción es %d ",prox_inst->id);
+                    instr_a_ejecutar = instruccion_recibida;
+                    log_trace(logger_cpu, "EL codigo de instrucción es %d ",instr_a_ejecutar->id);
 
                     // Liberar lista después de su uso
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);

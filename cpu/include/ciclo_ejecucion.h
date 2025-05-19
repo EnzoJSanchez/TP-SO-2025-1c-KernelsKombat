@@ -1,5 +1,5 @@
-#ifndef INSTRUCTIONS_CPU_H
-#define INSTRUCTIONS_CPU_H
+#ifndef CICLO_EJECUCION_H
+#define CICLO_EJECUCION_H
 
 #include <stdint.h>
 #include <string.h>
@@ -9,7 +9,8 @@
 #include "../../utils/src/utils.h"
 #include "../include/init_cpu.h"
 
-void ejecutar_ciclo_de_instrucciones(int *conexion_mer, t_proceso *proceso, int *socket_dispatch, int *socket_interrupt);
+void ejecutar_ciclo_de_instrucciones();
 
 
-#endif //INSTRUCTIONS_CPU_H
+
+#endif //CICLO_EJECUCION_H

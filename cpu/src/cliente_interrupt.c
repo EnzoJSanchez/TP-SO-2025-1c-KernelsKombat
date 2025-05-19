@@ -20,7 +20,7 @@ void* atender_cliente_interrupt(void* arg){
 
     log_trace(logger_cpu, "Handshake con kernel interrupt exitoso");
     
-    while (cliente_kernel_interrupt(logger_cpu, "INTERRUPT", (uint32_t)fd_interrupt,&conexion_kernel_interrupt));
+    while (cliente_kernel_interrupt(logger_cpu, "INTERRUPT", (uint32_t)fd_interrupt,&socket_kernel_interrupt));
 }
 
 int cliente_kernel_interrupt(t_log *logger, char *server_name, int server_socket, int *global_socket) {
