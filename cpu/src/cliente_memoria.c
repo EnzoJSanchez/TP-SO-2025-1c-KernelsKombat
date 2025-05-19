@@ -5,34 +5,32 @@ void* atender_memoria(void *socket_mr) {
 
     if (!realizar_handshake_con_memoria(socket_memoria_server)) return NULL;
 
-    log_trace(logger_cpu,"conexion memoria %d",socket_memoria);
+    log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria);
   // free(socket);
     op_code cop;
   
     while (socket_memoria_server != -1) {
 
         if (recv(socket_memoria_server, &cop, sizeof(int32_t), MSG_WAITALL) != sizeof(int32_t)) {
-            log_trace(logger_cpu, "DISCONNECT! Atender memoria");
-
+            log_trace(logger_cpu, "DISCONNECT! Socket memoria");
             break;
         }
         switch (cop) {
             case SOLICITUD_INSTRUCCION_RTA:
-                log_trace(logger_cpu, "SE RECIBE INSTRUCCION DE MEMORIA");
+                log_trace(logger_cpu, "Se recibe instrucción de memoria");
 
                 t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
-                log_trace(logger_cpu, "Paquete recibido");
 
                 instr_t* instruccion_recibida = instruccion_deserializar(lista_paquete_instruccion_rec);
 
                 if (instruccion_recibida != NULL) {
-                    // Liberar prox_inst anterior antes de asignar uno nuevo
-                    if (prox_inst != NULL) {
-                        free_instr(prox_inst);
-                        prox_inst = NULL;
+                    // Liberar instr_a_ejecutar anterior antes de asignar uno nuevo
+                    if (instr_a_ejecutar != NULL) {
+                        free_instr(instr_a_ejecutar);
+                        instr_a_ejecutar = NULL;
                     }
-                    prox_inst = instruccion_recibida;
-                    log_trace(logger_cpu, "EL codigo de instrucción es %d ",prox_inst->id);
+                    instr_a_ejecutar = instruccion_recibida;
+                    log_trace(logger_cpu, "EL codigo de instrucción es %d ",instr_a_ejecutar->id);
 
                     // Liberar lista después de su uso
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);

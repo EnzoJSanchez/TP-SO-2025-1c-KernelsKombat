@@ -8,12 +8,10 @@
 #include "../include/cliente_memoria.h"
 #include "../include/cliente_interrupt.h"
 #include "../include/cliente_dispatch.h"
-#include "../include/instructions_cpu.h"
+#include "../include/ciclo_ejecucion.h"
 #include <signal.h>
 #include <commons/config.h>
 #include <pthread.h>
-
-void ejecutar_ciclo() ;
 
 
 #endif //CPU_MAIN_H

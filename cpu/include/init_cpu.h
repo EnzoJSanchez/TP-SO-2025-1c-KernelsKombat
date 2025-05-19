@@ -6,79 +6,15 @@
 #include <string.h>
 #include <commons/string.h>
 #include "../../utils/src/utils.h"
+#include "../include/cpu_utils.h"
 #include <semaphore.h>
 #include <pthread.h>
 
-extern bool interrupcion_kernel;
-extern t_list* lista_sockets_global;
-extern int conexion_kernel_dispatch;
-extern int conexion_kernel_interrupt;
-
-// extern sem_t sem_valor_instruccion;
-extern int socket_memoria;
-extern int rta_resize;
-extern sem_t sem_valor_resize_recibido;
-extern sem_t sem_valor_base_particion;
-extern sem_t sem_servidor_creado;
-extern sem_t sem_interrupcion_kernel;
-extern sem_t sem_check_interrupcion_kernel;
-extern sem_t sem_conexion_interrupt_iniciado;
-extern sem_t sem_conexion_dispatch_iniciado;
-extern sem_t sem_esperando_read_write_mem;
-extern sem_t sem_cpu_termino_ciclo;
-extern sem_t semaforo_sincro_contexto_syscall;
-extern pthread_mutex_t mutex_proceso_actual;
-extern pthread_mutex_t mutex_proceso_interrumpido_actual;
-extern pthread_mutex_t mutex_interrupcion_kernel;
-extern int base_particion;
-extern char* cpu_nombre;
-extern int respuesta_syscall;
-extern sem_t semaforo_respuesta_syscall;
-extern bool fin_ciclo;
-extern sem_t semaforo_binario_iniciar_ciclo;
-extern sem_t semaforo_binario_nuevo_proceso;
-typedef struct {
-    int fd;
-    char *server_name;
-} t_procesar_conexion_args;
+// Semáforos
+extern sem_t sem_inicio_ejecucion;
 
 
-
-typedef struct {
-    uint32_t pid;
-    uint32_t PC;
-} t_proceso;
-extern t_proceso* proceso_actual;
-
-typedef enum
-{
-    NOOP,
-    WRITE,
-    READ,
-	GOTO,
-    IO,
-    INIT_PROC,
-    DUMP_MEMORY,
-    EXIT  
-}tipo_instruccion;
-
-
-typedef struct {
-    uint8_t idLength;
-    tipo_instruccion id; // el id seria el nombre de la instruccion
-    uint8_t param1Length;
-    char* param1;
-    uint8_t param2Length;
-    char* param2;
-    uint8_t param3Length;
-    char* param3;
-    uint8_t param4Length;
-    char* param4;
-    uint8_t param5Length;
-    char* param5;
-} instr_t;
-extern instr_t *prox_inst;
-
+void iniciar_semaforos(void);
 
 int checkProperties(char *path_config);
 
@@ -86,11 +22,11 @@ int cargar_configuracion(char *path);
 
 int init(char *path_config);
 
-int hacer_handshake (int socket_cliente);
-
+char * conseguir_nombre_log();
 
 void cerrar_programa();
 
+extern int respuesta_syscall;
 extern t_log *logger_cpu;
 extern t_config *file_cfg_cpu;
 

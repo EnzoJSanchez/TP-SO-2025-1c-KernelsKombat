@@ -5,6 +5,39 @@ t_config_cpu *cfg_cpu;  //Definición global del config
 t_config *file_cfg_cpu;
 int base_particion;
 
+char *path_config;
+bool fin_ciclo = false;
+bool interrupcion_kernel;
+int socket_kernel_dispatch = -1;
+int socket_kernel_interrupt = -1;
+int socket_memoria;
+// int rta_resize;
+char* cpu_nombre;
+
+instr_t *instr_a_ejecutar;
+
+
+
+//////////////////////////////////////// SEMÁFOROS //////////////////////////////////////////
+
+sem_t sem_inicio_ejecucion;
+sem_t sem_nuevo_proceso;
+sem_t sem_respuesta_syscall;
+sem_t sem_valor_instruccion;
+pthread_mutex_t mutex_interrupcion_kernel;
+pthread_mutex_t mutex_proceso_actual;
+
+void iniciar_semaforos(void){
+
+    sem_init(&sem_inicio_ejecucion, 0, 0);
+    sem_init(&sem_nuevo_proceso, 0, 0);
+    sem_init(&sem_respuesta_syscall,0,0);
+    sem_init(&sem_valor_instruccion, 0, 0);
+    pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
+    pthread_mutex_init(&mutex_proceso_actual, NULL);
+}
+
+
 int checkProperties(char *path_config) {
     // config valida
     t_config *config = config_create(path_config);
@@ -87,17 +120,39 @@ int init(char *path_config) {
     cfg_cpu = cfg_cpu_start();
     t_config *config_previo = config_create(path_config);
 
-    // FAlTA CHECKEAR SI LOG_LEVEL ESTA EN EL CONFIG ANTES DE USARLO
+    char * nombre_log = conseguir_nombre_log();
 
-    //logger_cpu = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
-    logger_cpu = log_create("cpu.log", "CPU", true, log_level_from_string(config_get_string_value(config_previo, "LOG_LEVEL")));
-    if (logger_cpu == NULL) {
-        printf("No pude crear el logger");
+    if (!config_has_property(config_previo, "LOG_LEVEL")) {
+        fprintf(stderr, "No se encontró LOG_LEVEL en el archivo de configuración/n");
         return false;
     }
- 
+
+    logger_cpu = log_create(nombre_log, "CPU", true, log_level_from_string(config_get_string_value(config_previo, "LOG_LEVEL")));
+    if (logger_cpu == NULL) {
+        log_error(logger_cpu, "No se pudo crear el logger");
+        return false;
+    }
+
+    iniciar_semaforos();
+    instr_a_ejecutar = malloc(sizeof(instr_t));
+
+    free(nombre_log);
     config_destroy(config_previo);
     return checkProperties(path_config);
+}
+
+char * conseguir_nombre_log(){
+    const char* extension = ".log";
+    
+    char * nombre_log = malloc(strlen(extension)+ strlen(cpu_nombre) + 1);
+    if (nombre_log == NULL) {
+        fprintf(stderr, "Error al reservar memoria para el nombre del log\n");
+        exit(EXIT_FAILURE);
+    }
+    
+    strcpy(nombre_log, cpu_nombre);
+    strcat(nombre_log, extension);
+    return nombre_log;
 }
 
 void cerrar_programa() {
