@@ -38,10 +38,7 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
         
         printf("COP:%d\n",cop);
 
-        switch (cop){       
-            case FIN_DE_QUANTUM:{
-
-            }
+        switch (cop){   
             
             case RESPUESTA_SYSCALL:
                 {
