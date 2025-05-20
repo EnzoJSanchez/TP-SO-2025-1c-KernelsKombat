@@ -178,7 +178,6 @@ void* procesar_conexion_io(void* arg)
         case HANDSHAKE:
             t_list *params_para_creacion = recibir_paquete(fd_conexion_io);
             char *nombre_io = list_get(params_para_creacion, 0);
-            //TODO: revisar si llega bien el nombre
             agregar_io(nombre_io,fd_conexion_io);
         break;
         default:
