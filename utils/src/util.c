@@ -70,7 +70,11 @@ int esperar_cliente(t_log* logger, const char* name, int socket_servidor) {
 int recibir_operacion(int socket_cliente) // modificar 
 {
 	int cod_op;
-	if(recv(socket_cliente, &cod_op, sizeof(uint32_t), MSG_WAITALL) > 0){
+	
+	recv(socket_cliente, &cod_op, sizeof(uint32_t), MSG_WAITALL);
+	return cod_op;
+	/*
+	if( > 0){
 		return cod_op;
 	}
 	
@@ -78,7 +82,7 @@ int recibir_operacion(int socket_cliente) // modificar
 	{
 		close(socket_cliente);
 		return -1;
-	}
+	}*/
 }
 
 void* recibir_buffer(int* size, int socket_cliente)  

@@ -4,27 +4,56 @@ int tamanioParams;
 int tamanioInterfaces;
 t_proceso* proceso_actual;
 uint32_t handshake  = HANDSHAKE;
+int respuesta_syscall;
 bool flag_sementation_fault;
+
+
+//////////////////////////////////////// CICLO DE INSTRUCCIÓN //////////////////////////////////////////
+
 instr_t* fetch(int conexion, t_proceso* proceso){
-    
     pedir_instruccion(proceso, conexion); 
-    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->PC); //LOG OBLIGATORIO   
-    // sem_wait(&sem_valor_instruccion);
-    return prox_inst;
+    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->pc); //LOG OBLIGATORIO   
+    sem_wait(&sem_valor_instruccion);
+    return instr_a_ejecutar;
 }
 
-tipo_instruccion decode(instr_t* instr, int conexion_memo){
-    log_trace(logger_cpu, "EL codigo de instrucción es %d ",instr->id);
-     
+tipo_instruccion decode(instr_t* instr){
+    log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
     return instr->id  ; 
-  
 }
 
 
 void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int conexion, int socket_dispatch, int socket_interrupt){
     
-        switch(tipo_inst){      
+        switch(tipo_inst){
+            // INSTRUCIONES
+            case NOOP:{
+                // Nose bien que hacer acá todavía
+                break;
+            };
+            case WRITE:{
+                break;
+            };
+            case READ:{
+                break;
+            };
+            case GOTO:{
+                break;
+            };
 
+            // SYSCALLS
+            case IO:{
+                break;
+            };
+            case INIT_PROC:{
+                break;
+            };
+            case DUMP_MEMORY:{
+                break;
+            };
+            case EXIT:{
+                break;
+            };
             default:
                 log_trace(logger_cpu, "Hubo un error: instrucción no encontrada");
         }
@@ -48,9 +77,9 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
     
     t_paquete* paquete_pedido_instruccion;
     paquete_pedido_instruccion = crear_paquete(SOLICITUD_INSTRUCCION);
-    log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d",proceso->pid);  
+    log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d, PC=%d",proceso->pid, proceso->pc);  
     agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pid),  sizeof(uint32_t));
-    agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->PC),  sizeof(uint32_t));  
+    agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pc),  sizeof(uint32_t));  
         
     enviar_paquete(paquete_pedido_instruccion, conexion); 
     eliminar_paquete(paquete_pedido_instruccion);
@@ -58,22 +87,128 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
 
 //////////////////////////////////////// INSTRUCCIONES //////////////////////////////////////////
 
-void limpiarCadena(char* cadena) {
-    char* token;
-    char delimitadores[] = " \n\t"; // Espacio, salto de línea y tabulador
-    char cadenaLimpia[100] = ""; // Asegúrate de que esta cadena sea lo suficientemente grande
+t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
+    t_proceso *proceso_nuevo = malloc(sizeof(t_proceso));
+   
+    proceso_nuevo->pid = *((uint32_t*)list_get(lista_paquete_proceso, 0));
+    log_trace(logger_cpu, "Recibí el pid:%u",proceso_nuevo->pid);
 
-    // Obtener el primer token
-    token = strtok(cadena, delimitadores);
-    
-    // Iterar sobre los siguientes tokens
-    while (token != NULL) {
-        strcat(cadenaLimpia, token);
-        token = strtok(NULL, delimitadores);
+    proceso_nuevo->pc = *((uint32_t*)list_get(lista_paquete_proceso, 1));
+    log_trace(logger_cpu, "Recibí el pc:%u",proceso_nuevo->pc);
+
+	return proceso_nuevo;
+}
+
+
+instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
+    instr_t *instruccion_nueva = malloc(sizeof(instr_t));
+    log_trace(logger_cpu, "Paquete recibido, entró en instruccion deserealizar");
+    char* instruccion = list_get(lista_paquete_inst, 0);
+    log_trace(logger_cpu,"Instrucción recibida: %s", instruccion);
+    armar_instr(instruccion_nueva, instruccion);
+  
+	return instruccion_nueva;
+}
+
+
+
+void armar_instr(instr_t *instr, const char *input) {
+    // Copia la cadena de entrada para no modificar el original
+    char *input_copy = strdup(input);
+    char *token = strtok(input_copy, " ");
+
+    if (token == NULL) {
+        free(input_copy);
+        return;
     }
 
-    // Copiar la cadena limpia de vuelta a la cadena original
-    strcpy(cadena, cadenaLimpia);
+    log_trace(logger_cpu, "El primer token es: %s", token);
+
+    // Inicialización completa de la estructura
+    instr->id = -1;
+    instr->idLength = 0;
+    instr->param1 = NULL;
+    instr->param1Length = 0;
+    instr->param2 = NULL;
+    instr->param2Length = 0;
+    instr->param3 = NULL;
+    instr->param3Length = 0;
+    instr->param4 = NULL; 
+    instr->param4Length = 0;
+    instr->param5 = NULL;
+    instr->param5Length = 0;
+
+    // Asignamos el ID de la instrucción
+    instr->id = str_to_tipo_instruccion(token);
+    instr->idLength = strlen(token);
+
+    int param_count = 0;
+    while ((token = strtok(NULL, " ")) != NULL) {
+        log_trace(logger_cpu, "Parámetro %d: %s", param_count + 1, token);
+        switch (param_count) {
+            case 0:
+                instr->param1 = strdup(token);
+                instr->param1Length = strlen(token);
+                break;
+            case 1:
+                instr->param2 = strdup(token);
+                instr->param2Length = strlen(token);
+                break;
+            case 2:
+                instr->param3 = strdup(token);
+                instr->param3Length = strlen(token);
+                break;
+            case 3:
+                instr->param4 = strdup(token);
+                instr->param4Length = strlen(token);
+                break;
+            case 4:
+                instr->param5 = strdup(token);
+                instr->param5Length = strlen(token);
+                break;
+            default:
+                log_trace(logger_cpu, "Parámetro extra ignorado: %s", token);
+                break;
+        }
+        param_count++;
+    }
+
+    free(input_copy);
+}
+
+tipo_instruccion str_to_tipo_instruccion(const char *str) {
+    char *mutable_str = strdup(str);  // Creamos una copia mutable
+    trim_newline(mutable_str);
+
+    tipo_instruccion instruccion_a_devolver = -1;
+    if (strcmp(mutable_str, "NOOP") == 0) instruccion_a_devolver = NOOP;
+    else if (strcmp(mutable_str, "WRITE") == 0) instruccion_a_devolver = WRITE;
+    else if (strcmp(mutable_str, "READ") == 0) instruccion_a_devolver = READ;
+    else if (strcmp(mutable_str, "GOTO") == 0) instruccion_a_devolver = GOTO;
+    else if (strcmp(mutable_str, "IO") == 0) instruccion_a_devolver = IO;
+    else if (strcmp(mutable_str, "INIT_PROC") == 0) instruccion_a_devolver = INIT_PROC;
+    else if (strcmp(mutable_str, "DUMP_MEMORY") == 0) instruccion_a_devolver = DUMP_MEMORY;
+    else if (strcmp(mutable_str, "EXIT") == 0) instruccion_a_devolver = EXIT;
+    else log_trace(logger_cpu, "Instrucción desconocida: %s", str);
+
+    log_trace(logger_cpu, "Código de instrucción devuelto: %d", instruccion_a_devolver);
+
+    free(mutable_str);
+    return instruccion_a_devolver;
+}
+
+void free_instr(instr_t *instr) {
+    if (instr == NULL) return;
+
+    log_trace(logger_cpu, "Liberando memoria de instr_t...");
+    if (instr->param1) { free(instr->param1); instr->param1 = NULL; }
+    if (instr->param2) { free(instr->param2); instr->param2 = NULL; }
+    if (instr->param3) { free(instr->param3); instr->param3 = NULL; }
+    if (instr->param4) { free(instr->param4); instr->param4 = NULL; }
+    if (instr->param5) { free(instr->param5); instr->param5 = NULL; }
+
+    free(instr);
+    log_trace(logger_cpu, "instr_t liberado correctamente.");
 }
 
 
@@ -101,41 +236,50 @@ void enviar_thread_exit_a_kernel(int conexion_kernel){
     //proceso_actual = NULL;    
 }
 
+bool es_syscall(tipo_instruccion tipo_instr){
+    return tipo_instr == IO ||
+           tipo_instr == INIT_PROC || 
+           tipo_instr == DUMP_MEMORY || 
+           tipo_instr == EXIT;
+}
 
 ////////////////////////////////  UTILS //////////////////////////////////////////
-
-bool ciclo_de_instrucciones(int *conexion_mer, t_proceso *proceso, int *socket_dispatch, int *socket_interrupt)
-{  
-      
-    return false;//continuara con el siguiente ciclo
-}
-
-tipo_instruccion str_to_tipo_instruccion(const char *str) {
-    char *mutable_str = strdup(str);  // Creamos una copia mutable
-    trim_newline(mutable_str);
-
-    tipo_instruccion instruccion_a_devolver = -1;
-    if (strcmp(mutable_str, "NOOP") == 0) instruccion_a_devolver = NOOP;
-    else if (strcmp(mutable_str, "WRITE") == 0) instruccion_a_devolver = WRITE;
-    else if (strcmp(mutable_str, "READ") == 0) instruccion_a_devolver = READ;
-    else if (strcmp(mutable_str, "GOTO") == 0) instruccion_a_devolver = GOTO;
-    else if (strcmp(mutable_str, "IO") == 0) instruccion_a_devolver = IO;
-    else if (strcmp(mutable_str, "INIT_PROC") == 0) instruccion_a_devolver = INIT_PROC;
-    else if (strcmp(mutable_str, "DUMP_MEMORY") == 0) instruccion_a_devolver = DUMP_MEMORY;
-    else if (strcmp(mutable_str, "EXIT") == 0) instruccion_a_devolver = EXIT;
-    else log_trace(logger_cpu, "Instrucción desconocida: %s", str);
-
-    log_trace(logger_cpu, "Código de instrucción devuelto: %d", instruccion_a_devolver);
-
-    free(mutable_str);
-    return instruccion_a_devolver;
-}
 
 
 void trim_newline(char *str) {
     char *end = str + strlen(str) - 1;
     if (*end == '\n') {
         *end = '\0';  // Reemplaza el '\n' con un terminador nulo
+    }
+}
+
+void limpiarCadena(char* cadena) {
+    char* token;
+    char delimitadores[] = " \n\t"; // Espacio, salto de línea y tabulador
+    char cadenaLimpia[100] = ""; // Asegúrate de que esta cadena sea lo suficientemente grande
+
+    // Obtener el primer token
+    token = strtok(cadena, delimitadores);
+    
+    // Iterar sobre los siguientes tokens
+    while (token != NULL) {
+        strcat(cadenaLimpia, token);
+        token = strtok(NULL, delimitadores);
+    }
+
+    // Copiar la cadena limpia de vuelta a la cadena original
+    strcpy(cadena, cadenaLimpia);
+}
+
+void resetear_cpu(void){
+
+    interrupcion_kernel = false;
+    respuesta_syscall = -1;
+    fin_ciclo = false;
+
+    if (proceso_actual != NULL) {
+        free(proceso_actual);
+        proceso_actual = NULL;
     }
 }
 
@@ -203,7 +347,7 @@ void liberar_memoria()
 
     // sem_destroy(&sem_valor_base_particion);
 
-    /*free(prox_inst);*/
+    /*free(instr_a_ejecutar);*/
 
     // Liberar strings
    /* free(path_config);
@@ -213,14 +357,3 @@ void liberar_memoria()
     // Liberar config y logger(declarados en init_cpu)
     cerrar_programa();
 }
-
- void solicitar_contexto_a_memoria(t_proceso* proceso, int conexion){
-    printf("entro a paquete_solicitud_contexto\n");
-    t_paquete* paquete_solicitud_contexto;
-
-    paquete_solicitud_contexto = crear_paquete(SOLICITUD_CONTEXTO); 
-    log_trace(logger_cpu,"pidiendo contexto a memoria pid:%d",proceso->pid);
-    agregar_a_paquete(paquete_solicitud_contexto, &proceso->pid,  sizeof(uint32_t));
-    enviar_paquete(paquete_solicitud_contexto, conexion); 
-    eliminar_paquete(paquete_solicitud_contexto);
- }

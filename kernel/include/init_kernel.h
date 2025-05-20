@@ -36,7 +36,7 @@ typedef enum estado{
     BLOCKED,
     SUSBLOCKED,
     SUSREADY,
-    EXIT
+    //EXIT
 } t_estado;
 
 

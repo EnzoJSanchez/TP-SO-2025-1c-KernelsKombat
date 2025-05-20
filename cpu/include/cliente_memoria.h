@@ -9,7 +9,10 @@
 #include "../../utils/src/utils.h"
 #include "../include/init_cpu.h"
 #include "../include/cpu_utils.h"
-
+#include "../include/ciclo_ejecucion.h"
 void* atender_memoria (void *socket);
+
+extern int socket_memoria;
+
 
 #endif //CLIENTE_MEMORIA_H
