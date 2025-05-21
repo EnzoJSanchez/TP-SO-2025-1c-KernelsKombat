@@ -9,7 +9,7 @@ int contador_pid;
 int socket_cpu;
 void iniciar_modulo(char *ruta_config)
 {   
-    ip_cpu = "127.0.0.0";
+    ip_cpu = "127.0.0.1";
     cargar_config_kernel(ruta_config);
     contador_pid = 0;
     hilos = malloc(sizeof(t_hilos));
@@ -73,18 +73,25 @@ void generar_conexiones_a_cpu()
     log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
 
     log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
-    // conecta a por dispatch a cpu
-    config_kernel->conexion_cpu_dispatch = crear_conexion(
-        logger_kernel, "CPU", ip_cpu, config_kernel->puerto_dispatch);
-        if(config_kernel->conexion_cpu_dispatch>0)
-            log_trace(logger_kernel, "conectado a cpu");
-
+    // Incio servidor dispatch
+    int fd_server_dispatch = iniciar_servidor(
+        logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
+        if(fd_server_dispatch == 0){
+            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
+            return NULL;
+        }
+    config_kernel->conexion_cpu_dispatch = esperar_cliente(logger_kernel, "SERVER CPU DISPATCH", fd_server_dispatch);
     pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, NULL);
     pthread_detach(conexion_cpu_dispatch_hilo);
     
 
-    // conecta a por interrupt a cpu
-    config_kernel->conexion_cpu_interrupt = crear_conexion(logger_kernel, "CPU", ip_cpu, config_kernel->puerto_interrupt);
+    // Inicio servidor interrupt
+    int fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
+    if(fd_server_interrupt == 0){
+            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
+            return NULL;
+        }
+    config_kernel->conexion_cpu_interrupt = esperar_cliente(logger_kernel, "SERVER CPU INTERRUPT", fd_server_interrupt);
     // pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) procesar_conexion_interrupt, (void *)&(config_kernel->conexion_cpu_interrupt));
     // pthread_detach(conexion_cpu_interrupt_hilo);
 }

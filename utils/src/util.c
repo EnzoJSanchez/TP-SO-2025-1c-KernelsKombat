@@ -15,7 +15,7 @@ int iniciar_servidor(t_log* logger, const char* name, char* ip, char* puerto) {
     log_trace(logger, "hizo memset");
     //log_trace(logger, "ip:%s, puerto:%s", ip,puerto);
     // Recibe los addrinfo
-    getaddrinfo(ip, puerto, &hints, &servinfo);
+    getaddrinfo(NULL, puerto, &hints, &servinfo);
     log_trace(logger, "hizo getaddrinfo");
 
     bool conecto = false;
