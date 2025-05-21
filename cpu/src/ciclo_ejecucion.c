@@ -28,8 +28,8 @@ void ejecutar_ciclo_de_instrucciones(void)
                     flag_sementation_fault = false;
                 }
                 sem_wait(&sem_respuesta_syscall);// el post se hace con respuestas del puerto de interrupt
-                if(respuesta_syscall==REPLANIFICACION){  // ISSUE: 4396
-                    log_trace(logger_cpu, "EL PROCESO ACTUAL desalojado por syscall, esperando otro...");
+                if(respuesta_syscall==REPLANIFICACION){
+                    log_trace(logger_cpu, "Desalojando proceso por syscall, esperando otro...");
                     //free(proceso_actual); este free pone en null tambien al proceso pasado por parametro a esta funcion
                     pthread_mutex_lock(&mutex_proceso_actual);
                     if (proceso_actual != NULL) {
@@ -42,10 +42,8 @@ void ejecutar_ciclo_de_instrucciones(void)
                     respuesta_syscall=-1;
                     pthread_mutex_unlock(&mutex_interrupcion_kernel);
                     return true;
-                    //che kernel, ya termine de 
                 }
             }
-            
 
             log_trace(logger_cpu, "Voy a entrar a check_interrupt");
             // check_interrupt(socket_kernel_dispatch);

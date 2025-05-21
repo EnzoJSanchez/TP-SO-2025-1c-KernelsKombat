@@ -2,7 +2,6 @@
 
 int main(int argc, char *argv[])
 {
-    printf("Llega aca 1");
     if (argc < 2) {
         fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
         return EXIT_FAILURE;
@@ -13,7 +12,6 @@ int main(int argc, char *argv[])
     
     if (!init(path_config) || !cargar_configuracion(path_config))
     {
-        // cerrar_programa();
         log_error(logger_cpu, "No se pudo inicializar configuración módulo cpu");
         liberar_memoria();
         return EXIT_FAILURE;

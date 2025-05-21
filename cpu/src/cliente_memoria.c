@@ -6,7 +6,6 @@ void* atender_memoria(void *socket_mr) {
     if (!realizar_handshake_con_memoria(socket_memoria_server)) return NULL;
 
     log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria);
-  // free(socket);
     op_code cop;
   
     while (socket_memoria_server != -1) {
@@ -30,13 +29,13 @@ void* atender_memoria(void *socket_mr) {
                         instr_a_ejecutar = NULL;
                     }
                     instr_a_ejecutar = instruccion_recibida;
-                    log_trace(logger_cpu, "EL codigo de instrucción es %d ",instr_a_ejecutar->id);
+                    log_trace(logger_cpu, "EL código de instrucción es %d ",instr_a_ejecutar->id);
 
                     // Liberar lista después de su uso
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
 
                     // Semáforo para el flujo del FETCH
-                    // sem_post(&sem_valor_instruccion);
+                    sem_post(&sem_valor_instruccion);
                 } else {
                     log_error(logger_cpu, "Error al deserializar la instrucción");
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
