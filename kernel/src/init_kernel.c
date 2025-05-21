@@ -83,27 +83,12 @@ void generar_conexiones_a_cpu()
     log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
 
     log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
-    // Incio servidor dispatch
-    int fd_server_dispatch = iniciar_servidor(
-        logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
-        if(fd_server_dispatch == 0){
-            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
-            return NULL;
-        }
-    config_kernel->conexion_cpu_dispatch = esperar_cliente(logger_kernel, "SERVER CPU DISPATCH", fd_server_dispatch);
+    
     pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, NULL);
     pthread_detach(conexion_cpu_dispatch_hilo);
-    
 
-    // Inicio servidor interrupt
-    int fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
-    if(fd_server_interrupt == 0){
-            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
-            return NULL;
-        }
-    config_kernel->conexion_cpu_interrupt = esperar_cliente(logger_kernel, "SERVER CPU INTERRUPT", fd_server_interrupt);
-    // pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) procesar_conexion_interrupt, (void *)&(config_kernel->conexion_cpu_interrupt));
-    // pthread_detach(conexion_cpu_interrupt_hilo);
+    pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) procesar_conexion_interrupt, NULL);
+    pthread_detach(conexion_cpu_interrupt_hilo);
 }
 
 void generar_conexiones_a_io(){
@@ -137,6 +122,14 @@ void enviar_respuesta_syscall_a_cpu(int respuesta){
 }
 void procesar_conexion_dispatch()
 {
+    // Incio servidor dispatch
+    int fd_server_dispatch = iniciar_servidor(
+        logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
+        if(fd_server_dispatch == 0){
+            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
+            return NULL;
+        }
+    config_kernel->conexion_cpu_dispatch = esperar_cliente(logger_kernel, "SERVER CPU DISPATCH", fd_server_dispatch);
     // TODO: operaciones a ejecutar
     while (1)
     {
@@ -168,6 +161,16 @@ void procesar_conexion_dispatch()
          break;
         }
     }
+}
+
+void procesar_conexion_interrupt(){
+        // Inicio servidor interrupt
+    int fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
+    if(fd_server_interrupt == 0){
+            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
+            return NULL;
+        }
+    config_kernel->conexion_cpu_interrupt = esperar_cliente(logger_kernel, "SERVER CPU INTERRUPT", fd_server_interrupt);
 }
 
 void* procesar_conexion_io(void* arg)

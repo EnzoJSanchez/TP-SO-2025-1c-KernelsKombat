@@ -89,6 +89,9 @@ int cargar_configuracion(char *path) {
     cfg_cpu->PUERTO_MEMORIA = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_MEMORIA"));
     log_trace(logger_cpu, "PUERTO_MEMORIA cargado correctamente: %s", cfg_cpu->PUERTO_MEMORIA);
 
+    cfg_cpu->IP_KERNEL = strdup(config_get_string_value(file_cfg_cpu, "IP_KERNEL"));
+    log_trace(logger_cpu, "IP_KERNEL cargado correctamente: %s", cfg_cpu->IP_KERNEL);
+
     cfg_cpu->PUERTO_KERNEL_DISPATCH = strdup(config_get_string_value(file_cfg_cpu, "PUERTO_KERNEL_DISPATCH"));
     log_trace(logger_cpu, "PUERTO_KERNEL_DISPATCH cargado correctamente: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
 

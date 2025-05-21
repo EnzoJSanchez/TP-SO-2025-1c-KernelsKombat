@@ -1,14 +1,14 @@
 #include"../include/cliente_interrupt.h"
 
 void* atender_cliente_interrupt(void* arg){
-    char *ip_cpu = (char *)arg;
+    char *ip_kernel = (char *)arg;
     log_trace(logger_cpu, "Empieza atender_client_interrupt");
     log_trace(logger_cpu, "Valor de PUERTO_KERNEL_INTERRUPT: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     
-    socket_kernel_interrupt = crear_conexion(logger_cpu, "KERNEL INTERRUPT", ip_cpu,  cfg_cpu->PUERTO_KERNEL_INTERRUPT);
+    socket_kernel_interrupt = crear_conexion(logger_cpu, "KERNEL INTERRUPT", ip_kernel,  cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 
     if (socket_kernel_interrupt == 0) {
-        log_error(logger_cpu, "Fallo al crear conexión con kernel interrupt, cerrando cpu %s", cpu_nombre);
+        log_error(logger_cpu, "Fallo al crear conexión con kernel interrupt");
         return NULL;
     }
     log_trace(logger_cpu, "Inicio de cliente interrupt exitoso");

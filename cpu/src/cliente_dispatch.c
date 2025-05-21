@@ -1,14 +1,14 @@
 #include"../include/cliente_dispatch.h"
 
 void* atender_cliente_dispatch(void* arg){
-    char *ip_cpu = (char *)arg;
+    char *ip_kernel = (char *)arg;
     log_trace(logger_cpu, "Empieza atender_cliente_dispatch");
     log_trace(logger_cpu, "Valor de PUERTO_KERNEL_DISPATCH: %s", cfg_cpu->PUERTO_KERNEL_DISPATCH);
     
-    socket_kernel_dispatch = crear_conexion(logger_cpu, "KERNEL DISPATCH", ip_cpu, cfg_cpu->PUERTO_KERNEL_DISPATCH);
+    socket_kernel_dispatch = crear_conexion(logger_cpu, "KERNEL DISPATCH", ip_kernel, cfg_cpu->PUERTO_KERNEL_DISPATCH);
 
     if (socket_kernel_dispatch == 0) {
-        log_error(logger_cpu, "Fallo al crear conexión con kernel dispatch, cerrando cpu %s", cpu_nombre);
+        log_error(logger_cpu, "Fallo al crear conexión con kernel dispatch");
         return NULL;
     }
     log_trace(logger_cpu, "Inicio de cliente dispatch exitoso");
