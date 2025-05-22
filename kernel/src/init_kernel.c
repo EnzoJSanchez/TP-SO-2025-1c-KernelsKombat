@@ -174,30 +174,14 @@ void procesar_conexion_dispatch()
 }
 
 bool handshake_cpu(int socket){
+
     int cod = recibir_operacion(socket);
     if (cod != HANDSHAKE){
         log_trace(logger_kernel, "EL código no corresponde a handshake");
         return false;
     }
-    int size_buffer;
-    //Recibir tamaño de buffer
-    recv(socket, &size_buffer, sizeof(int), MSG_WAITALL);
-
-    //Recibir tamaño de nombre
-    int tam_nombre;
-    recv(socket, &tam_nombre, sizeof(int), MSG_WAITALL);
-
-    //Recibir nombre
-    nombre_cpu = malloc(tam_nombre + 1);
-    int bytes_recibidos = recv(socket, nombre_cpu, tam_nombre, MSG_WAITALL);
-    nombre_cpu[tam_nombre] = '\0';
-    // TO-DO: liberar memoria
-
-    if (bytes_recibidos != tam_nombre) {
-        log_error(logger_kernel, "Error recibiendo nombre_cpu");
-        free(nombre_cpu);
-        return false;
-    }
+    t_list *params_para_creacion = recibir_paquete(socket);
+    nombre_cpu = list_get(params_para_creacion, 0);
 
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
