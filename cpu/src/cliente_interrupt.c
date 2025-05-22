@@ -7,7 +7,7 @@ void* atender_cliente_interrupt(void* arg){
     
     socket_kernel_interrupt = crear_conexion(logger_cpu, "KERNEL INTERRUPT", ip_kernel,  cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 
-    if (socket_kernel_interrupt == 0) {
+    if (socket_kernel_interrupt == -1) {
         log_error(logger_cpu, "Fallo al crear conexión con kernel interrupt");
         return NULL;
     }
@@ -27,7 +27,7 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
     // sem_post(&sem_conexion_interrupt_iniciado);
     op_code cop;
 
-    while (socket_kernel_interrupt != -1) {
+    while (socket_kernel_interrupt != 0) {
 
 
         if (recv(socket_kernel_interrupt, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {

@@ -29,6 +29,7 @@ extern t_config_kernel *config_kernel;
 extern t_log *logger_kernel;
 extern int contador_pid;//contador de pids de procesos
 extern int socket_cpu;
+extern char* nombre_cpu;
 typedef enum estado{
     NEW,
     READY,
@@ -148,7 +149,7 @@ void mostrar_pcb(t_pcb* pcb, t_log* logger);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
 void ejecutar_io(int tiempo);
 void *manejar_bloqueados();
-
+bool handshake_cpu(int socket);
 
 void mutex_lock(char* recurso);
 void mutex_create(char* nombre_mutex,int pid_mutex);

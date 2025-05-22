@@ -9,6 +9,7 @@ int contador_pid;
 int socket_cpu;
 int servidor_kernel;
 t_list* lista_io;
+char* nombre_cpu;
 void iniciar_modulo(char *ruta_config)
 {   
     ip_cpu = "127.0.0.1";
@@ -130,6 +131,15 @@ void procesar_conexion_dispatch()
             return NULL;
         }
     config_kernel->conexion_cpu_dispatch = esperar_cliente(logger_kernel, "SERVER CPU DISPATCH", fd_server_dispatch);
+
+    // Inicio handshake 
+    if (!handshake_cpu(config_kernel->conexion_cpu_dispatch)){
+        log_trace(logger_kernel, "Error handshake en conexión dispatch");
+        return NULL;
+    }
+    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu);
+
+
     // TODO: operaciones a ejecutar
     while (1)
     {
@@ -163,6 +173,38 @@ void procesar_conexion_dispatch()
     }
 }
 
+bool handshake_cpu(int socket){
+    int cod = recibir_operacion(socket);
+    if (cod != HANDSHAKE){
+        log_trace(logger_kernel, "EL código no corresponde a handshake");
+        return false;
+    }
+    int size_buffer;
+    //Recibir tamaño de buffer
+    recv(socket, &size_buffer, sizeof(int), MSG_WAITALL);
+
+    //Recibir tamaño de nombre
+    int tam_nombre;
+    recv(socket, &tam_nombre, sizeof(int), MSG_WAITALL);
+
+    //Recibir nombre
+    nombre_cpu = malloc(tam_nombre + 1);
+    int bytes_recibidos = recv(socket, nombre_cpu, tam_nombre, MSG_WAITALL);
+    nombre_cpu[tam_nombre] = '\0';
+    // TO-DO: liberar memoria
+
+    if (bytes_recibidos != tam_nombre) {
+        log_error(logger_kernel, "Error recibiendo nombre_cpu");
+        free(nombre_cpu);
+        return false;
+    }
+
+    // Devolver respuesta de handshake
+    int respuestaOk = HANDSHAKE_OK;
+    send(socket, &respuestaOk, sizeof(uint32_t), 0);
+    return true;
+}
+
 void procesar_conexion_interrupt(){
         // Inicio servidor interrupt
     int fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
@@ -171,6 +213,16 @@ void procesar_conexion_interrupt(){
             return NULL;
         }
     config_kernel->conexion_cpu_interrupt = esperar_cliente(logger_kernel, "SERVER CPU INTERRUPT", fd_server_interrupt);
+
+    // Inicio handshake
+    if (!handshake_cpu(config_kernel->conexion_cpu_interrupt)){
+         log_trace(logger_kernel, "Error handshake en conexión interrupt");
+        return NULL;
+    }
+
+    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu);
+
+
 }
 
 void* procesar_conexion_io(void* arg)

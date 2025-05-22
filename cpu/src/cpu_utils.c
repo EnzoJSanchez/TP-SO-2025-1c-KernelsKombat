@@ -310,10 +310,12 @@ bool realizar_handshake_con_memoria (int socket_cliente){
 
 bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre){
 
+
     // Creo paquete
     t_paquete* handshake_paquete = crear_paquete(handshake);
 
-    int tamanio_nombre = strlen(cpu_nombre) + 1;
+    int tamanio_nombre = strlen(cpu_nombre);
+    log_trace(logger_cpu, "Este es el size del nombre: %d", tamanio_nombre);
     // Agrego el nombre de CPU al buffer
     agregar_a_buffer(handshake_paquete->buffer, cpu_nombre, tamanio_nombre);
 
