@@ -30,7 +30,6 @@ void ejecutar_ciclo_de_instrucciones(void)
                 sem_wait(&sem_respuesta_syscall);// el post se hace con respuestas del puerto de interrupt
                 if(respuesta_syscall==REPLANIFICACION){
                     log_trace(logger_cpu, "Desalojando proceso por syscall, esperando otro...");
-                    //free(proceso_actual); este free pone en null tambien al proceso pasado por parametro a esta funcion
                     pthread_mutex_lock(&mutex_proceso_actual);
                     if (proceso_actual != NULL) {
                         free(proceso_actual);
@@ -41,30 +40,24 @@ void ejecutar_ciclo_de_instrucciones(void)
                     interrupcion_kernel = false;
                     respuesta_syscall=-1;
                     pthread_mutex_unlock(&mutex_interrupcion_kernel);
-                    return true;
+                    fin_ciclo = true;
                 }
             }
 
             log_trace(logger_cpu, "Voy a entrar a check_interrupt");
             // check_interrupt(socket_kernel_dispatch);
             pthread_mutex_lock(&mutex_interrupcion_kernel);
-            if(interrupcion_kernel && proceso_actual != NULL){
-                log_trace(logger_cpu,"ENTRO EN IF DEL  CHECK INTERRUPT\n");
+            if(interrupcion_kernel){
+                log_trace(logger_cpu,"Hubo una interrupción");
                 interrupcion_kernel = false;
                 respuesta_syscall=-1;
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
-                return true;
+                fin_ciclo = true;
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);
 
-            // free(inst->param1);
-            // free(inst->param2);
-            // free(inst->param3);
-            // free(inst->param4);
-            // free(inst->param5);
-            //free(inst);
             log_trace(logger_cpu, "Termino ciclo de instrucciones");   
-            return false;//continuara con el siguiente ciclo
+            //continuara con el siguiente ciclo
         }
     }
 }

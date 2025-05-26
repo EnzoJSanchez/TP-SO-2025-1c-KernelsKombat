@@ -71,21 +71,17 @@ void armar_instr(instr_t *instr, const char *input);
 
 
 // Syscalls
-void enviar_process_exit_a_kernel(int conexion_kernel);
-void enviar_thread_exit_a_kernel(int conexion_kernel);
+void dump_memory_syscall(int socket_dispatch);
+void io_syscall(char* dispositivo, char* tiempo ,int socket_dispatch);
+void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int socket_dispatch);
+void exit_syscall(int conexion_kernel);
 
-uint32_t mmu(uint32_t direccion_logica, t_proceso*  proceso, int conexion, int socket_kernel_dispatch);
 bool es_syscall(tipo_instruccion tipo_instr);
 
-char* uint32_to_string(uint32_t number);
-//char* concatenar_cadenas(const char* str1, const char* str2);
-uint32_t string_a_uint32(const char* str);
-
-void pedir_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t tid, int conexion);
-
+uint32_t mmu(char* direccion);
+void pedir_valor_a_memoria(uint32_t dir_fisica, char* valor_leido, uint32_t pid, int conexion);
+void enviar_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t valor, int conexion);
 tipo_instruccion str_to_tipo_instruccion(const char *str);
-
-void generar_interrupcion_a_kernel(int conexion);
 
 // Handshakes
 bool realizar_handshake_con_memoria(int socket_cliente);
@@ -95,28 +91,19 @@ bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre);
 void liberar_memoria();
 
 // Semáforos
-extern bool interrupcion_kernel;
 extern sem_t sem_valor_instruccion;
-extern sem_t sem_valor_resize_recibido;
-extern sem_t sem_valor_base_particion;
-extern sem_t sem_servidor_creado;
 extern sem_t sem_interrupcion_kernel;
 extern sem_t sem_check_interrupcion_kernel;
-extern sem_t sem_conexion_interrupt_iniciado;
-extern sem_t sem_conexion_dispatch_iniciado;
-extern sem_t sem_esperando_read_write_mem;
-extern sem_t sem_cpu_termino_ciclo;
-extern sem_t semaforo_sincro_contexto_syscall;
 extern pthread_mutex_t mutex_proceso_actual;
 extern pthread_mutex_t mutex_proceso_interrumpido_actual;
 extern pthread_mutex_t mutex_interrupcion_kernel;
-extern int base_particion;
 extern sem_t sem_respuesta_syscall;
-extern sem_t semaforo_binario_iniciar_ciclo;
 extern sem_t sem_nuevo_proceso;
+extern sem_t sem_inicio_ejecucion;
 
 
 // Variables globales
+extern bool interrupcion_kernel;
 extern int rta_resize;
 extern t_list* lista_sockets_global;
 extern int socket_memoria;

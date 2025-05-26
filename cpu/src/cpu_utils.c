@@ -12,14 +12,14 @@ bool flag_sementation_fault;
 
 instr_t* fetch(int conexion, t_proceso* proceso){
     pedir_instruccion(proceso, conexion); 
-    log_info(logger_cpu, "PID:%d -FETCH- Program Counter: %d", proceso->pid,proceso->pc); //LOG OBLIGATORIO   
+    log_info(logger_cpu, "PID:%d - FETCH - Program Counter: %d", proceso->pid,proceso->pc); //LOG OBLIGATORIO   
     sem_wait(&sem_valor_instruccion);
     return instr_a_ejecutar;
 }
 
 tipo_instruccion decode(instr_t* instr){
     log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
-    return instr->id  ; 
+    return instr->id; 
 }
 
 
@@ -28,30 +28,48 @@ void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int c
         switch(tipo_inst){
             // INSTRUCIONES
             case NOOP:{
+                log_info(logger_cpu, "PID: %u - Ejecutando: NOOP", proceso->pid); //LOG OBLIGATORIO
                 // Nose bien que hacer acá todavía
                 break;
             };
             case WRITE:{
+                log_info(logger_cpu, "PID: %u - Ejecutando: WRITE - %s %s", proceso->pid,inst->param1,inst->param2); //LOG OBLIGATORIO
+                write_inst(inst->param1,inst->param2,proceso,conexion);
                 break;
             };
             case READ:{
+                log_info(logger_cpu, "PID: %u - Ejecutando: READ - %s %s", proceso->pid,inst->param1,inst->param2); //LOG OBLIGATORIO
+                read_inst(inst->param1,inst->param2,proceso,conexion); 
                 break;
             };
             case GOTO:{
+                log_info(logger_cpu, "PID: %u - Ejecutando: GOTO - %s", proceso->pid, inst->param1); //LOG OBLIGATORIO
+                goto_inst(inst->param1, proceso, conexion);
                 break;
             };
 
             // SYSCALLS
             case IO:{
+                proceso->pc += 1;
+                log_info(logger_cpu, "PID: %u - Ejecutando: IO - %s %s", proceso->pid, inst->param1, inst->param2); //LOG OBLIGATORIO
+                io_syscall(inst->param1, inst->param2,socket_dispatch);
                 break;
             };
             case INIT_PROC:{
+                proceso->pc += 1;
+                log_info(logger_cpu, "PID: %u - Ejecutando: INIT_PROC - %s %s", proceso->pid,inst->param1, inst->param2); //LOG OBLIGATORIO
+                init_proc_syscall(inst->param1, inst->param2, socket_dispatch);
                 break;
             };
             case DUMP_MEMORY:{
+                proceso->pc += 1;
+                log_info(logger_cpu, "PID: %u - Ejecutando: DUMP_MEMORY", proceso->pid);                
+                dump_memory_syscall(socket_dispatch);
                 break;
             };
             case EXIT:{
+                log_info(logger_cpu, "PID: %u - Ejecutando: EXIT", proceso->pid);
+                exit_syscall(socket_dispatch);  
                 break;
             };
             default:
@@ -60,16 +78,16 @@ void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int c
 
 }
 void check_interrupt(int conexion_kernel){
-    log_trace(logger_cpu,"ENTRO EN CHECK INTERRUPT\n");    
+    log_trace(logger_cpu,"Verifico si hubo interrupción");    
   
-    // pthread_mutex_lock(&mutex_interrupcion_kernel);
+    pthread_mutex_lock(&mutex_interrupcion_kernel);
     
     if(interrupcion_kernel && proceso_actual != NULL){
         log_trace(logger_cpu,"ENTRO EN IF DEL  CHECK INTERRUPT\n");
       
         interrupcion_kernel = false;
     }
-    // pthread_mutex_unlock(&mutex_interrupcion_kernel);
+    pthread_mutex_unlock(&mutex_interrupcion_kernel);
     
 }
 
@@ -87,18 +105,30 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
 
 //////////////////////////////////////// INSTRUCCIONES //////////////////////////////////////////
 
-t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
-    t_proceso *proceso_nuevo = malloc(sizeof(t_proceso));
-   
-    proceso_nuevo->pid = *((uint32_t*)list_get(lista_paquete_proceso, 0));
-    log_trace(logger_cpu, "Recibí el pid:%u",proceso_nuevo->pid);
+void read_inst(char* direccion, char* tamaño, t_proceso* proceso, int conexion){
+    // Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el 
 
-    proceso_nuevo->pc = *((uint32_t*)list_get(lista_paquete_proceso, 1));
-    log_trace(logger_cpu, "Recibí el pc:%u",proceso_nuevo->pc);
+    uint32_t dir_fisica_result = mmu(direccion);
+    char* valor_leido;
+    pedir_valor_a_memoria(dir_fisica_result,valor_leido,proceso->pid,conexion);
 
-	return proceso_nuevo;
+    log_info(logger_cpu, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result,valor_leido); //LOG OBLIGATORIO
+    
 }
 
+
+void write_inst(char* direccion, char* datos, t_proceso* proceso, int conexion){
+
+    uint32_t dir_fisica_result = mmu(direccion);
+    enviar_valor_a_memoria(dir_fisica_result,proceso->pid,datos,conexion);
+    
+    log_info(logger_cpu, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
+
+}
+
+void goto_inst(char *valor, t_proceso* proceso, int conexion){
+
+}
 
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
     instr_t *instruccion_nueva = malloc(sizeof(instr_t));
@@ -109,8 +139,6 @@ instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
   
 	return instruccion_nueva;
 }
-
-
 
 void armar_instr(instr_t *instr, const char *input) {
     // Copia la cadena de entrada para no modificar el original
@@ -215,25 +243,50 @@ void free_instr(instr_t *instr) {
 
 //////////////////////////////////////// SYSCALLS //////////////////////////////////////////
 
+void dump_memory_syscall(int socket_dispatch){
 
-void enviar_process_exit_a_kernel(int conexion_kernel){
+    t_paquete* paquete_dump_memory;   
+    paquete_dump_memory = crear_paquete(PEDIDO_MEMORY_DUMP);
+    
+    agregar_a_paquete(paquete_dump_memory, &proceso_actual->pid,  sizeof(uint32_t));
+    enviar_paquete(paquete_dump_memory, socket_dispatch); 
+    eliminar_paquete(paquete_dump_memory);  
+}
+
+void io_syscall(char* dispositivo, char* tiempo,int socket_dispatch){
+
+    t_paquete* paquete_io;
+    char *endptr;   
+    paquete_io = crear_paquete(IO_EJECUTAR);     
+    uint32_t tiempo_num = (uint32_t)strtoul(tiempo, &endptr, 10);// Convertir la cadena a uint32_t
+    
+    agregar_a_paquete(paquete_io, &proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_io, &tiempo_num,  sizeof(uint32_t));
+    enviar_paquete(paquete_io, socket_dispatch); 
+    eliminar_paquete(paquete_io);       
+}
+
+void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int socket_dispatch){
+
+    t_paquete* paquete_create_process;
+    char *endptr;
+    paquete_create_process = crear_paquete(PROCESO_CREAR);
+    int tamanio_nombre_pseudocodigo = string_length(nombre_pseudocodigo)+1;
+  
+    agregar_a_paquete(paquete_create_process, nombre_pseudocodigo, tamanio_nombre_pseudocodigo);
+    uint32_t tamanio_proceso_num = (uint32_t)strtoul(tamanio_proceso, &endptr, 10);// Convertir la cadena a uint32_t
+    agregar_a_paquete(paquete_create_process, &tamanio_proceso_num,  sizeof(uint32_t));
+    enviar_paquete(paquete_create_process, socket_dispatch); 
+    eliminar_paquete(paquete_create_process);
+}
+
+void exit_syscall(int conexion_kernel){
     t_paquete* paquete_process_exit_kernel;   
     paquete_process_exit_kernel = crear_paquete(PROCESO_SALIR); 
     
     agregar_a_paquete(paquete_process_exit_kernel,  &proceso_actual->pid,  sizeof(uint32_t));   
     enviar_paquete(paquete_process_exit_kernel, conexion_kernel); 
     eliminar_paquete(paquete_process_exit_kernel);    
-   // proceso_actual = NULL;
-}
-
-
-void enviar_thread_exit_a_kernel(int conexion_kernel){
-    t_paquete* paquete_thread_exit_kernel;   
-    paquete_thread_exit_kernel = crear_paquete(HILO_SALIR);  
-    agregar_a_paquete(paquete_thread_exit_kernel,  &proceso_actual->pid,  sizeof(uint32_t));    
-    enviar_paquete(paquete_thread_exit_kernel, conexion_kernel); 
-    eliminar_paquete(paquete_thread_exit_kernel);  
-    //proceso_actual = NULL;    
 }
 
 bool es_syscall(tipo_instruccion tipo_instr){
@@ -245,6 +298,46 @@ bool es_syscall(tipo_instruccion tipo_instr){
 
 ////////////////////////////////  UTILS //////////////////////////////////////////
 
+uint32_t mmu(char* direccion){
+    // Checkpoint 3
+    return 0;
+}
+
+void pedir_valor_a_memoria(uint32_t dir_fisica, char* valor_leido, uint32_t pid, int conexion){
+        printf("entro a pedir_valor_a_memoria\n");
+        t_paquete* paquete_pedido_valor_memoria;
+        paquete_pedido_valor_memoria = crear_paquete(READ_MEMORIA); 
+        agregar_a_paquete(paquete_pedido_valor_memoria,  &pid,  sizeof(uint32_t));      
+        agregar_a_paquete(paquete_pedido_valor_memoria,  &dir_fisica,  sizeof(uint32_t));            
+        enviar_paquete(paquete_pedido_valor_memoria, conexion); 
+        eliminar_paquete(paquete_pedido_valor_memoria);
+
+}
+
+void enviar_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t valor, int conexion){
+        printf("entro a enviar_valor_a_memoria\n");
+        t_paquete* paquete_pedido_valor_memoria;
+        paquete_pedido_valor_memoria = crear_paquete(WRITE_MEMORIA); 
+        log_trace(logger_cpu, "direccion fisica a enviar: %d valor: %d \n", dir_fisica, valor);
+        agregar_a_paquete(paquete_pedido_valor_memoria,  &pid,  sizeof(uint32_t));    
+        agregar_a_paquete(paquete_pedido_valor_memoria,  &dir_fisica,  sizeof(uint32_t));
+        agregar_a_paquete(paquete_pedido_valor_memoria,  &valor,  sizeof(uint32_t));    
+        enviar_paquete(paquete_pedido_valor_memoria, conexion); 
+        eliminar_paquete(paquete_pedido_valor_memoria);
+
+}
+
+t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
+    t_proceso *proceso_nuevo = malloc(sizeof(t_proceso));
+   
+    proceso_nuevo->pid = *((uint32_t*)list_get(lista_paquete_proceso, 0));
+    log_trace(logger_cpu, "Recibí el pid:%u",proceso_nuevo->pid);
+
+    proceso_nuevo->pc = *((uint32_t*)list_get(lista_paquete_proceso, 1));
+    log_trace(logger_cpu, "Recibí el pc:%u",proceso_nuevo->pc);
+
+	return proceso_nuevo;
+}
 
 void trim_newline(char *str) {
     char *end = str + strlen(str) - 1;

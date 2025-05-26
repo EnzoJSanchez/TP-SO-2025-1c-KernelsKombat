@@ -21,19 +21,25 @@ instr_t *instr_a_ejecutar;
 //////////////////////////////////////// SEMÁFOROS //////////////////////////////////////////
 
 sem_t sem_inicio_ejecucion;
+sem_t sem_interrupcion_kernel;
+sem_t sem_check_interrupcion_kernel;
 sem_t sem_nuevo_proceso;
 sem_t sem_respuesta_syscall;
 sem_t sem_valor_instruccion;
 pthread_mutex_t mutex_interrupcion_kernel;
+pthread_mutex_t mutex_proceso_interrumpido_actual;
 pthread_mutex_t mutex_proceso_actual;
 
 void iniciar_semaforos(void){
 
     sem_init(&sem_inicio_ejecucion, 0, 0);
+    sem_init(&sem_interrupcion_kernel, 0, 0);
+    sem_init(&sem_check_interrupcion_kernel, 0, 0);
     sem_init(&sem_nuevo_proceso, 0, 0);
     sem_init(&sem_respuesta_syscall,0,0);
     sem_init(&sem_valor_instruccion, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
+    pthread_mutex_init(&mutex_proceso_interrumpido_actual, NULL);
     pthread_mutex_init(&mutex_proceso_actual, NULL);
 }
 

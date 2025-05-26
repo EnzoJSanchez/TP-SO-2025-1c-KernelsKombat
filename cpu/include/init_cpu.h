@@ -10,9 +10,6 @@
 #include <semaphore.h>
 #include <pthread.h>
 
-// Semáforos
-extern sem_t sem_inicio_ejecucion;
-
 
 void iniciar_semaforos(void);
 typedef struct 
@@ -30,12 +27,7 @@ typedef struct
     uint32_t limite;
 }t_registros_CPU;
 
-/*
-typedef struct {
-    uint32_t pid; 
-    uint32_t tid;
-    t_registros_CPU registros_cpu;
-} t_proceso;*/
+
 
 /*extern t_proceso* proceso_actual;*/
 
