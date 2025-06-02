@@ -83,6 +83,10 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
     if (!list_is_empty(lista_origen)) {
         sem_wait(sem_origen);
         t_pcb* pcb = (t_pcb*)list_remove(lista_origen, 0);
+
+        // MÉTRICAS
+        actualizar_metrica_estado(pcb, nuevo_estado);
+        
         sem_post(sem_origen);
         if (nuevo_estado == EXIT){
             log_info(logger_kernel, "Hilo con PID %d movido a la lista EXIT", pcb->pid);
@@ -119,3 +123,29 @@ void pasar_new_a_ready() {
     mover_procesos(lista_new, lista_ready, &(semaforos->mutex_lista_new), &(semaforos->mutex_lista_ready), READY); 
 }
 
+char* estado_to_string(t_estado estado) {
+    switch (estado) {
+        case NEW: return "NEW";
+        case READY: return "READY";
+        case EXEC: return "EXEC";
+        case BLOCKED: return "BLOCKED";
+        case EXIT: return "EXIT";
+        default: return "DESCONOCIDO";
+    }
+}
+
+void actualizar_metrica_estado(t_list* lista, char* estado) {
+    for(int i = 0; i < list_size(lista); i++) {
+        metrica_estado_t* me = list_get(lista, i);
+        if(strcmp(me->estado, estado) == 0) {
+            me->cantidad++;
+            return;
+        }
+    }
+
+    // Si no lo encontró, lo crea
+    metrica_estado_t* nuevo = malloc(sizeof(metrica_estado_t));
+    nuevo->estado = strdup(estado);
+    nuevo->cantidad = 1;
+    list_add(lista, nuevo);
+}

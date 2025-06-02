@@ -53,6 +53,15 @@ typedef struct{
     double tiempo_restante;
 }t_pcb;
 
+typedef struct {
+    char* estado;
+    int cantidad;
+} metrica_estado_t;
+
+typedef struct {
+    char* estado;
+    long tiempo_ms;
+} metrica_tiempo_t;
 typedef struct{
     char* nombre;
     int socket;
