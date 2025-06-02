@@ -22,25 +22,9 @@ typedef struct {
     uint32_t pc;
 } t_proceso;
 extern t_proceso* proceso_actual;
-
-typedef enum
-{
-    /*NOOP,
-    WRITE,
-    READ,
-	GOTO,
-    IO,
-    INIT_PROC,
-    DUMP_MEMORY,
-    EXIT  */
-    YA_DEFINIDO
-    
-}tipo_instruccion;
-
-
 typedef struct {
     uint8_t idLength;
-    tipo_instruccion id; // el id seria el nombre de la instruccion
+    op_code id; // el id seria el nombre de la instruccion
     uint8_t param1Length;
     char* param1;
     uint8_t param2Length;
@@ -59,8 +43,8 @@ extern char* cpu_nombre;
 // Ciclo de instrccciones 
 instr_t* fetch(int conexion, t_proceso* proceso);
 void pedir_instruccion(t_proceso* proceso,int conexion);
-tipo_instruccion decode(instr_t* instr);
-void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int conexion,  int socket_dispatch, int socket_interrupt);
+op_code decode(instr_t* instr);
+void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion,  int socket_dispatch, int socket_interrupt);
 void check_interrupt( int conexion_kernel);
 
 
@@ -76,12 +60,12 @@ void io_syscall(char* dispositivo, char* tiempo ,int socket_dispatch);
 void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int socket_dispatch);
 void exit_syscall(int conexion_kernel);
 
-bool es_syscall(tipo_instruccion tipo_instr);
+bool es_syscall(op_code tipo_instr);
 
 uint32_t mmu(char* direccion);
 void pedir_valor_a_memoria(uint32_t dir_fisica, char* valor_leido, uint32_t pid, int conexion);
 void enviar_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t valor, int conexion);
-tipo_instruccion str_to_tipo_instruccion(const char *str);
+op_code str_to_op_code(const char *str);
 
 // Handshakes
 bool realizar_handshake_con_memoria(int socket_cliente);
@@ -100,6 +84,8 @@ extern pthread_mutex_t mutex_interrupcion_kernel;
 extern sem_t sem_respuesta_syscall;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_inicio_ejecucion;
+extern sem_t sem_conexion_dispatch_iniciada;
+extern sem_t sem_conexion_interrupt_iniciada;
 
 
 // Variables globales

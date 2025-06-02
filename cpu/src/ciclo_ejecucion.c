@@ -12,7 +12,7 @@ void ejecutar_ciclo_de_instrucciones(void)
             log_trace(logger_cpu, "Inicio etapa Fetch: PC=%d", proceso_actual->pc);
             instr_t *inst = fetch(socket_memoria, proceso_actual);
 
-            tipo_instruccion tipo_inst;
+            op_code tipo_inst;
             log_trace(logger_cpu, "Inicio etapa Decode");
             tipo_inst = decode(inst);
 

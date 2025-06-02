@@ -17,13 +17,13 @@ instr_t* fetch(int conexion, t_proceso* proceso){
     return instr_a_ejecutar;
 }
 
-tipo_instruccion decode(instr_t* instr){
+op_code decode(instr_t* instr){
     log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
     return instr->id; 
 }
 
 
-void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int conexion, int socket_dispatch, int socket_interrupt){
+void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion, int socket_dispatch, int socket_interrupt){
     
         switch(tipo_inst){
             // INSTRUCIONES
@@ -167,7 +167,7 @@ void armar_instr(instr_t *instr, const char *input) {
     instr->param5Length = 0;
 
     // Asignamos el ID de la instrucción
-    instr->id = str_to_tipo_instruccion(token);
+    instr->id = str_to_op_code(token);
     instr->idLength = strlen(token);
 
     int param_count = 0;
@@ -204,11 +204,11 @@ void armar_instr(instr_t *instr, const char *input) {
     free(input_copy);
 }
 
-tipo_instruccion str_to_tipo_instruccion(const char *str) {
+op_code str_to_op_code(const char *str) {
     char *mutable_str = strdup(str);  // Creamos una copia mutable
     trim_newline(mutable_str);
 
-    tipo_instruccion instruccion_a_devolver = -1;
+    op_code instruccion_a_devolver = -1;
     if (strcmp(mutable_str, "NOOP") == 0) instruccion_a_devolver = NOOP;
     else if (strcmp(mutable_str, "WRITE") == 0) instruccion_a_devolver = WRITE;
     else if (strcmp(mutable_str, "READ") == 0) instruccion_a_devolver = READ;
@@ -289,7 +289,7 @@ void exit_syscall(int conexion_kernel){
     eliminar_paquete(paquete_process_exit_kernel);    
 }
 
-bool es_syscall(tipo_instruccion tipo_instr){
+bool es_syscall(op_code tipo_instr){
     return tipo_instr == IO ||
            tipo_instr == INIT_PROC || 
            tipo_instr == DUMP_MEMORY || 
