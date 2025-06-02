@@ -63,7 +63,9 @@ void *planificar_fifo()
 
         log_trace(logger_kernel, "Paso a exec el pcb con pid:%d", pcb->pid);
 
+        sem_wait(&(semaforos->disponibles_cpu));
         enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
+        sem_post(&(semaforos->disponibles_cpu));
     }
 }
 
@@ -87,7 +89,10 @@ void *planificar_sjf()
         sem_post(&(semaforos->mutex_lista_exec));
 
         log_trace(logger_kernel,"Paso a exec el pcb con pid:%d ",pcb->pid);
+
+        sem_wait(&(semaforos->disponibles_cpu));
         enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
+        sem_post(&(semaforos->disponibles_cpu));
     }
 }
 
@@ -124,7 +129,10 @@ void *planificar_srt()
         sem_post(&(semaforos->mutex_lista_exec));
 
         log_trace(logger_kernel,"Paso a exec el pcb con pid:%d",pcb->pid);
+
+        sem_wait(&(semaforos->disponibles_cpu));
         enviar_thread_a_cpu(pcb,config_kernel->conexion_cpu_dispatch);
+        sem_post(&(semaforos->disponibles_cpu));
     }
 }
 

@@ -52,6 +52,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->sem_procesos_new), 0, 0);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
     sem_init(&(semaforos->espacio_en_cpu), 0, 1);
+    sem_init(&(semaforos->disponibles_cpu), 0, 0);
     sem_init(&(semaforos->contador_procesos_en_ready), 0, 0);
     sem_init(&(semaforos->sem_io_sleep_en_uso),0,0); 
     sem_init(&(semaforos->sem_io_solicitud),0,0);
@@ -138,7 +139,7 @@ void procesar_conexion_dispatch()
         return NULL;
     }
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu);
-
+    sem_post(&(semaforos->disponibles_cpu));
 
     // TODO: operaciones a ejecutar
     while (1)

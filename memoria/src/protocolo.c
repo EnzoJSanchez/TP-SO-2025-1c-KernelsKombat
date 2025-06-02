@@ -166,6 +166,10 @@ void memoria_atender_kernel(void *socket) {
 				}
 
 				break;
+			case FINALIZAR_CONEXION:
+				//log_trace(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
+				//return NULL;
+				break;
 
 			case -1:
 				log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
