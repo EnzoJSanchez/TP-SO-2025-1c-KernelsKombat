@@ -20,4 +20,83 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
     sem_post(&(semaforos->sem_procesos_new));
     
     log_trace(logger_kernel, "Crear proceso: %s",ruta_instrucciones);
+    
+}
+
+void memory_dump()
+{   log_trace(logger_kernel,"Entro en memory_dump");
+    pthread_t hilo_dump; 
+    int resultado = pthread_create(&hilo_dump,NULL,atender_dump_memory,NULL);
+    
+     log_trace(logger_kernel,"Cree hilo %d",resultado);
+     pthread_detach(hilo_dump);
+}
+
+void* atender_dump_memory(){
+    //Tomo el pcb actual y lo paso a blocked
+    sem_wait(&(semaforos->mutex_lista_exec));
+    t_pcb *thread_dump = list_get(lista_exec, 0);
+    sem_post(&(semaforos->mutex_lista_exec));
+    pasar_execute_a_blocked();
+    sem_post(&(semaforos->conexion_memoria_dump));
+
+    int pid_actual = thread_dump->pid;
+
+    int socket_conexion_memoria = conectar_a_memoria();
+    enviar_a_memoria_memory_dump(pid_actual, socket_conexion_memoria);
+
+    int respuesta = recibir_operacion(socket_conexion_memoria);
+    if (respuesta == PEDIDO_MEMORY_DUMP_RTA_ERROR){
+        log_trace(logger_kernel,"Se recibio respuesta ERROR de dump para pid: %d",pid_actual);
+        //Paso a exit el hilo en blocked en caso de error del dump
+        t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
+ 
+        pthread_t hilo_manejo_exit;
+        pthread_create(&hilo_manejo_exit,NULL,enviar_a_memoria_proceso_saliente,(void*)pcb);
+        pthread_detach(hilo_manejo_exit);
+
+    }
+    else if (respuesta == PEDIDO_MEMORY_DUMP_RTA_OK){
+        log_trace(logger_kernel,"Se recibio respuesta OK de dump para  pid: %d",pid_actual);
+        //Paso a ready el hilo en ready en caso de exito del dump para continuar con la ejecucion del mismo
+        t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
+        agregar_a_lista(pcb, lista_ready, &(semaforos->mutex_lista_ready));
+        sem_post(&(semaforos->contador_procesos_en_ready));
+    }
+    close(socket_conexion_memoria);
+}
+
+void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
+    t_paquete *paquete_dump = crear_paquete(PEDIDO_MEMORY_DUMP);
+    agregar_a_paquete(paquete_dump,&(pid),sizeof(uint32_t));
+    enviar_paquete(paquete_dump,socket_conexion_memoria);
+    log_trace(logger_kernel,"Se envio el pedido de dump a memoria");
+    eliminar_paquete(paquete_dump);
+}
+
+void ejecutar_io(char dispositivo,int tiempo){
+    //quito de el thread de exec
+    /*
+    sem_wait(&(semaforos->mutex_lista_exec));
+    t_pcb* pcb=list_get(lista_exec,0);
+    sem_post(&(semaforos->mutex_lista_exec));
+    pcb ->tiempo_de_io=tiempo;
+
+    pasar_execute_a_blocked();
+    sem_post(&(semaforos->espacio_en_cpu));
+ 
+    //agrego a io
+    agregar_a_lista(tcb,lista_espera_io,&(semaforos->mutex_lista_espera_io));
+    log_info(logger_kernel,"## (<%d>)- Bloqueado por: <IO>",pcb->pid);
+
+    //muestro el tcb agregado a la lista de espera de io
+    sem_wait(&(semaforos->mutex_lista_espera_io));
+    t_pcb* pcb_io=list_get(lista_espera_io,0);
+    sem_post(&(semaforos->mutex_lista_espera_io));
+   
+    log_trace(logger_kernel,"tcb en io: pid: %d",pcb_io->pid);
+
+    sem_post(&(semaforos->sem_io_solicitud));
+    */
+   
 }

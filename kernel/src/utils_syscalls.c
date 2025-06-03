@@ -46,3 +46,40 @@ void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar,int socket_dispatch){
     log_warning(logger_kernel,"envio hilo a cpu pid:%d,socket:%d",pcb_a_ejecutar->pid,socket_dispatch);
     eliminar_paquete(paquete);
 }
+
+t_pcb* buscar_en_lista_y_cancelar(t_list* lista,int pid,sem_t* sem){
+    sem_wait(sem);
+    log_trace(logger_kernel,"Entre en buscar lista y cancelar para pid: %d",pid);
+    for(int i=0;i<list_size(lista);i++){
+        t_pcb* pcb=(t_pcb*)list_get(lista,i);
+        if(pcb->pid==pid){
+            list_remove(lista,i);
+            sem_post(sem);
+            return pcb;
+        }
+    }
+    sem_post(sem);
+    return NULL;
+}
+
+void* enviar_a_memoria_proceso_saliente(void* t){
+    t_pcb* pcb=(t_pcb*)t;
+    t_paquete *paquete=crear_paquete(FINALIZAR_PROCESO);
+    agregar_a_paquete(paquete,&(pcb->pid),sizeof(uint32_t));
+    int fd_memoria=conectar_a_memoria();
+    enviar_paquete(paquete,fd_memoria);
+   
+   
+    //espero respuesta de memoria;
+
+    int rta=recibir_resp_de_memoria_a_solicitud(fd_memoria);
+    if(rta==FINALIZAR_PROCESO_RTA_OK){
+        log_info(logger_kernel, "## Finaliza el proceso %d",pcb->pid);
+        sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
+    }
+    else{
+        log_trace(logger_kernel, "## MEMORIA no logro Finalizar el proceso %d",pcb->pid);
+    }
+    close(fd_memoria);
+    eliminar_paquete(paquete);
+}

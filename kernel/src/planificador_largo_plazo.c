@@ -149,3 +149,9 @@ void actualizar_metrica_estado(t_list* lista, char* estado) {
     nuevo->cantidad = 1;
     list_add(lista, nuevo);
 }
+
+void agregar_a_lista(t_pcb *pcb,t_list* lista,sem_t* sem){
+    sem_wait(sem);
+    list_add(lista,pcb);
+    sem_post(sem);
+}

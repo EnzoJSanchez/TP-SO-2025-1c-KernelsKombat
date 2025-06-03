@@ -116,7 +116,7 @@ void generar_conexiones_a_io(){
 //     interfaz_io->threads_en_espera = list_create();
 // }
 void enviar_respuesta_syscall_a_cpu(int respuesta){
-    log_trace(logger_kernel,"enviada respuesat de syscall");
+    log_trace(logger_kernel,"enviada respuesta de syscall");
     t_paquete *paquete=crear_paquete(RESPUESTA_SYSCALL);
     agregar_a_paquete(paquete, &respuesta,sizeof(int) );
     enviar_paquete(paquete,config_kernel->conexion_cpu_interrupt);
@@ -164,6 +164,75 @@ void procesar_conexion_dispatch()
             // enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
             // list_destroy_and_destroy_elements(params_para_creacion, free);
             break;
+        case INIT_PROC:
+            t_list *param_creacion = recibir_paquete(fd_conexion_cpu);
+            char *ruta_codigo = list_get(param_creacion, 0);
+            int tamanio_proceso = *((int *)list_get(param_creacion, 1));
+
+            process_create(ruta_codigo, tamanio_proceso);
+
+            sem_wait(&(semaforos->mutex_lista_exec));
+            t_pcb* sigue_ejecutando=(t_pcb*)list_get(lista_exec,0);
+            sem_post(&(semaforos->mutex_lista_exec));
+
+            enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
+            list_destroy_and_destroy_elements(param_creacion, free);
+
+            break;
+        case PROCESO_SALIR:
+         t_list *params_proceso_salir = recibir_paquete(fd_conexion_cpu);
+                sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
+
+                sem_wait(&(semaforos->mutex_lista_exec));
+                t_pcb *proceso_a_finalizar =(t_pcb*) list_get(lista_exec, 0);
+                sem_post(&(semaforos->mutex_lista_exec));
+
+                log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", proceso_a_finalizar->pid);
+            
+                pasar_execute_a_exit();
+                enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
+                // TODO: agregar logica de planificador mediano plazo
+                sem_post(&(semaforos->espacio_en_cpu));
+                list_destroy_and_destroy_elements(params_proceso_salir, free);
+        break;
+        case PEDIDO_MEMORY_DUMP:
+            t_list* dump_args=recibir_paquete(fd_conexion_cpu);
+
+            sem_wait(&(semaforos->mutex_lista_exec));
+            t_pcb *thread_dump = (t_pcb *)list_get(lista_exec, 0);
+            sem_post(&(semaforos->mutex_lista_exec));
+
+            log_info(logger_kernel, "## (<%d>:) - Solicitó syscall: MEMORY_DUMP",thread_dump->pid);
+
+            sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
+            memory_dump();
+            sem_wait(&(semaforos->conexion_memoria_dump));
+    
+            enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
+            sem_post(&(semaforos->espacio_en_cpu));
+            list_destroy_and_destroy_elements(dump_args,free);
+            break;
+        case IO_EJECUTAR:
+            sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
+           
+            t_list *params_io = recibir_paquete(fd_conexion_cpu);
+            int tiempo_io = *((int *)list_get(params_io, 1));
+            int pid = *((int *)list_get(params_io, 0));
+            char dispositivo = *((char *)list_get(params_io, 2));
+
+            sem_wait(&(semaforos->mutex_lista_exec));
+            t_pcb *el_que_solicito_un_tiempo = list_get(lista_exec,0);
+            sem_post(&(semaforos->mutex_lista_exec));
+
+            log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", el_que_solicito_un_tiempo->pid);
+
+            ejecutar_io(dispositivo,tiempo_io);
+            //la respuesta a la syscall es enviar otro hilo a cpu-->replanificar
+            enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
+            list_destroy_and_destroy_elements(params_io,free);
+ 
+            break;
+            
         
         default:
             log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE CPU ");

@@ -262,6 +262,7 @@ void io_syscall(char* dispositivo, char* tiempo,int socket_dispatch){
     
     agregar_a_paquete(paquete_io, &proceso_actual->pid,  sizeof(uint32_t));
     agregar_a_paquete(paquete_io, &tiempo_num,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_io,&dispositivo,sizeof(char));
     enviar_paquete(paquete_io, socket_dispatch); 
     eliminar_paquete(paquete_io);       
 }
