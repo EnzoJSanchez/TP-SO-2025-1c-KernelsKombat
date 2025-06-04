@@ -17,6 +17,9 @@ void* atender_cliente_dispatch(void* arg){
     if (!realizar_handshake_con_kernel(socket_kernel_dispatch, "Kernel dispatch")) return NULL;
 
     log_trace(logger_cpu, "Handshake con kernel dispatch exitoso");
+
+    // Aviso de conexión hecha
+    sem_post(&sem_conexion_dispatch_iniciada);
     
     procesar_conexion_dispatch(logger_cpu, "DISPATCH");
 }

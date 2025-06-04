@@ -18,6 +18,9 @@ void* atender_cliente_interrupt(void* arg){
 
     log_trace(logger_cpu, "Handshake con kernel interrupt exitoso");
     
+    // Aviso de conexión hecha
+    sem_post(&sem_conexion_interrupt_iniciada);
+    
     procesar_conexion_interrupt(logger_cpu, "INTERRUPT");
 }
 
@@ -28,7 +31,6 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
     op_code cop;
 
     while (socket_kernel_interrupt != 0) {
-
 
         if (recv(socket_kernel_interrupt, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
             log_trace(logger_cpu, "DISCONNECT! KERNEL");

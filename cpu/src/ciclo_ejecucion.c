@@ -23,7 +23,7 @@ void ejecutar_ciclo_de_instrucciones(void)
                 proceso_actual->pc += 1;
             }
 
-            if(es_syscall(tipo_inst) || flag_sementation_fault ){
+            if (es_syscall(tipo_inst) || flag_sementation_fault ){
                 if (flag_sementation_fault){
                     flag_sementation_fault = false;
                 }
@@ -37,10 +37,8 @@ void ejecutar_ciclo_de_instrucciones(void)
                     }
                     pthread_mutex_unlock(&mutex_proceso_actual);
                     pthread_mutex_lock(&mutex_interrupcion_kernel);
-                    interrupcion_kernel = false;
-                    respuesta_syscall=-1;
+                    cortar_ciclo();
                     pthread_mutex_unlock(&mutex_interrupcion_kernel);
-                    fin_ciclo = true;
                 }
             }
 
@@ -49,15 +47,20 @@ void ejecutar_ciclo_de_instrucciones(void)
             pthread_mutex_lock(&mutex_interrupcion_kernel);
             if(interrupcion_kernel){
                 log_trace(logger_cpu,"Hubo una interrupción");
-                interrupcion_kernel = false;
-                respuesta_syscall=-1;
+                cortar_ciclo();
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
-                fin_ciclo = true;
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);
 
             log_trace(logger_cpu, "Termino ciclo de instrucciones");   
             //continuara con el siguiente ciclo
         }
+        sem_post(&sem_nuevo_proceso);
     }
+}
+
+void cortar_ciclo(void){
+    interrupcion_kernel = false;
+    respuesta_syscall=-1;
+    fin_ciclo = true;
 }

@@ -6,6 +6,9 @@ void* atender_memoria(void *socket_mr) {
     if (!realizar_handshake_con_memoria(socket_memoria_server)) return NULL;
 
     log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria);
+
+    // Aviso de conexion hecha
+    sem_post(&sem_conexion_memoria);
     op_code cop;
   
     while (socket_memoria_server != -1) {

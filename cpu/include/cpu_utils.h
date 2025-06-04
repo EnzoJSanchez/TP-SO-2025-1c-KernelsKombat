@@ -86,6 +86,7 @@ extern sem_t sem_nuevo_proceso;
 extern sem_t sem_inicio_ejecucion;
 extern sem_t sem_conexion_dispatch_iniciada;
 extern sem_t sem_conexion_interrupt_iniciada;
+extern sem_t sem_conexion_memoria;
 
 
 // Variables globales
