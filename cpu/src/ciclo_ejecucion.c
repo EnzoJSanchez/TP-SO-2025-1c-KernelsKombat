@@ -48,7 +48,6 @@ void ejecutar_ciclo_de_instrucciones(void)
             if(interrupcion_kernel){
                 log_trace(logger_cpu,"Hubo una interrupción");
                 cortar_ciclo();
-                pthread_mutex_unlock(&mutex_interrupcion_kernel);
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);
 
