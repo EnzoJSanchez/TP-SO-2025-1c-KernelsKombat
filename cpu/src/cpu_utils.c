@@ -129,7 +129,8 @@ void write_inst(char* direccion, char* datos, t_proceso* proceso, int conexion){
 }
 
 void goto_inst(char *valor, t_proceso* proceso, int conexion){
-
+    log_trace(logger_cpu, "Muevo el PC de %s a %s", proceso->pc, *valor);
+    strcpy(proceso->pc, valor);
 }
 
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
