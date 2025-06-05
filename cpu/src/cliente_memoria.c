@@ -19,6 +19,7 @@ void* atender_memoria(void *socket_mr) {
         }
         switch (cop) {
             case SOLICITUD_INSTRUCCION_RTA:
+            {
                 log_trace(logger_cpu, "Se recibe instrucción de memoria");
 
                 t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
@@ -44,11 +45,43 @@ void* atender_memoria(void *socket_mr) {
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
                 }
                 break;
-                default:
-                {
-                    log_error(logger_cpu, "Operacion invalida enviada desde Memoria:%d",cop);
-                    break;
-                }
+            }
+            case WRITE_MEMORIA_RTA_OK:
+            {
+                t_list* lista_paquete_memoria_ok = recibir_paquete(socket_memoria_server);
+                sem_post(&sem_esperando_write_mem);
+                list_destroy_and_destroy_elements(lista_paquete_memoria_ok,free);
+                break;
+            } 
+            case WRITE_MEMORIA_RTA_ERROR:
+            {
+                t_list* lista_paquete_memoria_error = recibir_paquete(socket_memoria_server);
+                error_write_memoria = true;
+                log_error(logger_cpu, "Error al escribir en memoria");
+                sem_post(&sem_esperando_write_mem);
+                break;
+            }
+            case READ_MEMORIA_RTA_OK: 
+            {
+                t_list* lista_paquete_memoria_leer_ok = recibir_paquete(socket_memoria_server);
+                valor_read_mem = *(uint32_t*)list_get(lista_paquete_memoria_leer_ok,2);
+                sem_post(&sem_esperando_read_mem);
+                list_destroy_and_destroy_elements(lista_paquete_memoria_leer_ok,free);
+                break;
+            }
+            case READ_MEMORIA_RTA_ERROR: 
+            {
+                t_list* lista_paquete_memoria_leer_error = recibir_paquete(socket_memoria_server);
+                error_read_memoria = true;
+                log_error(logger_cpu, "Error al leer en memoria");
+                sem_post(&sem_esperando_read_mem);                
+                break;
+            }
+            default:
+            {
+                log_error(logger_cpu, "Operacion invalida enviada desde Memoria:%d",cop);
+                break;
+            }
             break;
         }
     }

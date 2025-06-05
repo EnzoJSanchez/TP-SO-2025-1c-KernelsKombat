@@ -29,6 +29,8 @@ sem_t sem_valor_instruccion;
 sem_t sem_conexion_dispatch_iniciada;
 sem_t sem_conexion_interrupt_iniciada;
 sem_t sem_conexion_memoria;
+sem_t sem_esperando_write_mem;
+sem_t sem_esperando_read_mem;
 pthread_mutex_t mutex_interrupcion_kernel;
 pthread_mutex_t mutex_proceso_interrumpido_actual;
 pthread_mutex_t mutex_proceso_actual;
@@ -43,6 +45,8 @@ void iniciar_semaforos(void){
     sem_init(&sem_conexion_dispatch_iniciada, 0, 0);
     sem_init(&sem_conexion_interrupt_iniciada, 0, 0);
     sem_init(&sem_conexion_memoria, 0, 0);
+    sem_init(&sem_esperando_write_mem, 0, 0);
+    sem_init(&sem_esperando_read_mem, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
     pthread_mutex_init(&mutex_proceso_interrumpido_actual, NULL);
     pthread_mutex_init(&mutex_proceso_actual, NULL);
@@ -173,9 +177,9 @@ void cerrar_programa() {
     //cortar_conexiones();
     //cerrar_servers();  
     //config_destroy(file_cfg_cpu);
-    free(cfg_cpu->IP_MEMORIA);
-    free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
-    free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
+    // free(cfg_cpu->IP_MEMORIA);
+    // free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
+    // free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     free(cfg_cpu);
 
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");

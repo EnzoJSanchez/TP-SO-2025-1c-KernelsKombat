@@ -6,6 +6,9 @@ t_proceso* proceso_actual;
 uint32_t handshake  = HANDSHAKE;
 int respuesta_syscall;
 bool flag_sementation_fault;
+char* valor_read_mem;
+bool error_read_memoria = false;
+bool error_write_memoria = false;
 
 
 //////////////////////////////////////// CICLO DE INSTRUCCIÓN //////////////////////////////////////////
@@ -109,11 +112,10 @@ void read_inst(char* direccion, char* tamaño, t_proceso* proceso, int conexion)
     // Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el 
 
     uint32_t dir_fisica_result = mmu(direccion);
-    char* valor_leido;
-    pedir_valor_a_memoria(dir_fisica_result,valor_leido,proceso->pid,conexion);
-
-    log_info(logger_cpu, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result,valor_leido); //LOG OBLIGATORIO
-    
+    pedir_valor_a_memoria(dir_fisica_result,valor_read_mem,proceso->pid,conexion);
+    sem_wait(&sem_esperando_read_mem);
+    if (error_read_memoria) return;
+    log_info(logger_cpu, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result,valor_read_mem); //LOG OBLIGATORIO
 }
 
 
@@ -121,9 +123,9 @@ void write_inst(char* direccion, char* datos, t_proceso* proceso, int conexion){
 
     uint32_t dir_fisica_result = mmu(direccion);
     enviar_valor_a_memoria(dir_fisica_result,proceso->pid,datos,conexion);
-    
+    if (error_write_memoria) return;
+    sem_wait(&sem_esperando_write_mem);
     log_info(logger_cpu, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
-
 }
 
 void goto_inst(char *valor, t_proceso* proceso, int conexion){

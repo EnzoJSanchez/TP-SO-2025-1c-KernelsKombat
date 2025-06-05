@@ -87,6 +87,8 @@ extern sem_t sem_inicio_ejecucion;
 extern sem_t sem_conexion_dispatch_iniciada;
 extern sem_t sem_conexion_interrupt_iniciada;
 extern sem_t sem_conexion_memoria;
+extern sem_t sem_esperando_write_mem;
+extern sem_t sem_esperando_read_mem;
 
 
 // Variables globales
@@ -97,9 +99,11 @@ extern int socket_memoria;
 extern int socket_kernel_dispatch;
 extern int socket_kernel_interrupt;
 extern bool fin_ciclo;
-extern char * path_config;
+extern char* path_config;
 extern bool flag_sementation_fault;
-
+extern char* valor_read_mem;
+extern bool error_read_memoria;
+extern bool error_write_memoria;
 
 // Utils
 void resetear_cpu(void);

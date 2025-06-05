@@ -43,7 +43,6 @@ void ejecutar_ciclo_de_instrucciones(void)
             }
 
             log_trace(logger_cpu, "Voy a entrar a check_interrupt");
-            // check_interrupt(socket_kernel_dispatch);
             pthread_mutex_lock(&mutex_interrupcion_kernel);
             if(interrupcion_kernel){
                 log_trace(logger_cpu,"Hubo una interrupción");

@@ -49,7 +49,7 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
 
                 respuesta_syscall=*((int*)list_get(params_syscall,0));
 
-                // sem_post(&sem_respuesta_syscall);
+                sem_post(&sem_respuesta_syscall);
 
                 list_destroy_and_destroy_elements(params_syscall,free);
                 
