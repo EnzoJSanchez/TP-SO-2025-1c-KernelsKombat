@@ -5,6 +5,7 @@ static bool *bitmap_swap;         // Bitmap para controlar frames ocupados en sw
 static t_list *paginas_en_swap;   // Lista de páginas en swap, para llevar un registro de qué PID y página están en qué frame
 static uint32_t tam_pagina;       // Tamaño de cada página en bytes
 static uint32_t cant_frames_swap; // Cantidad de frames disponibles en swap
+pthread_mutex_t mutex_swap;
 
 void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t tam_pag)
 {
