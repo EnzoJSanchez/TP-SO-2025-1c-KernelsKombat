@@ -261,8 +261,9 @@ void io_syscall(char* dispositivo, char* tiempo,int socket_dispatch){
     char *endptr;   
     paquete_io = crear_paquete(IO_EJECUTAR);     
     uint32_t tiempo_num = (uint32_t)strtoul(tiempo, &endptr, 10);// Convertir la cadena a uint32_t
-    
+    uint32_t dispositivo_lenght = strlen(dispositivo) + 1;
     agregar_a_paquete(paquete_io, &proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_io, &dispositivo_lenght, sizeof(uint32_t));
     agregar_a_paquete(paquete_io, &tiempo_num,  sizeof(uint32_t));
     enviar_paquete(paquete_io, socket_dispatch); 
     eliminar_paquete(paquete_io);       
