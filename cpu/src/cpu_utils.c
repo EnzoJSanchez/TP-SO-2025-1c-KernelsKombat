@@ -108,11 +108,10 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
 
 //////////////////////////////////////// INSTRUCCIONES //////////////////////////////////////////
 
-void read_inst(char* direccion, char* tamaño, t_proceso* proceso, int conexion){
-    // Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el 
+void read_inst(char* direccion, char* tamaño, t_proceso* proceso, int conexion){ 
 
     uint32_t dir_fisica_result = mmu(direccion);
-    pedir_valor_a_memoria(dir_fisica_result,valor_read_mem,proceso->pid,conexion);
+    pedir_valor_a_memoria(dir_fisica_result,tamaño,proceso->pid,conexion);
     sem_wait(&sem_esperando_read_mem);
     if (error_read_memoria) return;
     log_info(logger_cpu, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result,valor_read_mem); //LOG OBLIGATORIO
@@ -307,12 +306,15 @@ uint32_t mmu(char* direccion){
     return 0;
 }
 
-void pedir_valor_a_memoria(uint32_t dir_fisica, char* valor_leido, uint32_t pid, int conexion){
+void pedir_valor_a_memoria(uint32_t dir_fisica, char* tamaño, uint32_t pid, int conexion){
         printf("entro a pedir_valor_a_memoria\n");
         t_paquete* paquete_pedido_valor_memoria;
+        char *endptr;
+        uint32_t tam_enviar = (uint32_t) strtoul(tamaño, &endptr, 10);
         paquete_pedido_valor_memoria = crear_paquete(READ_MEMORIA); 
         agregar_a_paquete(paquete_pedido_valor_memoria,  &pid,  sizeof(uint32_t));      
-        agregar_a_paquete(paquete_pedido_valor_memoria,  &dir_fisica,  sizeof(uint32_t));            
+        agregar_a_paquete(paquete_pedido_valor_memoria,  &dir_fisica,  sizeof(uint32_t));          
+        agregar_a_paquete(paquete_pedido_valor_memoria,  &tam_enviar,  sizeof(uint32_t));      
         enviar_paquete(paquete_pedido_valor_memoria, conexion); 
         eliminar_paquete(paquete_pedido_valor_memoria);
 
