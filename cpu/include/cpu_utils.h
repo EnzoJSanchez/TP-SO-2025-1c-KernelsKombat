@@ -38,7 +38,16 @@ typedef struct {
 } instr_t;
 extern instr_t *instr_a_ejecutar;
 
-extern char* cpu_nombre;
+typedef struct {
+    uint32_t pagina;
+    void* contenido;
+    bool modificado;
+} t_cache;
+
+typedef struct {
+    uint32_t pagina;
+    uint32_t marco;
+} t_tlb;
 
 // Ciclo de instrccciones 
 instr_t* fetch(int conexion, t_proceso* proceso);
@@ -53,6 +62,9 @@ t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) ;
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst);
 void armar_instr(instr_t *instr, const char *input);
 
+void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion);
+void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion);
+void goto_inst(char *valor, t_proceso* proceso, int conexion);
 
 // Syscalls
 void dump_memory_syscall(int socket_dispatch);
@@ -62,10 +74,15 @@ void exit_syscall(int conexion_kernel);
 
 bool es_syscall(op_code tipo_instr);
 
-uint32_t mmu(char* direccion);
+// Memoria
+uint32_t mmu(uint32_t* nro_pag, uint32_t* desplazamiento);
 void pedir_valor_a_memoria(uint32_t dir_fisica, char* valor_leido, uint32_t pid, int conexion);
 void enviar_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t valor, int conexion);
 op_code str_to_op_code(const char *str);
+bool is_tlb_hit(char* nro_pag, uint32_t* dir_fisica_result);
+void agregar_a_tlb(uint32_t* dir_logica, uint32_t* dir_fisica);
+bool is_pag_in_cache(uint32_t* nro_pag);
+void agregar_a_tlb();
 
 // Handshakes
 bool realizar_handshake_con_memoria(int socket_cliente);
@@ -92,6 +109,7 @@ extern sem_t sem_esperando_read_mem;
 
 
 // Variables globales
+extern char* cpu_nombre;
 extern bool interrupcion_kernel;
 extern int rta_resize;
 extern t_list* lista_sockets_global;
@@ -100,12 +118,18 @@ extern int socket_kernel_dispatch;
 extern int socket_kernel_interrupt;
 extern bool fin_ciclo;
 extern char* path_config;
-extern bool flag_sementation_fault;
 extern char* valor_read_mem;
 extern bool error_read_memoria;
 extern bool error_write_memoria;
+extern uint32_t tam_pag;
+extern int entradas_por_tabla;
+extern uint32_t cantidad_niveles;
+extern t_tlb* tlb;
+extern t_cache* cache;
+extern bool cache_hit;
 
 // Utils
 void resetear_cpu(void);
+void realizar_traduccion(const uint32_t* direc_logica, uint32_t* dir_fisica_result);
 
 #endif //CPU_UTILS_H

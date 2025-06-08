@@ -5,11 +5,15 @@ int tamanioInterfaces;
 t_proceso* proceso_actual;
 uint32_t handshake  = HANDSHAKE;
 int respuesta_syscall;
-bool flag_sementation_fault;
 char* valor_read_mem;
 bool error_read_memoria = false;
 bool error_write_memoria = false;
-
+uint32_t tam_pag, entradas_por_tabla, cantidad_niveles;
+t_tlb* tlb;
+t_cache cache;
+bool cache_hit = false;
+bool cache_habilitada = false;
+bool tlb_habilitada = false;
 
 //////////////////////////////////////// CICLO DE INSTRUCCIÓN //////////////////////////////////////////
 
@@ -108,9 +112,10 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
 
 //////////////////////////////////////// INSTRUCCIONES //////////////////////////////////////////
 
-void read_inst(char* direccion, char* tamaño, t_proceso* proceso, int conexion){ 
-
-    uint32_t dir_fisica_result = mmu(direccion);
+void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion){ 
+    uint32_t dir_fisica_result;
+    realizar_traduccion(&dir_logica, &dir_fisica_result);
+    if (cache_hit) return;
     pedir_valor_a_memoria(dir_fisica_result,tamaño,proceso->pid,conexion);
     sem_wait(&sem_esperando_read_mem);
     if (error_read_memoria) return;
@@ -118,12 +123,13 @@ void read_inst(char* direccion, char* tamaño, t_proceso* proceso, int conexion)
 }
 
 
-void write_inst(char* direccion, char* datos, t_proceso* proceso, int conexion){
-
-    uint32_t dir_fisica_result = mmu(direccion);
+void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion){
+    uint32_t dir_fisica_result;
+    realizar_traduccion(&dir_logica, &dir_fisica_result);
+    if (cache_hit) return;
     enviar_valor_a_memoria(dir_fisica_result,proceso->pid,datos,conexion);
-    if (error_write_memoria) return;
     sem_wait(&sem_esperando_write_mem);
+    if (error_write_memoria) return;
     log_info(logger_cpu, "PID: %u - Acción: ESCRIBIR - Dirección Física: %u - Valor: %u", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
 }
 
@@ -299,11 +305,52 @@ bool es_syscall(op_code tipo_instr){
            tipo_instr == EXIT;
 }
 
-////////////////////////////////  UTILS //////////////////////////////////////////
+////////////////////////////////  CONEXIÓN MEMORIA //////////////////////////////////////////
 
-uint32_t mmu(char* direccion){
-    // Checkpoint 3
-    return 0;
+uint32_t mmu(uint32_t* nro_pag, uint32_t* desplazamiento){
+    
+    uint32_t direc_fisica;
+    return direc_fisica;
+}
+
+// TLB
+void iniciar_tlb(void){
+    tlb = malloc(sizeof(tlb_t) * cfg_cpu->ENTRADAS_TLB);
+    tlb_habilitada = true;
+    log_trace(logger_cpu, "TLB habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_TLB);
+}
+
+
+
+// CACHE
+void iniciar_cache(void){
+    cache = malloc(sizeof(cache_t) * cfg_cpu->ENTRADAS_CACHE);
+    cache_habilitada = true;
+    log_trace(logger_cpu, "CACHE habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_CACHE);
+}
+
+
+
+void realizar_traduccion(const uint32_t* direc_logica, uint32_t* dir_fisica_result){
+    uint32_t *nro_pag = floor(*direc_logica / tam_pag);
+    int entrada_nivel_X = floor(*nro_pag / cfg_cpu->);
+    uint32_t *desplazamiento = *direc_logica % tam_pag;
+
+    // Chequeo si la pagina esta en la cache
+    if (cfg_cpu->ENTRADAS_CACHE != 0 && is_cache_hit(&nro_pag)){
+        return;
+    }
+    uint32_t marco_tlb;
+    // Chequeo que si la dirección esta en la tlb
+    if (cfg_cpu->ENTRADAS_TLB != 0 && is_tlb_hit(&nro_pag, &marco_tlb)){
+        return;
+    }
+    
+    log_trace(logger_cpu, "Accedo a MMU, valor de nro de página: %d y desplazamiento: %d", nro_pag, desplazamiento);
+    // Utilizo MMU 
+    dir_fisica_result = mmu(&nro_pag, &desplazamiento);
+    agregar_a_tlb(&direc_logica, &dir_fisica_result);
+    
 }
 
 void pedir_valor_a_memoria(uint32_t dir_fisica, char* tamaño, uint32_t pid, int conexion){
@@ -330,8 +377,9 @@ void enviar_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t valor, i
         agregar_a_paquete(paquete_pedido_valor_memoria,  &valor,  sizeof(uint32_t));    
         enviar_paquete(paquete_pedido_valor_memoria, conexion); 
         eliminar_paquete(paquete_pedido_valor_memoria);
-
 }
+
+////////////////////////////////  UTILS //////////////////////////////////////////
 
 t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
     t_proceso *proceso_nuevo = malloc(sizeof(t_proceso));
@@ -404,6 +452,7 @@ bool realizar_handshake_con_memoria (int socket_cliente){
         close(socket_cliente);
         return false;
     }
+
     return true;
 }
 

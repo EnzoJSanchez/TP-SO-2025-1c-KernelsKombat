@@ -153,6 +153,8 @@ int init(char *path_config) {
 
     iniciar_semaforos();
     instr_a_ejecutar = malloc(sizeof(instr_t));
+    if (cfg_cpu->ENTRADAS_TLB != 0) iniciar_tlb(void);
+    if (cfg_cpu->ENTRADAS_CACHE) iniciar_cache(void);
 
     free(nombre_log);
     config_destroy(config_previo);
@@ -181,6 +183,8 @@ void cerrar_programa() {
     // free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
     // free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     free(cfg_cpu);
+    free(tlb);
+    free(cache);
 
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");
     log_trace(logger_cpu, "TERMINANDO_EL_LOG");

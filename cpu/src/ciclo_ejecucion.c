@@ -23,10 +23,7 @@ void ejecutar_ciclo_de_instrucciones(void)
                 proceso_actual->pc += 1;
             }
 
-            if (es_syscall(tipo_inst) || flag_sementation_fault ){
-                if (flag_sementation_fault){
-                    flag_sementation_fault = false;
-                }
+            if (es_syscall(tipo_inst)){
                 sem_wait(&sem_respuesta_syscall);// el post se hace con respuestas del puerto de interrupt
                 if(respuesta_syscall==REPLANIFICACION){
                     log_trace(logger_cpu, "Desalojando proceso por syscall, esperando otro...");
