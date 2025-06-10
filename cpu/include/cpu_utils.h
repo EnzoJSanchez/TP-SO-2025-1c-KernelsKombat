@@ -10,6 +10,7 @@
 #include <pthread.h>
 #include <math.h>
 #include <semaphore.h>
+#include <time.h>
 
 //Externs y estructuras
 typedef struct {
@@ -49,6 +50,7 @@ typedef struct {
     uint32_t pagina;
     uint32_t marco;
     int valido;
+    time_t instante;
 } t_tlb;
 
 // Ciclo de instrccciones 
