@@ -41,12 +41,14 @@ extern instr_t *instr_a_ejecutar;
 typedef struct {
     uint32_t pagina;
     void* contenido;
-    bool modificado;
+    int modificado;
+    int valido;
 } t_cache;
 
 typedef struct {
     uint32_t pagina;
     uint32_t marco;
+    int valido;
 } t_tlb;
 
 // Ciclo de instrccciones 

@@ -316,6 +316,9 @@ uint32_t mmu(uint32_t* nro_pag, uint32_t* desplazamiento){
 // TLB
 void iniciar_tlb(void){
     tlb = malloc(sizeof(tlb_t) * cfg_cpu->ENTRADAS_TLB);
+    for (int i = 0; i < cfg_cpu->ENTRADAS_TLB; i++){
+        tlb[i].valido = 0;
+    }
     tlb_habilitada = true;
     log_trace(logger_cpu, "TLB habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_TLB);
 }
@@ -325,6 +328,9 @@ void iniciar_tlb(void){
 // CACHE
 void iniciar_cache(void){
     cache = malloc(sizeof(cache_t) * cfg_cpu->ENTRADAS_CACHE);
+    for (int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
+        cache[i].valido = 0;
+    }
     cache_habilitada = true;
     log_trace(logger_cpu, "CACHE habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_CACHE);
 }
