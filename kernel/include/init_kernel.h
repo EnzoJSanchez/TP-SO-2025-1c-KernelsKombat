@@ -121,6 +121,7 @@ extern t_list* lista_new;
 extern t_list* lista_procesos_global;
 extern t_list* lista_espera_io;
 
+char* estado_to_string(t_estado estado);
 int conectar_a_memoria();
 void generar_conexiones_a_cpu();
 void generar_conexiones_a_io();

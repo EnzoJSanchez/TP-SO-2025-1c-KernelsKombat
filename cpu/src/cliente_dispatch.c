@@ -38,7 +38,7 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
             case PROCESO_EJECUTAR:
             {
                 log_trace(logger_cpu, "Llega nuevo proceso a ejecutar");
-                sem_wait(&sem_nuevo_proceso);
+                //sem_wait(&sem_nuevo_proceso);
                 // Recibo el pid y pc, y los agrego a una lista
                 t_list* lista_paquete_proceso_ejecutar = recibir_paquete(socket_kernel_dispatch);
                 // Cargo el pid y pc en una estructura tipo t_proceso

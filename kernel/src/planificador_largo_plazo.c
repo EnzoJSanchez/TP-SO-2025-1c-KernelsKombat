@@ -85,7 +85,8 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
         t_pcb* pcb = (t_pcb*)list_remove(lista_origen, 0);
 
         // MÉTRICAS
-        actualizar_metrica_estado(pcb, nuevo_estado);
+        char * estado = estado_to_string(nuevo_estado);
+        actualizar_metrica_estado(pcb, estado);
         
         sem_post(sem_origen);
         if (nuevo_estado == EXIT){
