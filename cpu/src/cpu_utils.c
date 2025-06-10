@@ -327,13 +327,15 @@ void iniciar_tlb(void){
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb){
     for (int i = 0; i < cfg_cpu->ENTRADAS_TLB; i++){
         if (tlb[i].valido == 1 && tlb[i].pagina == *nro_pag) {
-            log_trace(logger_cpu, "Hit tlb, número página: %d", nro_pag);
+            log_trace(logger_cpu, "PID: %d - TLB HIT - Pagina: %d", proceso_actual->pid, nro_pag); //LOG OBLIGATORIO
             *marco_tlb = tlb[i].marco;
+            log_trace(logger_cpu, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, nro_pag, *marco_tlb);
             // Si el algoritmo de reemplazo es LRU, guardo la referencia a la página
             if (strcmp(cfg_cpu->REEMPLAZO_TLB, "LRU") == 0) tlb[i].instante = time(NULL);
             return true;
         }
     }
+    log_trace(logger_cpu, "PID: %d - TLB MISS - Pagina: %d", proceso_actual->pid, nro_pag); //LOG OBLIGATORIO
     return false;
 }
 
@@ -398,7 +400,33 @@ void iniciar_cache(void){
     log_trace(logger_cpu, "CACHE habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_CACHE);
 }
 
+void agregar_a_cache(){
+    
+}
 
+bool is_cache_hit(uint32_t* nro_pag){
+
+}
+
+bool is_cache_full(){
+
+}
+
+void reemplazar_en_cache(){
+
+}
+
+void modificar_pag_en_cache(){
+
+}
+
+void volcar_pag_a_memoria(){
+
+}
+
+void vaciar_cache(){
+    
+}
 
 void realizar_traduccion(const uint32_t* direc_logica, uint32_t* dir_fisica_result){
     uint32_t *nro_pag = floor(*direc_logica / tam_pag);
