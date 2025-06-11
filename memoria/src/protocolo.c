@@ -63,8 +63,8 @@ void memoria_atender_cpu()
 				break;
 			}
 
-			log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->program_counter);
-
+			//log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->program_counter);
+			
 			t_instruccion* instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
 			if (!instruccion)
 			{
@@ -83,14 +83,13 @@ void memoria_atender_cpu()
 			break;
 
 		default:
-			log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
+			//log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
 			break;
 		}
 	}
 }
 
 void memoria_atender_kernel(void *socket) {
-
 	int fd_kernel = *((int *)socket);
 	free(socket);
 
@@ -111,52 +110,31 @@ void memoria_atender_kernel(void *socket) {
 				}
 				break;
 			case INICIAR_PROCESO:
-				log_trace(logger_memoria, "Recibí INICIAR_PROCESO \n");
-				t_list* valores_ini_proceso = recibir_paquete(fd_kernel);
+				log_info(logger_memoria, "Llego un proceso nuevo. \n");
+				t_list* valores_pcb = recibir_paquete(fd_kernel);
 
-				if (valores_ini_proceso == NULL) {
+				if (valores_pcb == NULL) {
 					log_error(logger_memoria, "Error al recibir paquete");
 					break;
 				}
 
-				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_ini_proceso);
+				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_pcb);
 
 				if (!iniciar_proceso) {
 					log_error(logger_memoria, "Error al deserializar iniciar_proceso");
 					break;
 				}
 
-				log_trace(logger_memoria,"SALIO DE DESEREALIZACION:%d\n",iniciar_proceso->pid);
-
-				if(false) { //TODO: existe_proceso_en_memoria(iniciar_proceso->pid)
-					log_trace(logger_memoria,"ENTRA EXISTE\n"); 
-					//Enviar rta ERROR:Ya existe
-					enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,INICIAR_PROCESO_RTA_ERROR_YA_EXISTE);
-				} else {
-					log_trace(logger_memoria,"ENTRA EXISTE FALSE\n"); 
-					
-					int rta_crear_proceso = INICIAR_PROCESO_RTA_OK; //TODO: Validar respuesta
-					log_trace(logger_memoria,"SALE CREAR PROCESO\n"); 
-					
-					if(rta_crear_proceso == INICIAR_PROCESO_RTA_OK){
-					
-						enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,INICIAR_PROCESO_RTA_OK);
-						log_info(logger_memoria, "## Proceso Creado- PID: %d Tamaño: %d\n",iniciar_proceso->pid,iniciar_proceso->tamanio_proceso);
-						log_trace(logger_memoria, "enviada respuesta OK hay espacio \n");
-					}
-
-					else {
-						
-						enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,rta_crear_proceso);
-						log_trace(logger_memoria, "enviada respuesta no hay espacio \n");
-					}
-				}
+				if(hay_espacio_disponible(iniciar_proceso)) {
+					log_info(logger_memoria, "Inicializando proceso \n");
+					inicializar_proceso(iniciar_proceso);
+					enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_OK);
+				} else
+					enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_ERROR);
 				
-				log_trace(logger_memoria, "enviada respuesta de INICIAR_PROCESO_RTA \n");
 				free(iniciar_proceso);
-				list_destroy_and_destroy_elements(valores_ini_proceso, free);
+				list_destroy_and_destroy_elements(valores_pcb, free);
 				break;
-
 			case SOLICITUD_ESPACIO_LIBRE:
 				log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
 				uint32_t espacio_libre = 2048; //lo pongo de ejemplo, el checkpoint pide que sea un mock nomás.
@@ -173,7 +151,7 @@ void memoria_atender_kernel(void *socket) {
 				break;
 
 			default:
-				log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
+				//log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
 				break;
 		}
 	}
