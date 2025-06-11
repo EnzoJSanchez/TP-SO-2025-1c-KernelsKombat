@@ -3,10 +3,11 @@
 #include "../include/utils_memoria.h"
 #include "../include/memoria_sistema.h"
 
-void memoria_atender_cpu()
+void memoria_atender_cpu(void *socket)
 {
+	int fd_cpu = *((int *)socket);
 
-	log_trace(logger_memoria, "EMPIEZO A ATENDER CPU(%d)", socket_cpu);
+	free(socket);
 
 	while (1)
 	{
@@ -17,11 +18,11 @@ void memoria_atender_cpu()
 
 		switch (cod_op)
 		{
-		
+
 		case SOLICITUD_CONTEXTO:
 			log_trace(logger_memoria, "Recibí SOLICITUD_CONTEXTO \n");
-			t_list* valores_sol_contexto = recibir_paquete(socket_cpu);
-			uint32_t pid = *(uint32_t*)list_get(valores_sol_contexto, 0);
+			t_list *valores_sol_contexto = recibir_paquete(socket_cpu);
+			uint32_t pid = *(uint32_t *)list_get(valores_sol_contexto, 0);
 			/* t_m_contexto* contexto_encontrado = buscar_contexto_en_lista(pid,tid); //TODO:borrar tid
 			if(contexto_encontrado == NULL){
 				log_error(logger_memoria, "NO SE ENCONTRO EL CONTEXTO\n");
@@ -34,8 +35,8 @@ void memoria_atender_cpu()
 			enviar_respuesta_contexto(contexto_encontrado,socket_cpu);
 			free(contexto_encontrado);
 			list_destroy_and_destroy_elements(valores_sol_contexto, free);
-			//TODO: revisar 
-			*/ 
+			//TODO: revisar
+			*/
 			break;
 		case HANDSHAKE:
 			log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", socket_cpu);
@@ -48,7 +49,7 @@ void memoria_atender_cpu()
 			}
 			break;
 		case SOLICITUD_INSTRUCCION:
-			t_list* paquete  = recibir_paquete(socket_cpu);
+			t_list *paquete = recibir_paquete(socket_cpu);
 			if (!paquete)
 			{
 				log_error(logger_memoria, "Error al recibir paquete de CPU");
@@ -63,9 +64,9 @@ void memoria_atender_cpu()
 				break;
 			}
 
-			//log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->program_counter);
-			
-			t_instruccion* instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
+			log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->program_counter);
+
+			t_instruccion *instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
 			if (!instruccion)
 			{
 				log_error(logger_memoria, "Error al obtener instruccion de la lista");
@@ -93,7 +94,8 @@ void memoria_atender_kernel(void *socket) {
 	int fd_kernel = *((int *)socket);
 	free(socket);
 
-	while (1) {
+	while (1)
+	{
 		// Se queda esperando a que Kernel le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_kernel);
 		op_code response;
@@ -119,12 +121,7 @@ void memoria_atender_kernel(void *socket) {
 				}
 
 				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_pcb);
-
-				if (!iniciar_proceso) {
-					log_error(logger_memoria, "Error al deserializar iniciar_proceso");
-					break;
-				}
-
+				
 				if(hay_espacio_disponible(iniciar_proceso)) {
 					log_info(logger_memoria, "Inicializando proceso \n");
 					inicializar_proceso(iniciar_proceso);

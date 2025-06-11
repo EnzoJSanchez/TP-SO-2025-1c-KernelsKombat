@@ -127,6 +127,12 @@ typedef struct instruccion {
     char* parametro[2];
 }t_instruccion;
 
+typedef struct {
+    uint32_t pid;
+    uint32_t nro_pagina;
+    uint32_t frame_swap;
+} t_pagina_swap;
+
 void* recibir_buffer(int*, int);
 int iniciar_servidor(t_log *logger, const char *name, char *ip, char *puerto);
 int esperar_cliente(t_log* logger, const char* name, int socket_servidor);
