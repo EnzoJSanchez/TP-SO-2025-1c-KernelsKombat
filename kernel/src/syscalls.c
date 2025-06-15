@@ -74,12 +74,7 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
     eliminar_paquete(paquete_dump);
 }
 
-void ejecutar_io(char* nombre_io,int tiempo){
-    
-    /*
-    sem_wait(&(semaforos->mutex_lista_exec));
-    t_pcb* pcb=list_get(lista_exec,0);
-    sem_post(&(semaforos->mutex_lista_exec));
+void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
 
     t_io* io= NULL;
     for(int i = 0; i < list_size(lista_io); i++) {
@@ -90,21 +85,36 @@ void ejecutar_io(char* nombre_io,int tiempo){
         }
     }
 
-    pasar_execute_a_blocked();
-    sem_post(&(semaforos->espacio_en_cpu));
+    if(io==NULL){
+        pasar_execute_a_exit();
+    }
+    else{
+        sem_wait(&(semaforos->mutex_lista_exec));
+        t_pcb* pcb=list_get(lista_exec,0);
+        sem_post(&(semaforos->mutex_lista_exec));
+
+        pasar_execute_a_blocked();
+        sem_post(&(semaforos->espacio_en_cpu));
  
-    //agrego a io
-    agregar_a_lista(pcb,lista_espera_io,&(semaforos->mutex_lista_espera_io));
-    log_info(logger_kernel,"## (<%d>)- Bloqueado por: <IO>",pcb->pid);
+        agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
+        //log_info(logger_kernel,"## (<%d>)- Bloqueado por: <IO>",pcb->pid);
 
-    //muestro el pcb agregado a la lista de espera de io
-    sem_wait(&(semaforos->mutex_lista_espera_io));
-    t_pcb* pcb_io=list_get(lista_espera_io,0);
-    sem_post(&(semaforos->mutex_lista_espera_io));
-   
-    log_trace(logger_kernel,"pcb en io: pid: %d",pcb_io->pid);
+        sem_wait(&(semaforos->mutex_lista_espera_io));
+        t_pcb* pcb_io=list_get(lista_espera_io,0);
+        sem_post(&(semaforos->mutex_lista_espera_io));
 
-    sem_post(&(semaforos->sem_io_solicitud));
-    
-   */
+        enviar_solicitud_io(pcb->pid,tiempo,io->socket);
+
+        //sem_post(&(semaforos->sem_io_solicitud));
+    }
+
+}
+
+void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
+    log_trace(logger_kernel,"enviar solicitud io");
+    t_paquete *paquete=crear_paquete(SOLICITUD_IO);
+    agregar_a_paquete(paquete, &pid,sizeof(uint32_t) );
+    agregar_a_paquete(paquete,&tiempo,sizeof(int));
+    enviar_paquete(paquete,socket);
+    eliminar_paquete(paquete);
 }

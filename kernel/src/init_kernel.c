@@ -58,6 +58,8 @@ void inicializar_semaforos()
     sem_init(&(semaforos->sem_io_solicitud),0,0);
     sem_init(&(semaforos->sem_sleep_io),0,0);
     sem_init(&(semaforos->sem_finalizacion_ejecucion_cpu),0,0);
+    sem_init(&(semaforos->mutex_lista_espera_io),0,1);
+
 
     sem_init(&(semaforos->mutex_conexion_dispatch),0,1);
     sem_init(&(semaforos->conexion_memoria_dump),0,0);
@@ -218,7 +220,7 @@ void procesar_conexion_dispatch()
             t_list *params_io = recibir_paquete(fd_conexion_cpu);
             int tiempo_io = *((int *)list_get(params_io, 1));
             int pid = *((int *)list_get(params_io, 0));
-            char dispositivo = *((char *)list_get(params_io, 2));
+            char* dispositivo = *((char *)list_get(params_io, 2));
 
             sem_wait(&(semaforos->mutex_lista_exec));
             t_pcb *el_que_solicito_un_tiempo = list_get(lista_exec,0);
@@ -226,7 +228,7 @@ void procesar_conexion_dispatch()
 
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", el_que_solicito_un_tiempo->pid);
 
-            ejecutar_io(dispositivo,tiempo_io);
+            ejecutar_io(dispositivo,tiempo_io,lista_io);
             //la respuesta a la syscall es enviar otro hilo a cpu-->replanificar
             enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             list_destroy_and_destroy_elements(params_io,free);
@@ -296,6 +298,13 @@ void* procesar_conexion_io(void* arg)
             char *nombre_io = list_get(params_para_creacion, 0);
             agregar_io(nombre_io,fd_conexion_io);
         break;
+        case IO_FINALIZADA:
+            t_list *params_para_creacion2 = recibir_paquete(fd_conexion_io);
+            uint32_t pid = list_get(params_para_creacion2, 0);
+            desbloquear_pcb_io(pid, fd_conexion_io);
+          // TODO: agregar IO_Desconexion 
+
+        break;
         default:
             log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE IO ");
             
@@ -306,8 +315,50 @@ void* procesar_conexion_io(void* arg)
 }
 
 void agregar_io(char* nombre_io, int socket_io){
+    //SEMAFOROS
     t_io *io = malloc(sizeof(t_io));
     io -> nombre = nombre_io;
+    io->lista_procesos_bloqueados = list_create();
     io->socket = socket_io;
    list_add(lista_io, io);
 }
+
+void desbloquear_pcb_io(uint32_t pid, int socket_io) {
+
+    // Buscar la IO por su socket
+    t_io* io_encontrada = NULL;
+    //TODO: semaforo lista_io
+    for (int i = 0; i < list_size(lista_io); i++) {
+        t_io* io = list_get(lista_io, i);
+        if (io->socket == socket_io) {
+            io_encontrada = io;
+            break;
+        }
+    }
+
+    if (io_encontrada == NULL) {
+        log_warning(logger_kernel, "No se encontró una IO con socket %d", socket_io);
+        return;
+    }
+
+    // Buscar y remover el proceso por PID en la lista de bloqueados
+    sem_wait(&semaforos->mutex_lista_espera_io);
+    for (int i = 0; i < list_size(io_encontrada->lista_procesos_bloqueados); i++) {
+        t_pcb* pcb = list_get(io_encontrada->lista_procesos_bloqueados, i);
+        if (pcb->pid == pid) {
+            list_remove(io_encontrada->lista_procesos_bloqueados, i);
+            log_info(logger_kernel, "Proceso con PID %d desbloqueado de IO '%s'", pid, io_encontrada->nombre);
+            sem_post(&semaforos->mutex_lista_espera_io);
+
+            pasar_blocked_a_ready();
+
+            return;
+        }
+    }
+
+    log_warning(logger_kernel, "No se encontró el PID %d en la cola de IO '%s'", pid, io_encontrada->nombre);
+    sem_post(&semaforos->mutex_lista_espera_io);
+}
+
+
+

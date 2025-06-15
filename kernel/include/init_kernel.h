@@ -66,6 +66,7 @@ typedef struct {
 } metrica_tiempo_t;
 typedef struct{
     char* nombre;
+    t_list* lista_procesos_bloqueados;
     int socket;
     
 }t_io;
@@ -93,6 +94,7 @@ typedef struct{
     sem_t mutex_lista_blocked;
     sem_t mutex_lista_susready;
     sem_t mutex_lista_susblocked;
+    sem_t mutex_lista_espera_io;
     
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
@@ -162,7 +164,7 @@ void inicializar_listas();
 t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
-void ejecutar_io(char dispositivo,int tiempo);
+void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io);
 int comparar_por_tamanio(void* pcb1, void* pcb2);
 void proceso_mas_chico(t_list* procesos);
 void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_ms);
@@ -170,6 +172,8 @@ void actualizar_metrica_estado(t_list* lista, t_estado estado);
 char* estado_to_string(t_estado estado);
 void *manejar_bloqueados();
 bool handshake_cpu(int socket);
+void enviar_solicitud_io(uint32_t pid,int tiempo,int socket);
+void desbloquear_pcb_io(uint32_t pid, int socket_io);
 
 void mutex_lock(char* recurso);
 void mutex_create(char* nombre_mutex,int pid_mutex);

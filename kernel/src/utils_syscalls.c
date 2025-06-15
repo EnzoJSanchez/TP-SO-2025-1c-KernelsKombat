@@ -10,6 +10,7 @@ t_pcb* crear_pcb(int tam_proceso,char* archivo_instrucciones) {
     pcb->tiempo_restante = 0.0;
     pcb->pid=contador_pid;
     contador_pid++;
+    pcb->cronometro_estado = temporal_create();
     pcb->ruta_pseudocodigo=strdup(archivo_instrucciones);
  
     return pcb;
