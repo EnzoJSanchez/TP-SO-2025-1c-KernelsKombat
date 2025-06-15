@@ -12,7 +12,7 @@ void ejecutar_ciclo_de_instrucciones(void)
             log_trace(logger_cpu, "Inicio etapa Fetch: PC=%d", proceso_actual->pc);
             instr_t *inst = fetch(socket_memoria, proceso_actual);
 
-            tipo_instruccion tipo_inst;
+            op_code tipo_inst;
             log_trace(logger_cpu, "Inicio etapa Decode");
             tipo_inst = decode(inst);
 
@@ -23,10 +23,7 @@ void ejecutar_ciclo_de_instrucciones(void)
                 proceso_actual->pc += 1;
             }
 
-            if(es_syscall(tipo_inst) || flag_sementation_fault ){
-                if (flag_sementation_fault){
-                    flag_sementation_fault = false;
-                }
+            if (es_syscall(tipo_inst)){
                 sem_wait(&sem_respuesta_syscall);// el post se hace con respuestas del puerto de interrupt
                 if(respuesta_syscall==REPLANIFICACION){
                     log_trace(logger_cpu, "Desalojando proceso por syscall, esperando otro...");
@@ -37,27 +34,28 @@ void ejecutar_ciclo_de_instrucciones(void)
                     }
                     pthread_mutex_unlock(&mutex_proceso_actual);
                     pthread_mutex_lock(&mutex_interrupcion_kernel);
-                    interrupcion_kernel = false;
-                    respuesta_syscall=-1;
+                    cortar_ciclo();
                     pthread_mutex_unlock(&mutex_interrupcion_kernel);
-                    fin_ciclo = true;
                 }
             }
 
             log_trace(logger_cpu, "Voy a entrar a check_interrupt");
-            // check_interrupt(socket_kernel_dispatch);
             pthread_mutex_lock(&mutex_interrupcion_kernel);
             if(interrupcion_kernel){
                 log_trace(logger_cpu,"Hubo una interrupción");
-                interrupcion_kernel = false;
-                respuesta_syscall=-1;
-                pthread_mutex_unlock(&mutex_interrupcion_kernel);
-                fin_ciclo = true;
+                cortar_ciclo();
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);
 
             log_trace(logger_cpu, "Termino ciclo de instrucciones");   
             //continuara con el siguiente ciclo
         }
+        sem_post(&sem_nuevo_proceso);
     }
+}
+
+void cortar_ciclo(void){
+    interrupcion_kernel = false;
+    respuesta_syscall=-1;
+    fin_ciclo = true;
 }

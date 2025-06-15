@@ -18,6 +18,9 @@ void* atender_cliente_interrupt(void* arg){
 
     log_trace(logger_cpu, "Handshake con kernel interrupt exitoso");
     
+    // Aviso de conexión hecha
+    sem_post(&sem_conexion_interrupt_iniciada);
+    
     procesar_conexion_interrupt(logger_cpu, "INTERRUPT");
 }
 
@@ -28,7 +31,6 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
     op_code cop;
 
     while (socket_kernel_interrupt != 0) {
-
 
         if (recv(socket_kernel_interrupt, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
             log_trace(logger_cpu, "DISCONNECT! KERNEL");
@@ -47,10 +49,33 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
 
                 respuesta_syscall=*((int*)list_get(params_syscall,0));
 
-                // sem_post(&sem_respuesta_syscall);
+                sem_post(&sem_respuesta_syscall);
 
                 list_destroy_and_destroy_elements(params_syscall,free);
                 
+                break;
+            }
+            case INTERRUPCION:
+            {
+                log_trace(logger_cpu, "Interrupción de proceso");
+
+                // Recibo PID
+                uint32_t pid_interrupcion;
+                recv(socket_kernel_interrupt, &pid_interrupcion, sizeof(uint32_t), MSG_WAITALL);
+
+                // Checkeo si el pid de la interrupción es el mismo al pid que esta ejecutando
+                pthread_mutex_lock(&mutex_proceso_actual);
+                if (pid_interrupcion != proceso_actual->pid){
+                    log_trace(logger_cpu, "EL pid pasado por conexión interrupt es distinto al pid que esta ejecutando en la cpu");
+                    break;
+                }
+                pthread_mutex_unlock(&mutex_proceso_actual);
+
+                // Cambio variable global de interrupción
+                pthread_mutex_lock(&mutex_interrupcion_kernel);
+                interrupcion_kernel = true;
+                pthread_mutex_unlock(&mutex_interrupcion_kernel);
+
                 break;
             }
             default:

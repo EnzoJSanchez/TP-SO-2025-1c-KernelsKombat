@@ -41,6 +41,9 @@ int main(int argc, char *argv[])
     
 
     //////////////////////////// CICLO DE INSTRUCCIÓN ////////////////////////////
+    sem_wait(&sem_conexion_dispatch_iniciada);
+    sem_wait(&sem_conexion_interrupt_iniciada);
+    sem_wait(&sem_conexion_memoria);
     pthread_t hilo_ciclo_de_instruccion;
     pthread_create(&hilo_ciclo_de_instruccion, NULL, ejecutar_ciclo_de_instrucciones, NULL);
 

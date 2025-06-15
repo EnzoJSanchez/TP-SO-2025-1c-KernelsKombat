@@ -10,6 +10,7 @@
 #include <pthread.h>
 #include <math.h>
 #include <semaphore.h>
+#include <time.h>
 
 //Externs y estructuras
 typedef struct {
@@ -22,25 +23,9 @@ typedef struct {
     uint32_t pc;
 } t_proceso;
 extern t_proceso* proceso_actual;
-
-typedef enum
-{
-    /*NOOP,
-    WRITE,
-    READ,
-	GOTO,
-    IO,
-    INIT_PROC,
-    DUMP_MEMORY,
-    EXIT  */
-    YA_DEFINIDO
-    
-}tipo_instruccion;
-
-
 typedef struct {
     uint8_t idLength;
-    tipo_instruccion id; // el id seria el nombre de la instruccion
+    op_code id; // el id seria el nombre de la instruccion
     uint8_t param1Length;
     char* param1;
     uint8_t param2Length;
@@ -54,13 +39,26 @@ typedef struct {
 } instr_t;
 extern instr_t *instr_a_ejecutar;
 
-extern char* cpu_nombre;
+typedef struct {
+    uint32_t pagina;
+    char* contenido;
+    uint8_t modificado;
+    uint8_t validez;
+    uint8_t uso;
+} t_cache;
+
+typedef struct {
+    uint32_t pagina;
+    uint32_t marco;
+    uint8_t validez;
+    time_t instante;
+} t_tlb;
 
 // Ciclo de instrccciones 
 instr_t* fetch(int conexion, t_proceso* proceso);
 void pedir_instruccion(t_proceso* proceso,int conexion);
-tipo_instruccion decode(instr_t* instr);
-void execute(instr_t* inst,tipo_instruccion tipo_inst, t_proceso* proceso, int conexion,  int socket_dispatch, int socket_interrupt);
+op_code decode(instr_t* instr);
+void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion,  int socket_dispatch, int socket_interrupt);
 void check_interrupt( int conexion_kernel);
 
 
@@ -69,6 +67,9 @@ t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) ;
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst);
 void armar_instr(instr_t *instr, const char *input);
 
+void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion);
+void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion);
+void goto_inst(char *valor, t_proceso* proceso, int conexion);
 
 // Syscalls
 void dump_memory_syscall(int socket_dispatch);
@@ -76,12 +77,36 @@ void io_syscall(char* dispositivo, char* tiempo ,int socket_dispatch);
 void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int socket_dispatch);
 void exit_syscall(int conexion_kernel);
 
-bool es_syscall(tipo_instruccion tipo_instr);
+bool es_syscall(op_code tipo_instr);
 
-uint32_t mmu(char* direccion);
-void pedir_valor_a_memoria(uint32_t dir_fisica, char* valor_leido, uint32_t pid, int conexion);
-void enviar_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t valor, int conexion);
-tipo_instruccion str_to_tipo_instruccion(const char *str);
+// Memoria
+void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina);
+void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel);
+void pedir_contenido_a_memoria(uint32_t* marco_a_enviar);
+void realizar_traduccion(const uint32_t* nro_pag, uint32_t* dir_fisica_result, int* pos_pag_en_cache);
+// MMU
+void mmu_calcular_marco(uint32_t* nro_pag);
+// TLB
+void iniciar_tlb(void);
+bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb);
+void agregar_a_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar, int* entrada);
+bool is_tlb_full(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar);
+void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar);
+void vaciar_tlb(void);
+t_tlb busqueda_lineal_tlb(int* pos_pag);
+
+// Cache
+void iniciar_cache(void);
+void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada);
+bool is_cache_hit(uint32_t* nro_pag, int* pos);
+bool is_cache_full(uint32_t* nro_pag, char* contenido);
+void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar);
+void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar);
+void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar);
+void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, int *pos_pag_en_cache);
+char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, int* pos_pag_en_cache);
+void vaciar_cache(void);
+
 
 // Handshakes
 bool realizar_handshake_con_memoria(int socket_cliente);
@@ -100,9 +125,18 @@ extern pthread_mutex_t mutex_interrupcion_kernel;
 extern sem_t sem_respuesta_syscall;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_inicio_ejecucion;
+extern sem_t sem_conexion_dispatch_iniciada;
+extern sem_t sem_conexion_interrupt_iniciada;
+extern sem_t sem_conexion_memoria;
+extern sem_t sem_esperando_write_mem;
+extern sem_t sem_esperando_read_mem;
+extern sem_t sem_contenido_pag;
+extern sem_t sem_entrada_tp;
+extern sem_t sem_volcar_pagina;
 
 
 // Variables globales
+extern char* cpu_nombre;
 extern bool interrupcion_kernel;
 extern int rta_resize;
 extern t_list* lista_sockets_global;
@@ -110,11 +144,22 @@ extern int socket_memoria;
 extern int socket_kernel_dispatch;
 extern int socket_kernel_interrupt;
 extern bool fin_ciclo;
-extern char * path_config;
-extern bool flag_sementation_fault;
-
-
+extern char* path_config;
+extern bool error_contenido_pag_memoria;
+extern bool error_entrada_tp_memoria;
+extern bool error_volcar_pag_a_memoria;
+extern uint32_t tam_pag;
+extern uint32_t entradas_por_tabla;
+extern uint32_t cantidad_niveles_tp;
+extern t_tlb* tlb;
+extern t_cache* cache;
+extern bool cache_hit;
+extern char* contenido_recibido;
+extern uint32_t* entrada_tp_recibida;
+extern int* puntero_cache;
+extern uint32_t* marco_a_guardar;
 // Utils
+op_code str_to_op_code(const char *str);
 void resetear_cpu(void);
 
 #endif //CPU_UTILS_H

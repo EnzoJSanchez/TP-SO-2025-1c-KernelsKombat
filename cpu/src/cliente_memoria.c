@@ -5,7 +5,10 @@ void* atender_memoria(void *socket_mr) {
 
     if (!realizar_handshake_con_memoria(socket_memoria_server)) return NULL;
 
-    log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria);
+    log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria_server);
+
+    // Aviso de conexion hecha
+    sem_post(&sem_conexion_memoria);
     op_code cop;
   
     while (socket_memoria_server != -1) {
@@ -16,6 +19,7 @@ void* atender_memoria(void *socket_mr) {
         }
         switch (cop) {
             case SOLICITUD_INSTRUCCION_RTA:
+            {
                 log_trace(logger_cpu, "Se recibe instrucción de memoria");
 
                 t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
@@ -41,11 +45,62 @@ void* atender_memoria(void *socket_mr) {
                     list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
                 }
                 break;
-                default:
-                {
-                    log_error(logger_cpu, "Operacion invalida enviada desde Memoria:%d",cop);
-                    break;
-                }
+            }
+
+            case SOLICITUD_CONTENDIO_PAGINA_RTA_OK:
+            {
+                t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
+                contenido_recibido = *(char*)list_get(lista_paquete_contenido_pagina, 2);
+                sem_post(&sem_contenido_pag);
+                list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
+                break;
+            }
+            case SOLICITUD_CONTENDIO_PAGINA_RTA_ERROR:
+            {
+                t_list* lista_paquete_contenido_pagina_error = recibir_paquete(socket_memoria_server);
+                error_contenido_pag_memoria = true;
+                log_trace(logger_cpu, "Hubo un error al momento de solicitar el contenido de la página");
+                sem_post(&sem_contenido_pag);
+                list_destroy_and_destroy_elements(lista_paquete_contenido_pagina_error, free);
+                break;
+            }
+            case SOLICITUD_ENTRADA_TP_RTA_OK:
+            {
+                t_list* lista_paquete_entrada_tp = recibir_paquete(socket_memoria_server);
+                marco_a_guardar = *(uint32_t*) list_get(lista_paquete_entrada_tp, 2);
+                sem_post(&sem_entrada_tp);
+                list_destroy_and_destroy_elements(lista_paquete_entrada_tp,free);
+                break;
+            }
+            case SOLICITUD_ENTRADA_TP_RTA_ERROR:
+            {
+                t_list* lista_paquete_entrada_tp_error = recibir_paquete(socket_memoria_server);
+                error_entrada_tp_memoria = true;
+                log_trace(logger_cpu, "Hubo un error al momento de solicitar la entrada de la tabla de páginas");
+                sem_post(&sem_entrada_tp);
+                list_destroy_and_destroy_elements(lista_paquete_entrada_tp_error, free);
+                break;
+            }
+            case VOLCAR_PAGINA_A_MEMORIA_RTA_OK:
+            {
+                t_list* lista_paquete_volcar_pagina = recibir_paquete(socket_memoria_server);
+                sem_post(&sem_volcar_pagina);
+                list_destroy_and_destroy_elements(lista_paquete_volcar_pagina,free);
+                break;
+                break;
+            }
+            case VOLCAR_PAGINA_A_MEMORIA_RTA_ERROR:
+            {
+                t_list* lista_paquete_volcar_pagina_error = recibir_paquete(socket_memoria_server);
+                log_trace(logger_cpu, "Hubo un error al momento de volcar página a memoria");
+                list_destroy_and_destroy_elements(lista_paquete_volcar_pagina_error, free);
+                break;
+            }
+            default:
+            {
+                log_error(logger_cpu, "Operacion invalida enviada desde Memoria:%d",cop);
+                break;
+            }
             break;
         }
     }

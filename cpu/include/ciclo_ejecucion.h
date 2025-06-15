@@ -11,7 +11,7 @@
 #include <semaphore.h>
 
 void ejecutar_ciclo_de_instrucciones();
-
+void cortar_ciclo(void);
 
 
 #endif //CICLO_EJECUCION_H

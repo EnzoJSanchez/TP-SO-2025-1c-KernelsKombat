@@ -3,14 +3,13 @@
 t_log *logger_cpu; // Definición de la variable global
 t_config_cpu *cfg_cpu;  //Definición global del config
 t_config *file_cfg_cpu;
-int base_particion;
 
 char *path_config;
 bool fin_ciclo = false;
 bool interrupcion_kernel;
 int socket_kernel_dispatch = -1;
 int socket_kernel_interrupt = -1;
-int socket_memoria;
+int socket_memoria = -1;
 // int rta_resize;
 char* cpu_nombre;
 
@@ -26,18 +25,33 @@ sem_t sem_check_interrupcion_kernel;
 sem_t sem_nuevo_proceso;
 sem_t sem_respuesta_syscall;
 sem_t sem_valor_instruccion;
+sem_t sem_conexion_dispatch_iniciada;
+sem_t sem_conexion_interrupt_iniciada;
+sem_t sem_conexion_memoria;
+sem_t sem_esperando_write_mem;
+sem_t sem_esperando_read_mem;
+sem_t sem_contenido_pag;
+sem_t sem_entrada_tp;
+sem_t sem_volcar_pagina;
 pthread_mutex_t mutex_interrupcion_kernel;
 pthread_mutex_t mutex_proceso_interrumpido_actual;
 pthread_mutex_t mutex_proceso_actual;
 
 void iniciar_semaforos(void){
-
     sem_init(&sem_inicio_ejecucion, 0, 0);
     sem_init(&sem_interrupcion_kernel, 0, 0);
     sem_init(&sem_check_interrupcion_kernel, 0, 0);
-    sem_init(&sem_nuevo_proceso, 0, 0);
-    sem_init(&sem_respuesta_syscall,0,0);
+    sem_init(&sem_nuevo_proceso, 0, 1);
+    sem_init(&sem_respuesta_syscall, 0, 0);
     sem_init(&sem_valor_instruccion, 0, 0);
+    sem_init(&sem_conexion_dispatch_iniciada, 0, 0);
+    sem_init(&sem_conexion_interrupt_iniciada, 0, 0);
+    sem_init(&sem_conexion_memoria, 0, 0);
+    sem_init(&sem_esperando_write_mem, 0, 0);
+    sem_init(&sem_esperando_read_mem, 0, 0);
+    sem_init(&sem_contenido_pag, 0, 0);
+    sem_init(&sem_entrada_tp, 0, 0);
+    sem_init(&sem_volcar_pagina, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
     pthread_mutex_init(&mutex_proceso_interrumpido_actual, NULL);
     pthread_mutex_init(&mutex_proceso_actual, NULL);
@@ -144,6 +158,8 @@ int init(char *path_config) {
 
     iniciar_semaforos();
     instr_a_ejecutar = malloc(sizeof(instr_t));
+    if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
+    if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
 
     free(nombre_log);
     config_destroy(config_previo);
@@ -168,10 +184,12 @@ void cerrar_programa() {
     //cortar_conexiones();
     //cerrar_servers();  
     //config_destroy(file_cfg_cpu);
-    free(cfg_cpu->IP_MEMORIA);
-    free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
-    free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
+    // free(cfg_cpu->IP_MEMORIA);
+    // free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
+    // free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     free(cfg_cpu);
+    free(tlb);
+    free(cache);
 
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");
     log_trace(logger_cpu, "TERMINANDO_EL_LOG");
