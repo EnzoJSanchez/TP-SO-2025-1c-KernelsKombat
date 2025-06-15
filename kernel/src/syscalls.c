@@ -10,7 +10,7 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
     sem_post(&(semaforos->mutex_lista_global_procesos));
 
     sem_wait(&(semaforos->mutex_lista_new));
-          list_add(lista_new,pcb_nuevo);
+        list_add(lista_new,pcb_nuevo); // TODO: mover_proceso();
     sem_post(&(semaforos->mutex_lista_new));
 
     log_trace(logger_kernel, "nuevo proceso con pid %d",pcb_nuevo->pid);
@@ -74,29 +74,37 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
     eliminar_paquete(paquete_dump);
 }
 
-void ejecutar_io(char dispositivo,int tiempo){
-    //quito de el thread de exec
+void ejecutar_io(char* nombre_io,int tiempo){
+    
     /*
     sem_wait(&(semaforos->mutex_lista_exec));
     t_pcb* pcb=list_get(lista_exec,0);
     sem_post(&(semaforos->mutex_lista_exec));
-    pcb ->tiempo_de_io=tiempo;
+
+    t_io* io= NULL;
+    for(int i = 0; i < list_size(lista_io); i++) {
+        t_io* io_encontrado = list_get(lista_io, i);
+        if(strcmp(io_encontrado->nombre, nombre_io) == 0) {
+            io = io_encontrado;
+            break;
+        }
+    }
 
     pasar_execute_a_blocked();
     sem_post(&(semaforos->espacio_en_cpu));
  
     //agrego a io
-    agregar_a_lista(tcb,lista_espera_io,&(semaforos->mutex_lista_espera_io));
+    agregar_a_lista(pcb,lista_espera_io,&(semaforos->mutex_lista_espera_io));
     log_info(logger_kernel,"## (<%d>)- Bloqueado por: <IO>",pcb->pid);
 
-    //muestro el tcb agregado a la lista de espera de io
+    //muestro el pcb agregado a la lista de espera de io
     sem_wait(&(semaforos->mutex_lista_espera_io));
     t_pcb* pcb_io=list_get(lista_espera_io,0);
     sem_post(&(semaforos->mutex_lista_espera_io));
    
-    log_trace(logger_kernel,"tcb en io: pid: %d",pcb_io->pid);
+    log_trace(logger_kernel,"pcb en io: pid: %d",pcb_io->pid);
 
     sem_post(&(semaforos->sem_io_solicitud));
-    */
-   
+    
+   */
 }

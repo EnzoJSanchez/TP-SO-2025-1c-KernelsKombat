@@ -40,8 +40,8 @@ void* planificar_procesos(){
             sem_post(&(semaforos->mutex_lista_new));
         }
         else{
-            //TODO: un_pcb = proceso_mas_chico(lista_new);
-            un_pcb=list_get(lista_new,0);
+            proceso_mas_chico(lista_new);
+            un_pcb = list_get(lista_new,0);
             sem_post(&(semaforos->mutex_lista_new));
         }
 
@@ -83,11 +83,20 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
     if (!list_is_empty(lista_origen)) {
         sem_wait(sem_origen);
         t_pcb* pcb = (t_pcb*)list_remove(lista_origen, 0);
-
-        // MÉTRICAS
-        char * estado = estado_to_string(nuevo_estado);
-        actualizar_metrica_estado(pcb->metricasDeEstado, estado);
         
+        // MÉTRICAS
+        actualizar_metrica_estado(pcb, nuevo_estado);
+        uint64_t tiempo_ms = 0;
+        if(pcb->cronometro_estado !=NULL){  // TODO : probar metricas
+            tiempo_ms = temporal_gettime(pcb->cronometro_estado);
+            temporal_destroy(pcb->cronometro_estado);
+        }
+
+        actualizar_metrica_tiempo(pcb->metricasDeTiempo, pcb->estado, tiempo_ms);
+
+        // Iniciar nuevo cronómetro para el estado actual
+        pcb->cronometro_estado = temporal_create();
+
         sem_post(sem_origen);
         if (nuevo_estado == EXIT){
             log_info(logger_kernel, "Hilo con PID %d movido a la lista EXIT", pcb->pid);
@@ -135,10 +144,10 @@ char* estado_to_string(t_estado estado) {
     }
 }
 
-void actualizar_metrica_estado(t_list* lista, char* estado) {
+void actualizar_metrica_estado(t_list* lista, t_estado estado) {
     for(int i = 0; i < list_size(lista); i++) {
         metrica_estado_t* me = list_get(lista, i);
-        if(strcmp(me->estado, estado) == 0) {
+        if(me->estado == estado) {
             me->cantidad++;
             return;
         }
@@ -146,8 +155,23 @@ void actualizar_metrica_estado(t_list* lista, char* estado) {
 
     // Si no lo encontró, lo crea
     metrica_estado_t* nuevo = malloc(sizeof(metrica_estado_t));
-    nuevo->estado = strdup(estado);
+    nuevo->estado = estado;
     nuevo->cantidad = 1;
+    list_add(lista, nuevo);
+}
+
+void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_ms) {
+    for (int i = 0; i < list_size(lista); i++) {
+        metrica_tiempo_t* mt = list_get(lista, i);
+        if (mt->estado==estado) {
+            mt->tiempo_ms += tiempo_ms;
+            return;
+        }
+    }
+
+    metrica_tiempo_t* nuevo = malloc(sizeof(metrica_tiempo_t));
+    nuevo->estado = estado;
+    nuevo->tiempo_ms = tiempo_ms;
     list_add(lista, nuevo);
 }
 
@@ -155,4 +179,15 @@ void agregar_a_lista(t_pcb *pcb,t_list* lista,sem_t* sem){
     sem_wait(sem);
     list_add(lista,pcb);
     sem_post(sem);
+}
+
+void proceso_mas_chico(t_list* procesos){
+    list_sort(procesos, comparar_por_tamanio);
+}
+int comparar_por_tamanio(void* pcb1, void* pcb2) {
+    t_pcb* p1 = (t_pcb*)pcb1;
+    t_pcb* p2 = (t_pcb*)pcb2;
+    if (p1->tamanio_proceso < p2->tamanio_proceso) return -1;
+    if (p1->tamanio_proceso > p2->tamanio_proceso) return 1;
+    return 0;
 }

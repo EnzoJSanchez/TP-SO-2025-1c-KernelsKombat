@@ -6,6 +6,7 @@
 #define HILO_MAIN 0
 #define SIN_ASIGNAR -1
 #define ASIGNADO 1
+#include <commons/temporal.h>
 
 typedef struct
 {
@@ -45,6 +46,7 @@ typedef struct{
     uint32_t pid;
     uint32_t pc;
     t_estado estado;
+    t_temporal* cronometro_estado;
     t_list* metricasDeEstado;
     t_list* metricasDeTiempo;
     uint32_t tamanio_proceso;
@@ -54,12 +56,12 @@ typedef struct{
 }t_pcb;
 
 typedef struct {
-    char* estado;
+    t_estado estado;
     int cantidad;
 } metrica_estado_t;
 
 typedef struct {
-    char* estado;
+    t_estado estado;
     long tiempo_ms;
 } metrica_tiempo_t;
 typedef struct{
@@ -161,6 +163,11 @@ t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
 void ejecutar_io(char dispositivo,int tiempo);
+int comparar_por_tamanio(void* pcb1, void* pcb2);
+void proceso_mas_chico(t_list* procesos);
+void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_ms);
+void actualizar_metrica_estado(t_list* lista, t_estado estado);
+char* estado_to_string(t_estado estado);
 void *manejar_bloqueados();
 bool handshake_cpu(int socket);
 
