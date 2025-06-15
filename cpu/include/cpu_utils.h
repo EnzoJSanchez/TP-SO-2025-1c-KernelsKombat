@@ -41,15 +41,16 @@ extern instr_t *instr_a_ejecutar;
 
 typedef struct {
     uint32_t pagina;
-    void* contenido;
-    int modificado;
-    int valido;
+    char* contenido;
+    uint8_t modificado;
+    uint8_t validez;
+    uint8_t uso;
 } t_cache;
 
 typedef struct {
     uint32_t pagina;
     uint32_t marco;
-    int valido;
+    uint8_t validez;
     time_t instante;
 } t_tlb;
 
@@ -79,14 +80,33 @@ void exit_syscall(int conexion_kernel);
 bool es_syscall(op_code tipo_instr);
 
 // Memoria
-uint32_t mmu(uint32_t* nro_pag, uint32_t* desplazamiento);
-void pedir_valor_a_memoria(uint32_t dir_fisica, char* valor_leido, uint32_t pid, int conexion);
-void enviar_valor_a_memoria(uint32_t dir_fisica, uint32_t pid, uint32_t valor, int conexion);
-op_code str_to_op_code(const char *str);
-bool is_tlb_hit(char* nro_pag, uint32_t* dir_fisica_result);
-void agregar_a_tlb(uint32_t* dir_logica, uint32_t* dir_fisica);
-bool is_pag_in_cache(uint32_t* nro_pag);
-void agregar_a_tlb();
+void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina);
+void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel);
+void pedir_contenido_a_memoria(uint32_t* marco_a_enviar);
+void realizar_traduccion(const uint32_t* nro_pag, uint32_t* dir_fisica_result, int* pos_pag_en_cache);
+// MMU
+void mmu_calcular_marco(uint32_t* nro_pag);
+// TLB
+void iniciar_tlb(void);
+bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb);
+void agregar_a_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar, int* entrada);
+bool is_tlb_full(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar);
+void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar);
+void vaciar_tlb(void);
+t_tlb busqueda_lineal_tlb(int* pos_pag);
+
+// Cache
+void iniciar_cache(void);
+void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada);
+bool is_cache_hit(uint32_t* nro_pag, int* pos);
+bool is_cache_full(uint32_t* nro_pag, char* contenido);
+void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar);
+void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar);
+void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar);
+void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, int *pos_pag_en_cache);
+char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, int* pos_pag_en_cache);
+void vaciar_cache(void);
+
 
 // Handshakes
 bool realizar_handshake_con_memoria(int socket_cliente);
@@ -110,6 +130,9 @@ extern sem_t sem_conexion_interrupt_iniciada;
 extern sem_t sem_conexion_memoria;
 extern sem_t sem_esperando_write_mem;
 extern sem_t sem_esperando_read_mem;
+extern sem_t sem_contenido_pag;
+extern sem_t sem_entrada_tp;
+extern sem_t sem_volcar_pagina;
 
 
 // Variables globales
@@ -122,18 +145,21 @@ extern int socket_kernel_dispatch;
 extern int socket_kernel_interrupt;
 extern bool fin_ciclo;
 extern char* path_config;
-extern char* valor_read_mem;
-extern bool error_read_memoria;
-extern bool error_write_memoria;
+extern bool error_contenido_pag_memoria;
+extern bool error_entrada_tp_memoria;
+extern bool error_volcar_pag_a_memoria;
 extern uint32_t tam_pag;
-extern int entradas_por_tabla;
-extern uint32_t cantidad_niveles;
+extern uint32_t entradas_por_tabla;
+extern uint32_t cantidad_niveles_tp;
 extern t_tlb* tlb;
 extern t_cache* cache;
 extern bool cache_hit;
-
+extern char* contenido_recibido;
+extern uint32_t* entrada_tp_recibida;
+extern int* puntero_cache;
+extern uint32_t* marco_a_guardar;
 // Utils
+op_code str_to_op_code(const char *str);
 void resetear_cpu(void);
-void realizar_traduccion(const uint32_t* direc_logica, uint32_t* dir_fisica_result);
 
 #endif //CPU_UTILS_H

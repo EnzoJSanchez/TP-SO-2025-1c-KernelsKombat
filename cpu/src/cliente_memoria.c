@@ -5,7 +5,7 @@ void* atender_memoria(void *socket_mr) {
 
     if (!realizar_handshake_con_memoria(socket_memoria_server)) return NULL;
 
-    log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria);
+    log_trace(logger_cpu,"Conexion con memoria, socket: %d",socket_memoria_server);
 
     // Aviso de conexion hecha
     sem_post(&sem_conexion_memoria);
@@ -46,35 +46,54 @@ void* atender_memoria(void *socket_mr) {
                 }
                 break;
             }
-            case WRITE_MEMORIA_RTA_OK:
+
+            case SOLICITUD_CONTENDIO_PAGINA_RTA_OK:
             {
-                t_list* lista_paquete_memoria_ok = recibir_paquete(socket_memoria_server);
-                sem_post(&sem_esperando_write_mem);
-                list_destroy_and_destroy_elements(lista_paquete_memoria_ok,free);
-                break;
-            } 
-            case WRITE_MEMORIA_RTA_ERROR:
-            {
-                t_list* lista_paquete_memoria_error = recibir_paquete(socket_memoria_server);
-                error_write_memoria = true;
-                log_error(logger_cpu, "Error al escribir en memoria");
-                sem_post(&sem_esperando_write_mem);
+                t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
+                contenido_recibido = *(char*)list_get(lista_paquete_contenido_pagina, 2);
+                sem_post(&sem_contenido_pag);
+                list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
                 break;
             }
-            case READ_MEMORIA_RTA_OK: 
+            case SOLICITUD_CONTENDIO_PAGINA_RTA_ERROR:
             {
-                t_list* lista_paquete_memoria_leer_ok = recibir_paquete(socket_memoria_server);
-                valor_read_mem = *(uint32_t*)list_get(lista_paquete_memoria_leer_ok,2);
-                sem_post(&sem_esperando_read_mem);
-                list_destroy_and_destroy_elements(lista_paquete_memoria_leer_ok,free);
+                t_list* lista_paquete_contenido_pagina_error = recibir_paquete(socket_memoria_server);
+                error_contenido_pag_memoria = true;
+                log_trace(logger_cpu, "Hubo un error al momento de solicitar el contenido de la página");
+                sem_post(&sem_contenido_pag);
+                list_destroy_and_destroy_elements(lista_paquete_contenido_pagina_error, free);
                 break;
             }
-            case READ_MEMORIA_RTA_ERROR: 
+            case SOLICITUD_ENTRADA_TP_RTA_OK:
             {
-                t_list* lista_paquete_memoria_leer_error = recibir_paquete(socket_memoria_server);
-                error_read_memoria = true;
-                log_error(logger_cpu, "Error al leer en memoria");
-                sem_post(&sem_esperando_read_mem);                
+                t_list* lista_paquete_entrada_tp = recibir_paquete(socket_memoria_server);
+                marco_a_guardar = *(uint32_t*) list_get(lista_paquete_entrada_tp, 2);
+                sem_post(&sem_entrada_tp);
+                list_destroy_and_destroy_elements(lista_paquete_entrada_tp,free);
+                break;
+            }
+            case SOLICITUD_ENTRADA_TP_RTA_ERROR:
+            {
+                t_list* lista_paquete_entrada_tp_error = recibir_paquete(socket_memoria_server);
+                error_entrada_tp_memoria = true;
+                log_trace(logger_cpu, "Hubo un error al momento de solicitar la entrada de la tabla de páginas");
+                sem_post(&sem_entrada_tp);
+                list_destroy_and_destroy_elements(lista_paquete_entrada_tp_error, free);
+                break;
+            }
+            case VOLCAR_PAGINA_A_MEMORIA_RTA_OK:
+            {
+                t_list* lista_paquete_volcar_pagina = recibir_paquete(socket_memoria_server);
+                sem_post(&sem_volcar_pagina);
+                list_destroy_and_destroy_elements(lista_paquete_volcar_pagina,free);
+                break;
+                break;
+            }
+            case VOLCAR_PAGINA_A_MEMORIA_RTA_ERROR:
+            {
+                t_list* lista_paquete_volcar_pagina_error = recibir_paquete(socket_memoria_server);
+                log_trace(logger_cpu, "Hubo un error al momento de volcar página a memoria");
+                list_destroy_and_destroy_elements(lista_paquete_volcar_pagina_error, free);
                 break;
             }
             default:
