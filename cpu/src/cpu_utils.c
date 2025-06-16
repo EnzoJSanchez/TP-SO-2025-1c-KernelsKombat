@@ -128,7 +128,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     if (error_contenido_pag_memoria) return;
     if (error_entrada_tp_memoria) return;
     // Compruebo si el contenido esta en la cache
-    if (pos_pag_en_cache == -1) contenido_leido = leer_pag(&desplazamiento, tamanio, *contenido_recibido);
+    if (pos_pag_en_cache == -1) contenido_leido = leer_pag(&desplazamiento, tamanio, contenido_recibido);
     else contenido_leido = leer_pag(&desplazamiento, tamanio, cache[pos_pag_en_cache].contenido);
 
     printf("El valor leido es: %s", *contenido_leido);
@@ -142,7 +142,13 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
     int pos_pag_en_cache;
     
     realizar_traduccion(&nro_pag, &dir_fisica_result, &pos_pag_en_cache);
-    modificar_pag_en_cache(&desplazamiento, datos, &pos_pag_en_cache);
+    // Chequeo si hubo errores
+    if (error_contenido_pag_memoria) return;
+    if (error_entrada_tp_memoria) return;
+    // Compruebo si el contenido esta en la cache
+    if (pos_pag_en_cache == -1) modificar_pag_en_cache(&desplazamiento, datos, contenido_recibido);
+    else modificar_pag_en_cache(&desplazamiento, datos, cache[pos_pag_en_cache].contenido);
+    
 
     log_info(logger_cpu, "PID: %u - Acción: ESCRIBIR - Dirección Física: %s - Valor: %u", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
 }
@@ -533,7 +539,7 @@ void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guard
     return;
 }
 
-void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, int* pos_pag_en_cache) {
+void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, char* contenido) {
     int tam_valor_a_escribir = strlen(valor_a_escribir);
 
     if (desplazamiento + tam_valor_a_escribir > tam_pag) {
@@ -543,7 +549,7 @@ void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, int
 
     // Sobreescribo el contenido desde el desplazamiento
     memcpy(
-        cache[*pos_pag_en_cache].contenido + desplazamiento, 
+        contenido + desplazamiento, 
         valor_a_escribir, 
         tam_valor_a_escribir
     );
