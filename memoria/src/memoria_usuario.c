@@ -1,7 +1,84 @@
 #include "../include/memoria_usuario.h"
 
-void levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
+#define LONGITUD_MAX_LINEA 256
 
+op_code obtener_codigo_instruccion(char* codigo) {
+	if(string_equals_ignore_case(codigo, "NOOP")) 			return NOOP;
+	if(string_equals_ignore_case(codigo, "WRITE")) 		    return WRITE;
+	if(string_equals_ignore_case(codigo, "READ")) 		    return READ;
+	if(string_equals_ignore_case(codigo, "GOTO")) 			return GOTO;
+	if(string_equals_ignore_case(codigo, "INIT_PROC")) 		return INIT_PROC;
+	if(string_equals_ignore_case(codigo, "EXIT")) 		    return EXIT;
+	if(string_equals_ignore_case(codigo, "DUMP_MEMORY"))    return DUMP_MEMORY;
+	if(string_equals_ignore_case(codigo, "IO")) 		    return IO;
+	else									 			    return EXIT;
+}
+
+void levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
+    char* base_path = "src/archivos_prueba/";
+    char* nombre_archivo = valores_proceso->archivo_pseudocodigo;
+    char ruta_completa[512];
+    snprintf(ruta_completa, sizeof(ruta_completa), "%s%s", base_path, nombre_archivo);
+
+    char* path = malloc(strlen(ruta_completa) + 1); // +1 para el terminador nulo
+    if (path == NULL) {
+        perror("Error al asignar memoria");
+        return 1;
+    }
+    strcpy(path, ruta_completa);
+    
+    FILE *file = fopen(path, "r");
+    int index = 0;
+
+    if (file == NULL) {
+        log_error(logger_memoria,"Error al abrir el archivo");
+        return;
+    }
+
+    char line[LONGITUD_MAX_LINEA];
+
+    // Leo archivo línea por línea
+    while (fgets(line, sizeof(line), file) != NULL) {
+        // Creo un nodo instruccion por cada instruccion leida del archivo
+        t_instruccion* instruccion = malloc(sizeof(t_instruccion));
+
+        instruccion->pid = valores_proceso->pid;
+        instruccion->nro_instruccion = index;
+
+        // Eliminar el salto de línea al final, si existe
+        line[strcspn(line, "\n")] = '\0';
+
+        // Dividir la línea en tokens usando espacios como delimitadores
+        char *token = strtok(line," ");
+        op_code cod_instr = obtener_codigo_instruccion(token);
+
+        instruccion->codigo_instruccion = cod_instr;
+
+        token = strtok(NULL," ");
+        int i = 0; // Para recorrer el vector de parametros de la instrucción
+
+        while (token && i < 3) {
+            instruccion->parametro[i] = malloc(strlen(token) + 1);
+
+            strcpy(instruccion->parametro[i],token);
+
+            i++;
+            token = strtok(NULL," ");
+        }
+
+        for(i; i < 3;i++)
+            instruccion->parametro[i] = NULL;
+
+        list_add(instrucciones,instruccion);
+
+        loggear_instruccion(instruccion);
+
+        index++;
+    }
+
+    fclose(file);
+
+    return;
 }
 
 int paginas_proceso(int tamanio_proceso) {
@@ -110,9 +187,12 @@ void inicializar_proceso(t_m_crear_proceso* valores_proceso) {
         pagina->presencia = 1;
     }
 
-    // levantar_instrucciones(valores_proceso);
+    levantar_instrucciones(valores_proceso);
 
-    log_info(logger_memoria,"Se crearon %d paginas",cant_paginas);
+    if(cant_paginas == 1)
+        log_info(logger_memoria,"Se creo %d pagina",cant_paginas);
+    else
+        log_info(logger_memoria,"Se crearon %d paginas",cant_paginas);
 
     return;
 }
