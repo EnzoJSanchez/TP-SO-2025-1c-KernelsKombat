@@ -30,9 +30,9 @@ typedef struct{
 
 //struct para deserializar/serializar al crear proceso
 typedef struct{
-    uint32_t pid;                     //pcb del proceso
-    uint32_t tamanio_proceso;         //tamanio del proceso
-    char *archivo_pseudocodigo;     //nombre del archivo de pseudocodigo
+    uint32_t pid;
+    uint32_t tamanio_proceso;
+    char *archivo_pseudocodigo;
 } t_m_crear_proceso;
 
 typedef struct {
@@ -48,7 +48,6 @@ typedef struct {
 	uint8_t uso;
 	uint8_t modificado;
 	uint8_t numero_pagina;
-	uint8_t instante_carga_frame;
 } t_pagina;
 
 typedef struct{
@@ -57,7 +56,8 @@ typedef struct{
 }t_proceso_memoria;
 
 typedef struct {
-	t_list* paginas;
+	int nivel;
+    void** entrada;
 } t_tabla_paginas;
 
 //----------------------------------Variables Externs-------------------------

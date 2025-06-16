@@ -1,5 +1,9 @@
 #include "../include/memoria_usuario.h"
 
+void levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
+
+}
+
 int paginas_proceso(int tamanio_proceso) {
     if((tamanio_proceso % cfg_memoria->TAM_PAGINA) == 0)
         return tamanio_proceso / cfg_memoria->TAM_PAGINA;
@@ -24,6 +28,8 @@ int paginas_tabla_paginas(int paginas_para_proceso) {
         // Luego de la primera iteración, necesito calcular cuántas páginas necesito para almacenar cada nivel de cada tabla de páginas
         paginas_para_proceso = paginas_por_nivel;
     }
+
+    return paginas_necesarias;
 }
 
 unsigned int cant_paginas_necesarias(tamanio_proceso) {
@@ -31,10 +37,10 @@ unsigned int cant_paginas_necesarias(tamanio_proceso) {
     int paginas_para_proceso = paginas_proceso(tamanio_proceso);
 
     // Calculo las páginas que necesito para almacenar las tablas de páginas del proceso
-    int paginas_para_tablas_de_paginas = paginas_tabla_paginas(paginas_para_proceso);
+    // int paginas_para_tablas_de_paginas = paginas_tabla_paginas(paginas_para_proceso);
 
 
-    return paginas_para_proceso + paginas_para_tablas_de_paginas;
+    return paginas_para_proceso; // + paginas_para_tablas_de_paginas; Comento esto suponiendo que las tablas de páginas no deben ir en los frames sino aparte
 }
 
 int marcos_disponibles() {
@@ -61,10 +67,54 @@ bool hay_espacio_disponible(t_m_crear_proceso* valores_proceso) {
         return false;
 }
 
+uint32_t asignar_marco(t_pagina* pagina) {
+    t_list_iterator *i_marcos = list_iterator_create(bitmap_marcos);
+    t_marco* marco;
+    uint32_t nro_marco = -1;
+
+    while (list_iterator_has_next(i_marcos)) {
+        marco = list_iterator_next(i_marcos);
+
+        if (marco->libre == 1) {
+            marco->pid = pagina->pid;
+	        marco->libre = 0;
+	        nro_marco = marco->numero;
+            
+            break;
+        } 
+    }
+
+    list_iterator_destroy(i_marcos);
+
+    return nro_marco;
+}
+
+void crear_tabla_de_paginas() {
+    return;
+}
+
 void inicializar_proceso(t_m_crear_proceso* valores_proceso) {
     //int cant_niveles = config_get_int_value(cfg_memoria,"CANTIDAD_NIVELES");
+    int cant_paginas = cant_paginas_necesarias(valores_proceso->tamanio_proceso);
 
+    // crear_tablas_de_paginas();
 
+    for(int i = 0; i < cant_paginas; i++) {
+        t_pagina* pagina = malloc(sizeof(t_pagina));
+
+        pagina->pid = valores_proceso->pid;
+	    pagina->uso = 0;
+	    pagina->modificado = 0;
+	    pagina->numero_pagina = i;
+        pagina->marco = asignar_marco(pagina);
+        pagina->presencia = 1;
+    }
+
+    // levantar_instrucciones(valores_proceso);
 
     return;
+}
+
+void finalizar_proceso(t_m_crear_proceso* valores_proceso) {
+
 }
