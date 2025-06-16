@@ -99,12 +99,12 @@ t_tlb busqueda_lineal_tlb(int* pos_pag);
 void iniciar_cache(void);
 void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada);
 bool is_cache_hit(uint32_t* nro_pag, int* pos);
-bool is_cache_full(uint32_t* nro_pag, char* contenido);
-void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar);
-void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar);
-void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar);
+bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache);
+void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
+void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
+void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
 void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, int *pos_pag_en_cache);
-char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, int* pos_pag_en_cache);
+char* leer_pag(uint32_t* desplazamiento, char* tamanio, char* contenido);
 void vaciar_cache(void);
 
 

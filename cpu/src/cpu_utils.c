@@ -120,11 +120,16 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     uint32_t dir_fisica_result;
     uint32_t nro_pag = floor(*dir_logica / tam_pag);
     uint32_t desplazamiento = *dir_logica % tam_pag;
-    int pos_pag_en_cache;
+    int pos_pag_en_cache = -1;
     char* contenido_leido;
 
-    realizar_traduccion(&nro_pag, dir_logica, &pos_pag_en_cache);
-    contenido_leido = leer_pag_en_cache(&desplazamiento, tamanio, &pos_pag_en_cache);
+    realizar_traduccion(&nro_pag, &dir_fisica_result, &pos_pag_en_cache);
+    // Chequeo si hubo errores
+    if (error_contenido_pag_memoria) return;
+    if (error_entrada_tp_memoria) return;
+    // Compruebo si el contenido esta en la cache
+    if (pos_pag_en_cache == -1) contenido_leido = leer_pag(&desplazamiento, tamanio, *contenido_recibido);
+    else contenido_leido = leer_pag(&desplazamiento, tamanio, cache[pos_pag_en_cache].contenido);
 
     printf("El valor leido es: %s", *contenido_leido);
     log_info(logger_cpu, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result, *contenido_leido); //LOG OBLIGATORIO
@@ -136,7 +141,7 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
     uint32_t desplazamiento = *dir_logica % tam_pag;
     int pos_pag_en_cache;
     
-    realizar_traduccion(&nro_pag, dir_logica, &pos_pag_en_cache);
+    realizar_traduccion(&nro_pag, &dir_fisica_result, &pos_pag_en_cache);
     modificar_pag_en_cache(&desplazamiento, datos, &pos_pag_en_cache);
 
     log_info(logger_cpu, "PID: %u - Acción: ESCRIBIR - Dirección Física: %s - Valor: %u", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
@@ -144,8 +149,8 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
 
 void goto_inst(char *valor, t_proceso* proceso, int conexion){
     log_trace(logger_cpu, "Muevo el PC de %d a %s", proceso->pc, *valor);
-    int valor_num = (int) strtoul(valor, NULL, 10);
-    strcpy(proceso->pc, valor_num);
+    uint32_t valor_num = (uint32_t) strtoul(valor, NULL, 10);
+    proceso_actual->pc = valor_num;
 }
 
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
@@ -443,13 +448,14 @@ bool is_cache_hit(uint32_t* nro_pag, int* pos){
     return false;
 }
 
-bool is_cache_full(uint32_t* nro_pag, char* contenido){
+bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache){
     bool pag_encontrada = false;
     int entrada = 0;
     
     while(!pag_encontrada){
         if(cache[entrada].validez == 0){
             agregar_a_cache(nro_pag, contenido, entrada);
+            pos_pag_en_cache = entrada;
             return false;
         }
         entrada++;
@@ -457,19 +463,19 @@ bool is_cache_full(uint32_t* nro_pag, char* contenido){
     return true;
 }
 
-void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar){
+void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
     if(strcmp(cfg_cpu->REEMPLAZO_CACHE, "CLOCK") == 0){
-        ejecutar_algoritmo_clock(&pag_a_guardar, &contenido_a_guardar);
+        ejecutar_algoritmo_clock(&pag_a_guardar, &contenido_a_guardar, &pos_pag_en_cache);
         return;
     }
     if(strcmp(cfg_cpu->REEMPLAZO_CACHE, "CLOCK-M") == 0){
-        ejecutar_algoritmo_clock_m(&pag_a_guardar, &contenido_a_guardar);
+        ejecutar_algoritmo_clock_m(&pag_a_guardar, &contenido_a_guardar, &pos_pag_en_cache);
         return;
     }
     log_warning(logger_cpu, "Algoritmo de reemplazo desconocido");
 }
 
-void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar){
+void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
     bool victima_encontrada = false;
 
     while(!victima_encontrada){
@@ -477,6 +483,7 @@ void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar
             if (cache[*puntero_cache].modificado == 1) {
                 volcar_pag_a_memoria(pag_a_guardar, contenido_a_guardar);
                 victima_encontrada = true;
+                pos_pag_en_cache = *puntero_cache;
                 sem_wait(&sem_volcar_pagina);
             }
         }
@@ -493,13 +500,14 @@ void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar
     return;
 }
 
-void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar){
+void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
     bool victima_encontrada = false;
 
     while(!victima_encontrada){
         if (cache[*puntero_cache].uso == 0 && cache[*puntero_cache].modificado == 0 && cache[*puntero_cache].validez == 1){
             if (cache[*puntero_cache].modificado == 1) {
                 victima_encontrada = true;
+                pos_pag_en_cache = *puntero_cache;
                 volcar_pag_a_memoria(pag_a_guardar, contenido_a_guardar);
                 sem_wait(&sem_volcar_pagina);
             }
@@ -507,6 +515,7 @@ void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guard
         if (cache[*puntero_cache].uso == 0 && cache[*puntero_cache].modificado == 1 && cache[*puntero_cache].validez == 1){
             if (cache[*puntero_cache].modificado == 1) {
                 victima_encontrada = true;
+                pos_pag_en_cache = *puntero_cache;
                 volcar_pag_a_memoria(pag_a_guardar, contenido_a_guardar);
                 sem_wait(&sem_volcar_pagina);
             }
@@ -543,22 +552,22 @@ void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, int
     // cache[*pos_pag_en_cache].contenido[desplazamiento + tam_valor_a_escribir] = '\0';
 }
 
-char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, int* pos_pag_en_cache){
+char* leer_pag(uint32_t* desplazamiento, char* tamanio, char* contenido){
     char* endptr;
     uint32_t tam_contenido_leido = (uint32_t) strtoul(tamanio, &endptr, 10);
-    char* contenido;
+    char* contenido_leido;
 
     if (desplazamiento + tam_contenido_leido > tam_pag) {
         log_trace(logger_cpu, "El tamaño de los valores a escribir excede el tamaño de página");
         return;
     }
 
-    memcpy(contenido, cache[*pos_pag_en_cache].contenido + *desplazamiento, tam_contenido_leido);
+    memcpy(contenido_leido, contenido + *desplazamiento, tam_contenido_leido);
     
     // Agrego un null-terminator
     // cache[*pos_pag_en_cache].contenido[desplazamiento + tam_contenido_leido] = '\0';
 
-    return contenido;
+    return contenido_leido;
 }
 
 void vaciar_cache(void){
@@ -579,27 +588,27 @@ void realizar_traduccion(const uint32_t* nro_pag, uint32_t* dir_fisica_result, i
     if (tlb_habilitada && is_tlb_hit(&nro_pag, &marco_tlb)){
         pedir_contenido_a_memoria(&marco_tlb);
         sem_wait(&sem_contenido_pag);
-        if (error_contenido_pag_memoria)return;
-        if (!cache_habilitada) return; 
-        if (is_cache_full(nro_pag, contenido_recibido)){
-            reemplazar_en_cache(nro_pag, contenido_recibido);
+        // TODO: tratar el error
+        if (error_contenido_pag_memoria || !cache_habilitada) return; 
+        if (is_cache_full(&nro_pag, contenido_recibido, &pos_pag_en_cache)){
+            reemplazar_en_cache(&nro_pag, contenido_recibido, &pos_pag_en_cache);
         }
         return;
     }
     
-    // Utilizo MMU 
+    // Utilizo MMU
     mmu_calcular_marco(&nro_pag);
     // Guardo marco en TLB
-    if (tlb_habilitada && is_tlb_full(nro_pag, marco_a_guardar)){
-        reemplazar_en_tlb(nro_pag, marco_a_guardar);
+    if (tlb_habilitada && is_tlb_full(&nro_pag, marco_a_guardar)){
+        reemplazar_en_tlb(&nro_pag, marco_a_guardar);
     }
     // Guardo contenido en Cache
     pedir_contenido_a_memoria(marco_a_guardar);
     sem_wait(&sem_contenido_pag);
-    if (error_contenido_pag_memoria)return;
-    if (!cache_habilitada) return;
-    if (is_cache_full(nro_pag, contenido_recibido)){
-        reemplazar_en_cache(nro_pag, contenido_recibido);
+    // TODO: tratar el error
+    if (error_contenido_pag_memoria || !cache_habilitada) return;
+    if (is_cache_full(&nro_pag, contenido_recibido, &pos_pag_en_cache)){
+        reemplazar_en_cache(&nro_pag, contenido_recibido, &pos_pag_en_cache);
     }
 }
 
