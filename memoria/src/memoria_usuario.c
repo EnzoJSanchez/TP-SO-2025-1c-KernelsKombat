@@ -112,6 +112,8 @@ void inicializar_proceso(t_m_crear_proceso* valores_proceso) {
 
     // levantar_instrucciones(valores_proceso);
 
+    log_info(logger_memoria,"Se crearon %d paginas",cant_paginas);
+
     return;
 }
 

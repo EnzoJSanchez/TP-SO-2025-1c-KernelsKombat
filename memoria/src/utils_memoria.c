@@ -18,12 +18,13 @@ void enviar_respuesta_iniciar_proceso(t_m_crear_proceso* crear_proceso ,int sock
  
     paquete_crear_proceso = crear_paquete(cod_ope);
  
-     agregar_a_paquete(paquete_crear_proceso, &crear_proceso->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_crear_proceso, &crear_proceso->pid,  sizeof(uint32_t));
      
-    enviar_paquete(paquete_crear_proceso, socket_kernel);   
-    log_trace(logger_memoria,"Proceso enviado: %i\n", crear_proceso->pid); 
+    enviar_paquete(paquete_crear_proceso, socket_kernel);
+
     eliminar_paquete(paquete_crear_proceso);
-    log_trace(logger_memoria,"PAQUETE ELIMINADO\n"); 
+
+	log_info(logger_memoria,"Se notifico a Kernel correctamente \n");
 }
 
 /*---------------------------- CPU-------------------------*/

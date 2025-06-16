@@ -112,7 +112,7 @@ void memoria_atender_kernel(void *socket) {
 				}
 				break;
 			case INICIAR_PROCESO:
-				log_info(logger_memoria, "Llego un proceso nuevo. \n");
+				log_info(logger_memoria, "Llego un proceso nuevo \n");
 				t_list* valores_pcb = recibir_paquete(fd_kernel);
 
 				if (valores_pcb == NULL) {
@@ -123,11 +123,14 @@ void memoria_atender_kernel(void *socket) {
 				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_pcb);
 				
 				if(hay_espacio_disponible(iniciar_proceso)) {
-					log_info(logger_memoria, "Inicializando proceso \n");
+					log_info(logger_memoria, "Hay espacio disponible. Inicializando proceso...");
 					inicializar_proceso(iniciar_proceso);
+					log_trace(logger_memoria, "PID: %d - Proceso creado - Tamanio: %d",iniciar_proceso->pid,iniciar_proceso->tamanio_proceso);
 					enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_OK);
-				} else
+				} else {
+					log_error(logger_memoria, "No hay espacio suficiente");
 					enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_ERROR);
+				}
 				
 				free(iniciar_proceso);
 				list_destroy_and_destroy_elements(valores_pcb, free);
