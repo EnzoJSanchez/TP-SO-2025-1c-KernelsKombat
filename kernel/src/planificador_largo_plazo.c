@@ -85,7 +85,7 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
         t_pcb* pcb = (t_pcb*)list_remove(lista_origen, 0);
         
         // MÉTRICAS
-        actualizar_metrica_estado(pcb, nuevo_estado);
+        actualizar_metrica_estado(pcb->metricasDeEstado, nuevo_estado);
         uint64_t tiempo_ms = 0;
         if(pcb->cronometro_estado !=NULL){  // TODO : probar metricas
             tiempo_ms = temporal_gettime(pcb->cronometro_estado);

@@ -9,6 +9,7 @@ t_pcb* crear_pcb(int tam_proceso,char* archivo_instrucciones) {
     pcb->estimacion_rafaga = 200; //TODO: Asignar estamicacion correcta
     pcb->tiempo_restante = 0.0;
     pcb->pid=contador_pid;
+    pcb->pc = 0;
     contador_pid++;
     pcb->cronometro_estado = temporal_create();
     pcb->ruta_pseudocodigo=strdup(archivo_instrucciones);
