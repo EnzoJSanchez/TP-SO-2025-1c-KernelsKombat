@@ -71,10 +71,10 @@ int recibir_datos(int socket_fd, void *dest, uint32_t size) {
 	return recv(socket_fd, dest, size, MSG_WAITALL);
 }
 
-uint8_t recibir_operacion(int socket_cliente) {
-	uint8_t codigo_operacion;
+int recibir_operacion(int socket_cliente) {
+	int codigo_operacion;
 
-	if(recibir_datos(socket_cliente, &codigo_operacion, sizeof(uint8_t)) <= 0) {
+	if(recibir_datos(socket_cliente, &codigo_operacion, sizeof(int)) <= 0) {
 		return -1;
 	}
 
