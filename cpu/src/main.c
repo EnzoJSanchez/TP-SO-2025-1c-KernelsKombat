@@ -7,7 +7,7 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
     */
-    path_config = "config/cpu.config"; //argv[0];
+    path_config = "config/cpu.config";//argv[0];
     cpu_nombre = "CPU";//argv[1];
 
     
@@ -19,7 +19,6 @@ int main(int argc, char *argv[])
     }
 
     log_trace(logger_cpu, "Iniciando %s", cpu_nombre);
-    path_config = "config/cpu.config";
 
     //////////////////////////// CONEXIÓN CON MEMORIA ////////////////////////////
     log_trace(logger_cpu, "Crea la conexion con memoria");

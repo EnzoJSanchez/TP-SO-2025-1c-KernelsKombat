@@ -80,10 +80,11 @@ void finalizar_conexion(int socket){
 
 void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado) {
     //TODO: Manejo de metricas
+
     if (!list_is_empty(lista_origen)) {
         sem_wait(sem_origen);
         t_pcb* pcb = (t_pcb*)list_remove(lista_origen, 0);
-        
+        char* estado_anterior = estado_to_string(pcb->estado);
         // MÉTRICAS
         actualizar_metrica_estado(pcb->metricasDeEstado, nuevo_estado);
         uint64_t tiempo_ms = 0;
@@ -96,15 +97,14 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
 
         // Iniciar nuevo cronómetro para el estado actual
         pcb->cronometro_estado = temporal_create();
-
+        
         sem_post(sem_origen);
         if (nuevo_estado == EXIT){
-            log_info(logger_kernel, "Hilo con PID %d movido a la lista EXIT", pcb->pid);
-            //aca deberia mandar a memoria la eliminacion del hilo
-            //TODO: Enviar finalizacion a memoria
-            // pthread_t hilo_manejo_exit;
-            // pthread_create(&hilo_manejo_exit,NULL,enviar_a_memoria_proceso_saliente,(void*)pcb);
-            // pthread_detach(hilo_manejo_exit);
+
+            log_info(logger_kernel, "## (<%d>) - Finaliza el proceso", pcb->pid);
+            pthread_t hilo_manejo_exit;
+            pthread_create(&hilo_manejo_exit,NULL,enviar_a_memoria_proceso_saliente,(void*)pcb);
+            pthread_detach(hilo_manejo_exit);
             
         }else{
             sem_wait(sem_destino);
@@ -113,16 +113,16 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
             sem_post(sem_destino);
 
         if (nuevo_estado == NEW) {
-            log_info(logger_kernel, "Hilo con PID %d movido a la lista NEW", pcb->pid);
+            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <NEW>", pcb->pid, estado_anterior);
         }
         else if(nuevo_estado == READY){
-            log_info(logger_kernel, "Hilo con PID %d movido a la lista READY", pcb->pid);
+            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <READY>", pcb->pid, estado_anterior);
         }
         else if(nuevo_estado == EXEC){
-            log_info(logger_kernel, "Hilo con PID %d movido a la lista EXEC",pcb->pid);
+            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <EXEC>", pcb->pid, estado_anterior);
         }
         else if(nuevo_estado == BLOCKED){
-            log_info(logger_kernel, "Hilo con PID %d movido a la lista BLOCKED", pcb->pid);
+            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <BLOCKED>", pcb->pid, estado_anterior);
         }else 
             log_info(logger_kernel, "No hay hilos en la lista origen");
         }
@@ -190,4 +190,43 @@ int comparar_por_tamanio(void* pcb1, void* pcb2) {
     if (p1->tamanio_proceso < p2->tamanio_proceso) return -1;
     if (p1->tamanio_proceso > p2->tamanio_proceso) return 1;
     return 0;
+}
+
+void loguear_metricas(t_pcb* pcb) {
+    uint64_t tiempo_new, tiempo_ready,tiempo_exit,tiempo_blocked,tiempo_exec;
+    int cant_new,cant_ready,cant_exit,cant_blocked,cant_exec;
+
+    for (int i = 0; i < list_size(pcb->metricasDeEstado); i++) {
+        metrica_estado_t* me = list_get(pcb->metricasDeEstado, i);
+        switch (me->estado) {
+            case NEW:     cant_new = me->cantidad; break;
+            case READY:   cant_ready = me->cantidad; break;
+            case EXIT:    cant_exit = me->cantidad; break;
+            case BLOCKED: cant_blocked = me->cantidad; break;
+            case EXEC:    cant_exec = me->cantidad; break;
+            default: break;
+        }
+    }
+
+    // Tiempos
+    for (int j = 0; j < list_size(pcb->metricasDeTiempo); j++) {
+        metrica_tiempo_t* mt = list_get(pcb->metricasDeTiempo, j);
+        switch (mt->estado) {
+            case NEW:     tiempo_new = mt->tiempo_ms; break;
+            case READY:   tiempo_ready = mt->tiempo_ms; break;
+            case EXIT:    tiempo_exit = mt->tiempo_ms; break;
+            case BLOCKED: tiempo_blocked = mt->tiempo_ms; break;
+            case EXEC:    tiempo_exec = mt->tiempo_ms; break;
+            default: break;
+        }
+    }
+    log_info(logger_kernel,
+             "## (%d) - Métricas de estado: NEW (%d) (%lums), READY (%d) (%lums), EXEC (%d) (%lums), BLOCKED (%d) (%lums), EXIT (%d) (%lums)",
+             pcb->pid,
+             cant_new, tiempo_new,
+             cant_ready, tiempo_ready,
+             cant_exec, tiempo_exec,
+             cant_blocked, tiempo_blocked,
+             cant_exit, tiempo_exit);
+
 }

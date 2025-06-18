@@ -13,8 +13,6 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
         list_add(lista_new,pcb_nuevo); // TODO: mover_proceso();
     sem_post(&(semaforos->mutex_lista_new));
 
-    log_trace(logger_kernel, "nuevo proceso con pid %d",pcb_nuevo->pid);
-
     log_info(logger_kernel,"## (<PID>:%d) Se crea el proceso - Estado: NEW",pcb_nuevo->pid);
 
     sem_post(&(semaforos->sem_procesos_new));
@@ -97,7 +95,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
         sem_post(&(semaforos->espacio_en_cpu));
  
         agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
-        //log_info(logger_kernel,"## (<%d>)- Bloqueado por: <IO>",pcb->pid);
+        log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pcb->pid,nombre_io);
 
         sem_wait(&(semaforos->mutex_lista_espera_io));
         t_pcb* pcb_io=list_get(lista_espera_io,0);

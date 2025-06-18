@@ -62,7 +62,7 @@ typedef struct {
 
 typedef struct {
     t_estado estado;
-    long tiempo_ms;
+    uint64_t tiempo_ms;
 } metrica_tiempo_t;
 typedef struct{
     char* nombre;

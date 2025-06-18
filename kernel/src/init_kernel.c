@@ -179,6 +179,7 @@ void procesar_conexion_dispatch()
 
             enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
             list_destroy_and_destroy_elements(param_creacion, free);
+            log_info(logger_kernel,"## (%d) - Solicitó syscall: INIT_PROC", sigue_ejecutando->pid);
 
             break;
         case PROCESO_SALIR:
@@ -347,7 +348,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
         t_pcb* pcb = list_get(io_encontrada->lista_procesos_bloqueados, i);
         if (pcb->pid == pid) {
             list_remove(io_encontrada->lista_procesos_bloqueados, i);
-            log_info(logger_kernel, "Proceso con PID %d desbloqueado de IO '%s'", pid, io_encontrada->nombre);
+            log_info(logger_kernel, "## (<%d>) finalizó IO y pasa a READY", pid);
             sem_post(&semaforos->mutex_lista_espera_io);
 
             pasar_blocked_a_ready();

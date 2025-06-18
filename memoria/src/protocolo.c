@@ -156,6 +156,21 @@ void memoria_atender_kernel(void *socket) {
 				free(iniciar_proceso);
 				list_destroy_and_destroy_elements(valores_ini_proceso, free);
 				break;
+			case FINALIZAR_PROCESO:
+				log_trace(logger_memoria, "Recibí FINALIZAR_PROCESO \n");
+				t_list* valores_fin_proceso = recibir_paquete(fd_kernel);
+
+				if (valores_fin_proceso == NULL) {
+					log_error(logger_memoria, "Error al recibir paquete");
+					break;
+					}
+				uint32_t pid_proceso_a_finalizar = deserializar_finalizar_proceso(valores_fin_proceso);
+						
+				enviar_respuesta_finalizar_proceso(pid_proceso_a_finalizar, fd_kernel,FINALIZAR_PROCESO_RTA_OK);
+
+				log_trace(logger_memoria, "enviada respuesta de FINALIZAR_PROCESO_RTA \n");
+				list_destroy_and_destroy_elements(valores_fin_proceso, free);
+			    break;
 
 			case SOLICITUD_ESPACIO_LIBRE:
 				log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
