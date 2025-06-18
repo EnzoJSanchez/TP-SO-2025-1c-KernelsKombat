@@ -151,7 +151,7 @@ void memoria_atender_kernel(void *socket) {
 				break;
 
 			default:
-				//log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
+				log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
 				break;
 		}
 	}

@@ -67,22 +67,18 @@ int esperar_cliente(t_log* logger, const char* name, int socket_servidor) {
 }
 
 
-int recibir_operacion(int socket_cliente) // modificar 
-{
-	int cod_op;
-	
-	recv(socket_cliente, &cod_op, sizeof(uint32_t), MSG_WAITALL);
-	return cod_op;
-	/*
-	if( > 0){
-		return cod_op;
-	}
-	
-	else
-	{
-		close(socket_cliente);
+int recibir_datos(int socket_fd, void *dest, uint32_t size) {
+	return recv(socket_fd, dest, size, MSG_WAITALL);
+}
+
+uint8_t recibir_operacion(int socket_cliente) {
+	uint8_t codigo_operacion;
+
+	if(recibir_datos(socket_cliente, &codigo_operacion, sizeof(uint8_t)) <= 0) {
 		return -1;
-	}*/
+	}
+
+	return codigo_operacion;
 }
 
 void* recibir_buffer(int* size, int socket_cliente)  
