@@ -8,7 +8,7 @@
 #include "../include/init_memoria.h"
 #include "../include/utils_memoria.h"
 
-void memoria_atender_cpu();
+void memoria_atender_cpu(void* param);
 void memoria_atender_kernel(void* arg);
 
 
