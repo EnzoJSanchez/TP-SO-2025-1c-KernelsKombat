@@ -86,6 +86,8 @@ typedef  enum
     PEDIDO_MEMORY_DUMP_RTA_OK,
     PEDIDO_MEMORY_DUMP_RTA_ERROR,
     SOLICITUD_ESPACIO_LIBRE,
+    PASAR_A_SWAP,
+    PASAR_A_SWAP_RTA_OK,
 
 //---------------FILESYSTEM-MEMORIA-------------------
     CREACION_DUMP,

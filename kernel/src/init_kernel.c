@@ -48,6 +48,8 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_exit), 0, 1);
     sem_init(&(semaforos->mutex_lista_exec), 0, 1);
     sem_init(&(semaforos->mutex_lista_blocked), 0, 1);
+    sem_init(&(semaforos->mutex_lista_susblocked), 0, 1);
+    sem_init(&(semaforos->mutex_lista_susready), 0, 1);
     sem_init(&(semaforos->inicializar_planificador), 0, 0);
     sem_init(&(semaforos->sem_procesos_new), 0, 0);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);

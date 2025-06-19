@@ -27,6 +27,16 @@ void enviar_solicitud_espacio_a_memoria(t_pcb* pcb,int socket){
     log_warning(logger_kernel,"envio a memoria crear proceso:%d, tamanio:%d",pcb->pid,pcb->tamanio_proceso);
     eliminar_paquete(paquete_a_enviar);
 }
+void enviar_notificacion_cambio_swap_a_memoria(t_pcb* pcb, int socket){
+    t_paquete* paquete_a_enviar=crear_paquete(PASAR_A_SWAP);
+    agregar_a_paquete(paquete_a_enviar,&(pcb->pid),sizeof(uint32_t));
+
+    agregar_a_paquete(paquete_a_enviar,&(pcb->tamanio_proceso),sizeof(uint32_t));
+    enviar_paquete(paquete_a_enviar,socket);
+    log_warning(logger_kernel,"Notifico a memoria cambio a swap:%d, tamanio:%d",pcb->pid,pcb->tamanio_proceso);
+    eliminar_paquete(paquete_a_enviar);
+}
+
 
 int recibir_resp_de_memoria_a_solicitud(int socket_memoria){
     int cod=-1;

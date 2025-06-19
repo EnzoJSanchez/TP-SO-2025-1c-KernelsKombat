@@ -6,7 +6,7 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
      pcb_nuevo= crear_pcb(tam_proceso,ruta_instrucciones);
 
     sem_wait(&(semaforos->mutex_lista_global_procesos));
-         list_add(lista_procesos_global,pcb_nuevo);
+        list_add(lista_procesos_global,pcb_nuevo);
     sem_post(&(semaforos->mutex_lista_global_procesos));
 
     sem_wait(&(semaforos->mutex_lista_new));

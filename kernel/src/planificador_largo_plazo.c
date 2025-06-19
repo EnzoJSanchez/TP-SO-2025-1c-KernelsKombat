@@ -6,6 +6,8 @@ t_list* lista_ready;
 t_list* lista_exec;
 t_list* lista_blocked;
 t_list* lista_exit;
+t_list* lista_suspblocked;
+t_list* lista_suspready;
 t_list* lista_procesos_global;
 t_list* lista_espera_io;
 t_list* lista_mutex;
@@ -16,6 +18,8 @@ void inicializar_listas() {
     lista_exec = list_create();
     lista_exit = list_create();
     lista_blocked = list_create();
+    lista_suspblocked = list_create();
+    lista_suspready = list_create();
     lista_procesos_global=list_create();
     lista_espera_io = list_create();
     lista_mutex = list_create();
@@ -79,13 +83,12 @@ void finalizar_conexion(int socket){
 }
 
 void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado) {
-    //TODO: Manejo de metricas
 
     if (!list_is_empty(lista_origen)) {
         sem_wait(sem_origen);
         t_pcb* pcb = (t_pcb*)list_remove(lista_origen, 0);
         char* estado_anterior = estado_to_string(pcb->estado);
-        // MÉTRICAS
+        
         actualizar_metrica_estado(pcb->metricasDeEstado, nuevo_estado);
         uint64_t tiempo_ms = 0;
         if(pcb->cronometro_estado !=NULL){  // TODO : probar metricas
@@ -95,11 +98,10 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
 
         actualizar_metrica_tiempo(pcb->metricasDeTiempo, pcb->estado, tiempo_ms);
 
-        // Iniciar nuevo cronómetro para el estado actual
         pcb->cronometro_estado = temporal_create();
         
         sem_post(sem_origen);
-        if (nuevo_estado == EXIT){
+        if (nuevo_estado == EXITT){
 
             log_info(logger_kernel, "## (<%d>) - Finaliza el proceso", pcb->pid);
             pthread_t hilo_manejo_exit;
@@ -123,7 +125,18 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
         }
         else if(nuevo_estado == BLOCKED){
             log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <BLOCKED>", pcb->pid, estado_anterior);
-        }else 
+            
+            pthread_t hilo_suspension;
+            pthread_create(&hilo_suspension, NULL, evaluar_suspension, (void*)pcb);
+            pthread_detach(hilo_suspension);
+        }
+        else if(nuevo_estado == SUSPBLOCKED){
+            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <SUSPEND BLOCKED>", pcb->pid, estado_anterior);
+        }
+        else if(nuevo_estado == SUSPREADY){
+            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <SUSPEND READY>", pcb->pid, estado_anterior);
+        }
+        else 
             log_info(logger_kernel, "No hay hilos en la lista origen");
         }
     }
@@ -139,7 +152,9 @@ char* estado_to_string(t_estado estado) {
         case READY: return "READY";
         case EXEC: return "EXEC";
         case BLOCKED: return "BLOCKED";
-        case EXIT: return "EXIT";
+        case EXITT: return "EXITT";
+        case SUSPREADY : return "SUSPREADY";
+        case SUSPBLOCKED : return "SUSPBLOCKED";
         default: return "DESCONOCIDO";
     }
 }
@@ -193,40 +208,45 @@ int comparar_por_tamanio(void* pcb1, void* pcb2) {
 }
 
 void loguear_metricas(t_pcb* pcb) {
-    uint64_t tiempo_new, tiempo_ready,tiempo_exit,tiempo_blocked,tiempo_exec;
-    int cant_new,cant_ready,cant_exit,cant_blocked,cant_exec;
+    uint64_t tiempo_new = 0, tiempo_ready = 0, tiempo_exit = 0, tiempo_blocked = 0, tiempo_exec = 0, tiempo_suspblocked = 0, tiempo_suspready = 0;
+    int cant_new = 0, cant_ready = 0, cant_exit = 0, cant_blocked = 0, cant_exec = 0, cant_suspready = 0, cant_suspblocked = 0;
 
     for (int i = 0; i < list_size(pcb->metricasDeEstado); i++) {
         metrica_estado_t* me = list_get(pcb->metricasDeEstado, i);
         switch (me->estado) {
-            case NEW:     cant_new = me->cantidad; break;
-            case READY:   cant_ready = me->cantidad; break;
-            case EXIT:    cant_exit = me->cantidad; break;
-            case BLOCKED: cant_blocked = me->cantidad; break;
-            case EXEC:    cant_exec = me->cantidad; break;
+            case NEW:         cant_new = me->cantidad; break;
+            case READY:       cant_ready = me->cantidad; break;
+            case EXITT:        cant_exit = me->cantidad; break;
+            case BLOCKED:     cant_blocked = me->cantidad; break;
+            case SUSPBLOCKED: cant_suspblocked = me->cantidad; break;
+            case SUSPREADY:   cant_suspready = me->cantidad; break;
+            case EXEC:        cant_exec = me->cantidad; break;
             default: break;
         }
     }
 
-    // Tiempos
     for (int j = 0; j < list_size(pcb->metricasDeTiempo); j++) {
         metrica_tiempo_t* mt = list_get(pcb->metricasDeTiempo, j);
         switch (mt->estado) {
-            case NEW:     tiempo_new = mt->tiempo_ms; break;
-            case READY:   tiempo_ready = mt->tiempo_ms; break;
-            case EXIT:    tiempo_exit = mt->tiempo_ms; break;
-            case BLOCKED: tiempo_blocked = mt->tiempo_ms; break;
-            case EXEC:    tiempo_exec = mt->tiempo_ms; break;
+            case NEW:         tiempo_new = mt->tiempo_ms; break;
+            case READY:       tiempo_ready = mt->tiempo_ms; break;
+            case EXIT:        tiempo_exit = mt->tiempo_ms; break;
+            case BLOCKED:     tiempo_blocked = mt->tiempo_ms; break;
+            case SUSPBLOCKED: tiempo_suspblocked = mt->tiempo_ms; break;
+            case SUSPREADY:   tiempo_suspready = mt->tiempo_ms; break;
+            case EXEC:        tiempo_exec = mt->tiempo_ms; break;
             default: break;
         }
     }
+
     log_info(logger_kernel,
-             "## (%d) - Métricas de estado: NEW (%d) (%lums), READY (%d) (%lums), EXEC (%d) (%lums), BLOCKED (%d) (%lums), EXIT (%d) (%lums)",
+             "## (%d) - Métricas de estado: NEW (%d) (%lums), READY (%d) (%lums), EXEC (%d) (%lums), BLOCKED (%d) (%lums), EXIT (%d) (%lums), SUSPBLOCKED (%d) (%lums), SUSPREADY (%d) (%lums)",
              pcb->pid,
              cant_new, tiempo_new,
              cant_ready, tiempo_ready,
              cant_exec, tiempo_exec,
              cant_blocked, tiempo_blocked,
-             cant_exit, tiempo_exit);
-
+             cant_exit, tiempo_exit,
+             cant_suspblocked, tiempo_suspblocked,
+             cant_suspready, tiempo_suspready);
 }
