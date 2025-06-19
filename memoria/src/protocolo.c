@@ -94,7 +94,7 @@ void memoria_atender_kernel(void *socket) {
 	int fd_kernel = *((int *)socket);
 	free(socket);
 
-	while (1) {
+	//while (1) {
 		// Se queda esperando a que Kernel le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_kernel);
 		op_code response;
@@ -195,5 +195,5 @@ void memoria_atender_kernel(void *socket) {
 				//log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 				break;
 		}
-	}
+	//}
 }
