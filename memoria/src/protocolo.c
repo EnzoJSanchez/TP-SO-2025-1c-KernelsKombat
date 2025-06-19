@@ -3,9 +3,9 @@
 #include "../include/utils_memoria.h"
 #include "../include/memoria_sistema.h"
 
-void memoria_atender_cpu()
+void memoria_atender_cpu(void* socket)
 {
-
+	int socket_cpu = *((int *)socket);
 	log_trace(logger_memoria, "EMPIEZO A ATENDER CPU(%d)", socket_cpu);
 
 	while (1)
