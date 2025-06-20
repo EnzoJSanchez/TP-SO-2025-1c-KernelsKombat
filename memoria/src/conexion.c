@@ -33,7 +33,7 @@ void levantar_multihilo_kernel() {
         pthread_t hilo_kernel;
         pthread_create(&hilo_kernel, NULL, (void *)memoria_atender_kernel, nuevo_socket_kernel);
         pthread_detach(hilo_kernel);
-        log_info(logger_memoria, "Kernel conectado - FD del socket:  %d", socket_kernel_aux);
+        //log_info(logger_memoria, "Kernel conectado - FD del socket:  %d", socket_kernel_aux);
     }
 }
 
@@ -47,7 +47,7 @@ void levantar_multihilo_cpu() {
         pthread_t hilo_cpu;
         pthread_create(&hilo_cpu, NULL, (void *)memoria_atender_cpu, nuevo_socket_cpu);
         pthread_detach(hilo_cpu);
-        log_info(logger_memoria, "CPU Conectada - FD del socket:  %d", socket_cpu_aux);
+        //log_info(logger_memoria, "CPU Conectada - FD del socket:  %d", socket_cpu_aux);
     }
 }
 

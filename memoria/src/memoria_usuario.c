@@ -22,7 +22,7 @@ bool levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
 
     char* path = malloc(strlen(ruta_completa) + 1); // +1 para el terminador nulo
     if (path == NULL) {
-        perror("Error al definir path de instrucciones");
+        perror("Error al definir path de instrucciones.");
         return 1;
     }
     strcpy(path, ruta_completa);
@@ -31,7 +31,7 @@ bool levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
     int index = 0;
 
     if (file == NULL) {
-        log_error(logger_memoria,"Error al abrir el archivo");
+        log_error(logger_memoria,"Error al abrir el archivo de instrucciones.");
         return 0;
     }
 

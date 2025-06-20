@@ -101,7 +101,7 @@ void memoria_atender_kernel(void *socket) {
 	int fd_kernel = *((int *)socket);
 	free(socket);
 
-	//while (1) {
+	while (1) {
 		// Se queda esperando a que Kernel le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_kernel);
 		op_code response;
@@ -118,7 +118,7 @@ void memoria_atender_kernel(void *socket) {
 				}
 				break;
 			case INICIAR_PROCESO:
-				log_info(logger_memoria, "Llego un proceso nuevo \n");
+				log_info(logger_memoria, "Llego un proceso nuevo");
 				t_list* valores_pcb = recibir_paquete(fd_kernel);
 
 				if (valores_pcb == NULL) {
@@ -173,10 +173,9 @@ void memoria_atender_kernel(void *socket) {
 
 				break;
 			case FINALIZAR_CONEXION:
-				//log_trace(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
-				//return NULL;
+				log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
+				return NULL;
 				break;
-
 			case -1:
 				log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
 				return NULL;
@@ -186,5 +185,5 @@ void memoria_atender_kernel(void *socket) {
 				//log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 				break;
 		}
-	//}
+	}
 }

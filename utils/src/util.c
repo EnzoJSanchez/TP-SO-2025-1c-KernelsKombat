@@ -2,7 +2,7 @@
 
 int iniciar_servidor(t_log* logger, const char* name, char* ip, char* puerto) {
     printf("ip: %s, puerto: %s", ip, puerto);
-    log_trace(logger, "comienza iniciar_servidor");
+    log_trace(logger, "Iniciando servidor...");
     
     int socket_servidor;
     struct addrinfo hints, *servinfo;
@@ -12,14 +12,11 @@ int iniciar_servidor(t_log* logger, const char* name, char* ip, char* puerto) {
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_PASSIVE;
-    log_trace(logger, "hizo memset");
     //log_trace(logger, "ip:%s, puerto:%s", ip,puerto);
     // Recibe los addrinfo
     getaddrinfo(NULL, puerto, &hints, &servinfo);
-    log_trace(logger, "hizo getaddrinfo");
 
     bool conecto = false;
-    log_trace(logger, "antes del for");
     // Itera por cada addrinfo devuelto
     for (struct addrinfo *p = servinfo; p != NULL; p = p->ai_next) {
         socket_servidor = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
@@ -37,7 +34,6 @@ int iniciar_servidor(t_log* logger, const char* name, char* ip, char* puerto) {
         conecto = true;
         break;
     }
-     log_trace(logger, "despues del for");
 
     if(!conecto) {
         free(servinfo);
@@ -47,7 +43,7 @@ int iniciar_servidor(t_log* logger, const char* name, char* ip, char* puerto) {
     listen(socket_servidor, SOMAXCONN); // Escuchando (hasta SOMAXCONN conexiones simultaneas)
 
     // Aviso al logger
-    log_trace(logger, "Escuchando en IP %s, puerto: %s (%s)\n", ip, puerto, name);
+    log_trace(logger, "Servidor iniciado correctamente. Escuchando en IP %s, puerto: %s (%s)\n", ip, puerto, name);
 
     freeaddrinfo(servinfo);
 
@@ -61,7 +57,9 @@ int esperar_cliente(t_log* logger, const char* name, int socket_servidor) {
 
     int socket_cliente = accept(socket_servidor, (void*) &dir_cliente, &tam_direccion);
 
-    log_trace(logger, "Cliente conectado (a %s)\n", name);
+    //log_trace(logger, "Cliente conectado (a %s)\n", name);
+
+	log_trace(logger, "Se conecto el cliente <%s> correctamente en el socket: %d", name,socket_cliente);
 
     return socket_cliente;
 }
@@ -186,6 +184,7 @@ t_paquete* crear_paquete(op_code codigo_operacion)
 	crear_buffer(paquete);
 	return paquete;
 }
+
 void agregar_a_buffer(t_buffer* un_buffer, void* valor, int tamanio)
 {
 	//si el buffer esta vacio

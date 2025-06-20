@@ -24,7 +24,7 @@ void enviar_respuesta_iniciar_proceso(t_m_crear_proceso* crear_proceso ,int sock
 
     eliminar_paquete(paquete_crear_proceso);
 
-	log_info(logger_memoria,"Se notifico a Kernel correctamente \n");
+	log_info(logger_memoria,"Se notifico a Kernel correctamente.");
 }
 
 /*---------------------------- CPU-------------------------*/
