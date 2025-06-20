@@ -32,18 +32,6 @@ void enviar_respuesta_iniciar_proceso(t_m_crear_proceso* crear_proceso ,int sock
 //Memoria deserializa/serializa lo enviado por Cpu
 
 
-void deserializar_contexto(t_m_contexto* contexto,t_list*  lista_paquete ){
-
-    //t_m_contexto* contexto = malloc(sizeof(t_m_contexto));
-    
-    contexto->pid = *(uint32_t*)list_get(lista_paquete, 0);
-    log_trace(logger_memoria,"Pid recibido: %d \n", contexto->pid);
-
-    contexto->registros.PC = *(uint32_t*)list_get(lista_paquete, 2);
-    log_trace(logger_memoria,"Registro PC recibido: %d \n", contexto->registros.PC);
-
-}
-
 uint32_t deserializar_finalizar_proceso(t_list*  lista_paquete){
 
     uint32_t proceso_a_finalizar;

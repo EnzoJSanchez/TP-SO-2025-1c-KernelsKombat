@@ -50,7 +50,7 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_CONTENDIO_PAGINA_RTA_OK:
             {
                 t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
-                contenido_recibido = *(char*)list_get(lista_paquete_contenido_pagina, 2);
+                contenido_recibido = *(char*)list_get(lista_paquete_contenido_pagina, 0);
                 sem_post(&sem_contenido_pag);
                 list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
                 break;
@@ -67,7 +67,7 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_ENTRADA_TP_RTA_OK:
             {
                 t_list* lista_paquete_entrada_tp = recibir_paquete(socket_memoria_server);
-                marco_pedido_a_mem = *(uint32_t*) list_get(lista_paquete_entrada_tp, 2);
+                marco_pedido_a_mem = *(uint32_t*) list_get(lista_paquete_entrada_tp, 0);
                 sem_post(&sem_entrada_tp);
                 list_destroy_and_destroy_elements(lista_paquete_entrada_tp,free);
                 break;
@@ -113,7 +113,7 @@ void* atender_memoria(void *socket_mr) {
             }
             case LEER_EN_MEMORIA_RTA_OK:{
                 t_list* lista_paquete_leer_en_memoria = recibir_paquete(socket_memoria_server);
-                valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,2);
+                valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,0);
                 sem_post(&sem_leer_en_memoria);
                 list_destroy_and_destroy_elements(lista_paquete_leer_en_memoria,free);
                 break;

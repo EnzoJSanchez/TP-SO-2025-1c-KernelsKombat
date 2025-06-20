@@ -321,7 +321,7 @@ void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int soc
     char *endptr;
     paquete_create_process = crear_paquete(PROCESO_CREAR);
     int tamanio_nombre_pseudocodigo = string_length(nombre_pseudocodigo)+1;
-  
+    agregar_a_paquete(paquete_create_process,  &proceso_actual->pid,  sizeof(uint32_t)); 
     agregar_a_paquete(paquete_create_process, nombre_pseudocodigo, tamanio_nombre_pseudocodigo);
     uint32_t tamanio_proceso_num = (uint32_t)strtoul(tamanio_proceso, &endptr, 10);// Convertir la cadena a uint32_t
     agregar_a_paquete(paquete_create_process, &tamanio_proceso_num,  sizeof(uint32_t));
@@ -653,7 +653,7 @@ void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel){
     // char *endptr;
     // uint32_t tam_enviar = (uint32_t) strtoul(tamaño, &endptr, 10);
     paquete_pedido_entrada_memoria = crear_paquete(SOLICITUD_ENTRADA_TP); 
-    agregar_a_paquete(paquete_pedido_entrada_memoria, proceso_actual->pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete_pedido_entrada_memoria, &proceso_actual->pid, sizeof(uint32_t));
     agregar_a_paquete(paquete_pedido_entrada_memoria, entrada_nivel_x, sizeof(uint32_t));  
     agregar_a_paquete(paquete_pedido_entrada_memoria, nivel, sizeof(uint32_t));
     enviar_paquete(paquete_pedido_entrada_memoria, socket_memoria); 
@@ -664,7 +664,7 @@ void pedir_contenido_a_memoria(uint32_t* marco_a_enviar){
         
     t_paquete* paquete_pedido_contenido_memoria;
     paquete_pedido_contenido_memoria = crear_paquete(SOLICITUD_CONTENIDO_PAGINA); 
-    agregar_a_paquete(paquete_pedido_contenido_memoria, proceso_actual->pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete_pedido_contenido_memoria, &proceso_actual->pid, sizeof(uint32_t));
     agregar_a_paquete(paquete_pedido_contenido_memoria, marco_a_enviar, sizeof(uint32_t));  
     enviar_paquete(paquete_pedido_contenido_memoria, socket_memoria); 
     eliminar_paquete(paquete_pedido_contenido_memoria);
@@ -673,7 +673,7 @@ void pedir_contenido_a_memoria(uint32_t* marco_a_enviar){
 void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina){
 
     t_paquete* paquete_volcar_pag_a_memoria = crear_paquete(VOLCAR_PAGINA_A_MEMORIA); 
-    agregar_a_paquete(paquete_volcar_pag_a_memoria, proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_volcar_pag_a_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     uint32_t tam_contenido = strlen(contenido_pagina)+1;    
     agregar_a_paquete(paquete_volcar_pag_a_memoria, &tam_contenido,  sizeof(uint32_t));
     agregar_a_paquete(paquete_volcar_pag_a_memoria, contenido_pagina,  sizeof(uint32_t));    
@@ -683,7 +683,7 @@ void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina){
 
 void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar){
     t_paquete* paquete_escribir_en_memoria = crear_paquete(ESCRIBIR_EN_MEMORIA); 
-    agregar_a_paquete(paquete_escribir_en_memoria, proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_escribir_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     uint32_t tam_datos = strlen(datos)+1;    
     agregar_a_paquete(paquete_escribir_en_memoria, &tam_datos,  sizeof(uint32_t));
     agregar_a_paquete(paquete_escribir_en_memoria, datos,  sizeof(uint32_t));    
@@ -694,7 +694,7 @@ void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_
 
 void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_usar){
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA); 
-    agregar_a_paquete(paquete_leer_en_memoria, proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
     agregar_a_paquete(paquete_leer_en_memoria, &tamanio_num, sizeof(uint32_t));    
     enviar_paquete(paquete_leer_en_memoria, socket_memoria);
@@ -775,6 +775,30 @@ bool realizar_handshake_con_memoria (int socket_cliente){
         close(socket_cliente);
         return false;
     }
+
+    int cod_op;
+
+    if (recv(socket_cliente, &cod_op, sizeof(int), MSG_WAITALL) <= 0) {
+        printf("Error o desconexión al leer cod_op\n");
+        return NULL;
+    }
+    // Recibir datos de memoria
+    t_list* paquete_handshake_memoria = recibir_paquete(socket_cliente);
+
+    if (paquete_handshake_memoria == NULL) {
+        log_error(logger_cpu, "Error: paquete_handshake_memoria vino NULL");
+    return false;
+    }
+    if (list_size(paquete_handshake_memoria) != 3) {
+        log_error(logger_cpu, "Error: el paquete_handshake_memoria no tiene 3 elementos, tiene: %d", list_size(paquete_handshake_memoria));
+        return false;
+    }
+
+    tam_pag = *(uint32_t*)list_get(paquete_handshake_memoria, 0);
+    entradas_por_tabla = *(uint32_t*)list_get(paquete_handshake_memoria, 1);
+    cantidad_niveles_tp = *(uint32_t*)list_get(paquete_handshake_memoria, 2);
+
+    log_trace(logger_cpu, "Los valores recibidos en handshake-memoria tam_pag: %d, cantidad_niveles_pag: %d y cantidad_niveles_tp: %d", tam_pag, entradas_por_tabla, cantidad_niveles_tp);
 
     return true;
 }

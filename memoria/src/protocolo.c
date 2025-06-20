@@ -13,7 +13,7 @@ void memoria_atender_cpu(void *socket)
 	{
 
 		// Se queda esperando a que Cpu le envie algo y extrae el cod de operacion
-		int cod_op = recibir_operacion(socket_cpu);
+		int cod_op = recibir_operacion(fd_cpu);
 		op_code response;
 
 		switch (cod_op)
@@ -21,7 +21,7 @@ void memoria_atender_cpu(void *socket)
 
 		case SOLICITUD_CONTEXTO:
 			log_trace(logger_memoria, "Recibí SOLICITUD_CONTEXTO \n");
-			t_list *valores_sol_contexto = recibir_paquete(socket_cpu);
+			t_list *valores_sol_contexto = recibir_paquete(fd_cpu);
 			uint32_t pid = *(uint32_t *)list_get(valores_sol_contexto, 0);
 			/* t_m_contexto* contexto_encontrado = buscar_contexto_en_lista(pid,tid); //TODO:borrar tid
 			if(contexto_encontrado == NULL){
@@ -32,24 +32,31 @@ void memoria_atender_cpu(void *socket)
 			log_trace(logger_memoria,"PC=%d",contexto_encontrado->registros.PC);
 			//log_trace(logger_memoria,"Base=%d",contexto_encontrado->base);
 			//log_trace(logger_memoria,"Limite=%d",contexto_encontrado->limite);
-			enviar_respuesta_contexto(contexto_encontrado,socket_cpu);
+			enviar_respuesta_contexto(contexto_encontrado,fd_cpu);
 			free(contexto_encontrado);
 			list_destroy_and_destroy_elements(valores_sol_contexto, free);
 			//TODO: revisar
 			*/
 			break;
 		case HANDSHAKE:
-			log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", socket_cpu);
+			log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", fd_cpu);
 			response = HANDSHAKE_OK;
-			if (send(socket_cpu, &response, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
+			if (send(fd_cpu, &response, sizeof(uint32_t), 0) != sizeof(uint32_t))
 			{
 				log_error(logger_memoria, "Error al enviar respuesta de handshake a cliente");
 
 				break;
 			}
+
+			t_paquete* paquete_handshake_cpu = crear_paquete(HANDSHAKE);
+			agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->TAM_PAGINA, sizeof(uint32_t));
+			agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->ENTRADAS_POR_TABLA, sizeof(uint32_t));
+			agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->CANTIDAD_NIVELES, sizeof(uint32_t));
+			enviar_paquete(paquete_handshake_cpu, fd_cpu);
+			eliminar_paquete(paquete_handshake_cpu);
 			break;
 		case SOLICITUD_INSTRUCCION:
-			t_list *paquete = recibir_paquete(socket_cpu);
+			t_list *paquete = recibir_paquete(fd_cpu);
 			if (!paquete)
 			{
 				log_error(logger_memoria, "Error al recibir paquete de CPU");
@@ -74,7 +81,7 @@ void memoria_atender_cpu(void *socket)
 				list_destroy(paquete);
 				break;
 			}
-			enviar_instruccion(instruccion, socket_cpu);
+			enviar_instruccion(instruccion, fd_cpu);
 			free(instruccion);
 			break;
 
