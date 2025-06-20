@@ -54,9 +54,6 @@ void memoria_atender_cpu(void *socket)
 			//TODO: revisar
 			*/
 			break;
-		case HANDSHAKE:
-			
-			break;
 		case SOLICITUD_INSTRUCCION:
 			t_list *paquete = recibir_paquete(fd_cpu);
 			if (!paquete)
@@ -117,9 +114,6 @@ void memoria_atender_kernel(void *socket) {
 		int cod_op = recibir_operacion(fd_kernel);
 
 		switch (cod_op) {
-			case HANDSHAKE:
-				
-				break;
 			case INICIAR_PROCESO:
 				log_info(logger_memoria, "Llego un proceso nuevo \n");
 				t_list* valores_pcb = recibir_paquete(fd_kernel);

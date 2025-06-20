@@ -30,7 +30,7 @@ void iniciar_conexiones(char *ip_memoria) {
     socket_memoria = iniciar_servidor(logger_memoria, "Server Memoria", ip_memoria, cfg_memoria->PUERTO_ESCUCHA);
 
      while (1) {
-        int socket_cliente = esperar_cliente(logger_memoria, "Alguien", socket_memoria);
+        int socket_cliente = esperar_cliente(logger_memoria, "Memoria", socket_memoria);
         int* socket_nuevo = malloc(sizeof(int));
         *socket_nuevo = socket_cliente;
 
