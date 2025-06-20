@@ -8,13 +8,29 @@ void memoria_atender_cpu(void *socket)
 	int fd_cpu = *((int *)socket);
 
 	free(socket);
+	log_trace(logger_memoria, "Memoria esta entrando a %s", __func__);
+	op_code response;
+	log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", fd_cpu);
+	response = HANDSHAKE_OK;
+	if (send(fd_cpu, &response, sizeof(uint32_t), 0) != sizeof(uint32_t))
+	{
+		log_error(logger_memoria, "Error al enviar respuesta de handshake a cliente");
 
+		return;
+	}
+
+	t_paquete* paquete_handshake_cpu = crear_paquete(HANDSHAKE);
+	agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->TAM_PAGINA, sizeof(uint32_t));
+	agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->ENTRADAS_POR_TABLA, sizeof(uint32_t));
+	agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->CANTIDAD_NIVELES, sizeof(uint32_t));
+	enviar_paquete(paquete_handshake_cpu, fd_cpu);
+	eliminar_paquete(paquete_handshake_cpu);
 	while (1)
 	{
 
 		// Se queda esperando a que Cpu le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_cpu);
-		op_code response;
+		
 
 		switch (cod_op)
 		{
@@ -39,21 +55,7 @@ void memoria_atender_cpu(void *socket)
 			*/
 			break;
 		case HANDSHAKE:
-			log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", fd_cpu);
-			response = HANDSHAKE_OK;
-			if (send(fd_cpu, &response, sizeof(uint32_t), 0) != sizeof(uint32_t))
-			{
-				log_error(logger_memoria, "Error al enviar respuesta de handshake a cliente");
-
-				break;
-			}
-
-			t_paquete* paquete_handshake_cpu = crear_paquete(HANDSHAKE);
-			agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->TAM_PAGINA, sizeof(uint32_t));
-			agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->ENTRADAS_POR_TABLA, sizeof(uint32_t));
-			agregar_a_paquete(paquete_handshake_cpu, &cfg_memoria->CANTIDAD_NIVELES, sizeof(uint32_t));
-			enviar_paquete(paquete_handshake_cpu, fd_cpu);
-			eliminar_paquete(paquete_handshake_cpu);
+			
 			break;
 		case SOLICITUD_INSTRUCCION:
 			t_list *paquete = recibir_paquete(fd_cpu);
@@ -101,21 +103,22 @@ void memoria_atender_kernel(void *socket) {
 	int fd_kernel = *((int *)socket);
 	free(socket);
 
+	op_code response;
+	log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
+	response = HANDSHAKE_OK;
+	if (send(fd_kernel, &response, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
+	{
+		log_error(logger_memoria, "Error al enviar respuesta de handshake a cliente");
+
+		return;
+	}
 	//while (1) {
 		// Se queda esperando a que Kernel le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_kernel);
-		op_code response;
 
 		switch (cod_op) {
 			case HANDSHAKE:
-				log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
-				response = HANDSHAKE_OK;
-				if (send(fd_kernel, &response, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
-				{
-					log_error(logger_memoria, "Error al enviar respuesta de handshake a cliente");
-
-					break;
-				}
+				
 				break;
 			case INICIAR_PROCESO:
 				log_info(logger_memoria, "Llego un proceso nuevo \n");

@@ -69,6 +69,27 @@ int conectar_a_memoria()
 {
     int conexion_memoria = crear_conexion(
     logger_kernel, "MEMORIA", config_kernel->ip_memoria, config_kernel->puerto_memoria);
+    
+    // Hacer handshake a memoria
+    int handshake_kernel = HANDSHAKE_KERNEL;
+    if (send(conexion_memoria, &handshake_kernel, sizeof(uint32_t), 0) == -1) {
+        log_error(logger_kernel, "Fallo al enviar handshake a Memoria");
+        close(conexion_memoria);
+        return false;
+    }
+    
+    if (recibir_operacion(conexion_memoria) == HANDSHAKE_OK)
+    {
+        log_trace(logger_kernel, "Handshake correcto con Memoria");
+    }
+    else
+    {
+        log_trace(logger_kernel, "Error en handshake con Memoria");
+        log_trace(logger_kernel, "Cerrando conexión con Memoria");
+        close(conexion_memoria);
+        return false;
+    }
+
     return conexion_memoria;
 }
 
