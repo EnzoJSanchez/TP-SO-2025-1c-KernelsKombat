@@ -3,7 +3,7 @@
 int tamanioParams;
 int tamanioInterfaces;
 t_proceso* proceso_actual;
-uint32_t handshake  = HANDSHAKE;
+uint32_t handshake_cpu  = HANDSHAKE_CPU;
 int respuesta_syscall;
 bool error_contenido_pag_memoria = false;
 bool error_entrada_tp_memoria = false;
@@ -758,7 +758,7 @@ void resetear_cpu(void){
 
 bool realizar_handshake_con_memoria (int socket_cliente){
     
-    if (send(socket_cliente, &handshake, sizeof(uint32_t), 0) == -1) {
+    if (send(socket_cliente, &handshake_cpu, sizeof(uint32_t), 0) == -1) {
         log_error(logger_cpu, "Fallo al enviar handshake a Memoria");
         close(socket_cliente);
         return false;

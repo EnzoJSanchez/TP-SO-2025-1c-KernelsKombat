@@ -24,6 +24,8 @@ typedef  enum
 //----------------BASICOS--------------------------------
     HANDSHAKE = 1,
     HANDSHAKE_OK,
+    HANDSHAKE_CPU,
+    HANDSHAKE_KERNEL,
     OK,
     PAQUETE,
 
