@@ -8,5 +8,6 @@
 #include "../include/init_memoria.h"
 #include "../include/memoria_sistema.h"
 #include "../include/utils_memoria.h"
+#include "../include/swap.h"
 
 #endif

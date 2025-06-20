@@ -3,10 +3,40 @@
 t_log *logger_memoria;
 t_config_memoria *cfg_memoria;
 t_list* instrucciones;
+void* memoria_usuario;
+t_list* bitmap_marcos;
 
-// Funcion que hace la inicializacion de las config y logger
-int init(char *path_config)
-{
+void crear_memoria_usuario(int tam_memoria) {
+    memoria_usuario = malloc(tam_memoria);
+    memset(memoria_usuario, 0, tam_memoria);
+
+    if(memoria_usuario)
+        log_trace(logger_memoria,"Memoria de usuario inicializada correctamente. Tamanio asignado: %d Bytes",tam_memoria);
+    else
+        log_error(logger_memoria,"Error al inicializar la memoria de usuario");
+
+    return;
+}
+
+void crear_marcos_memoria(uint32_t tamanio_memoria, uint32_t tamanio_marco) {
+	uint32_t cantidad_marcos = tamanio_memoria / tamanio_marco;
+
+	bitmap_marcos = list_create();
+
+	for(int i = 0; i < cantidad_marcos; i++) {
+		t_marco *marco = malloc(sizeof(t_marco));
+		marco->pid = NULL;
+		marco->libre = 1;
+		marco->numero = i;
+		list_add(bitmap_marcos, marco);
+	}
+
+    log_trace(logger_memoria,"Memoria dividida en marcos correctamente. Cantidad: %d",cantidad_marcos);
+
+    return;
+}
+
+int init(char *path_config) {
     cfg_memoria = malloc(sizeof(t_config_memoria));
     return cfg_memoria != NULL && checkProperties(path_config);
 }
@@ -76,17 +106,17 @@ int cargar_configuracion(char *path_config)
     return true;
 }
 
-// Funcion que inicia las variables necesarias para el funcionamiento de memoria (listas, particiones, usuario, etc)
-int inicializar_memoria()
-{
+int inicializar_memoria() {
     logger_memoria = log_create("memoria.log", "Memoria", true, log_level_from_string(cfg_memoria->LOG_LEVEL));
 
-    if (logger_memoria == NULL)
-    {
-        return false;
-    }
-
+    if (!logger_memoria) return false;
+    
     instrucciones = list_create();
+
+    if(!instrucciones) return false;
+
+    crear_marcos_memoria(cfg_memoria->TAM_MEMORIA,cfg_memoria->TAM_MEMORIA / cfg_memoria->TAM_PAGINA);
+    crear_memoria_usuario(cfg_memoria->TAM_MEMORIA);
 
     return true;
 }

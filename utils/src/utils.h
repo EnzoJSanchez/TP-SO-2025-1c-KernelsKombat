@@ -129,11 +129,18 @@ typedef struct instruccion {
     char* parametro[2];
 }t_instruccion;
 
+typedef struct {
+    uint32_t pid;
+    uint32_t nro_pagina;
+    uint32_t frame_swap;
+} t_pagina_swap;
+
 void* recibir_buffer(int*, int);
 int iniciar_servidor(t_log *logger, const char *name, char *ip, char *puerto);
 int esperar_cliente(t_log* logger, const char* name, int socket_servidor);
 int crear_conexion(t_log *logger, const char *server_name, char *ip, char *puerto);
 t_list* recibir_paquete(int);
+int recibir_datos(int,void*, uint32_t);
 int recibir_operacion(int);
 void agregar_a_buffer(t_buffer* un_buffer, void* valor, int tamanio);
 void eliminar_buffer(t_buffer* un_buffer);

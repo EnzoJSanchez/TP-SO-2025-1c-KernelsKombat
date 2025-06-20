@@ -3,10 +3,11 @@
 #include "../include/utils_memoria.h"
 #include "../include/memoria_sistema.h"
 
-void memoria_atender_cpu(void* socket)
+void memoria_atender_cpu(void *socket)
 {
-	int socket_cpu = *((int *)socket);
-	log_trace(logger_memoria, "EMPIEZO A ATENDER CPU(%d)", socket_cpu);
+	int fd_cpu = *((int *)socket);
+
+	free(socket);
 
 	while (1)
 	{
@@ -17,11 +18,11 @@ void memoria_atender_cpu(void* socket)
 
 		switch (cod_op)
 		{
-		
+
 		case SOLICITUD_CONTEXTO:
 			log_trace(logger_memoria, "Recibí SOLICITUD_CONTEXTO \n");
-			t_list* valores_sol_contexto = recibir_paquete(socket_cpu);
-			uint32_t pid = *(uint32_t*)list_get(valores_sol_contexto, 0);
+			t_list *valores_sol_contexto = recibir_paquete(socket_cpu);
+			uint32_t pid = *(uint32_t *)list_get(valores_sol_contexto, 0);
 			/* t_m_contexto* contexto_encontrado = buscar_contexto_en_lista(pid,tid); //TODO:borrar tid
 			if(contexto_encontrado == NULL){
 				log_error(logger_memoria, "NO SE ENCONTRO EL CONTEXTO\n");
@@ -34,8 +35,8 @@ void memoria_atender_cpu(void* socket)
 			enviar_respuesta_contexto(contexto_encontrado,socket_cpu);
 			free(contexto_encontrado);
 			list_destroy_and_destroy_elements(valores_sol_contexto, free);
-			//TODO: revisar 
-			*/ 
+			//TODO: revisar
+			*/
 			break;
 		case HANDSHAKE:
 			log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", socket_cpu);
@@ -48,7 +49,7 @@ void memoria_atender_cpu(void* socket)
 			}
 			break;
 		case SOLICITUD_INSTRUCCION:
-			t_list* paquete  = recibir_paquete(socket_cpu);
+			t_list *paquete = recibir_paquete(socket_cpu);
 			if (!paquete)
 			{
 				log_error(logger_memoria, "Error al recibir paquete de CPU");
@@ -65,7 +66,7 @@ void memoria_atender_cpu(void* socket)
 
 			log_trace(logger_memoria, "Solicitud de instruccion recibida de la CPU", solicitud->pid, solicitud->program_counter);
 
-			t_instruccion* instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
+			t_instruccion *instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
 			if (!instruccion)
 			{
 				log_error(logger_memoria, "Error al obtener instruccion de la lista");
@@ -90,7 +91,6 @@ void memoria_atender_cpu(void* socket)
 }
 
 void memoria_atender_kernel(void *socket) {
-
 	int fd_kernel = *((int *)socket);
 	free(socket);
 
@@ -111,50 +111,34 @@ void memoria_atender_kernel(void *socket) {
 				}
 				break;
 			case INICIAR_PROCESO:
-				log_trace(logger_memoria, "Recibí INICIAR_PROCESO \n");
-				t_list* valores_ini_proceso = recibir_paquete(fd_kernel);
+				log_info(logger_memoria, "Llego un proceso nuevo \n");
+				t_list* valores_pcb = recibir_paquete(fd_kernel);
 
-				if (valores_ini_proceso == NULL) {
+				if (valores_pcb == NULL) {
 					log_error(logger_memoria, "Error al recibir paquete");
 					break;
 				}
 
-				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_ini_proceso);
+				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_pcb);
+				
+				if(!hay_espacio_disponible(iniciar_proceso)) {
+					log_error(logger_memoria, "No hay espacio suficiente");
+					enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_ERROR);
 
-				if (!iniciar_proceso) {
-					log_error(logger_memoria, "Error al deserializar iniciar_proceso");
-					break;
-				}
-
-				log_trace(logger_memoria,"SALIO DE DESEREALIZACION:%d\n",iniciar_proceso->pid);
-
-				if(false) { //TODO: existe_proceso_en_memoria(iniciar_proceso->pid)
-					log_trace(logger_memoria,"ENTRA EXISTE\n"); 
-					//Enviar rta ERROR:Ya existe
-					enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,INICIAR_PROCESO_RTA_ERROR_YA_EXISTE);
 				} else {
-					log_trace(logger_memoria,"ENTRA EXISTE FALSE\n"); 
+					log_info(logger_memoria, "Hay espacio disponible. Inicializando proceso...");
+					bool inicio_exitoso = inicializar_proceso(iniciar_proceso,fd_kernel);
 					
-					int rta_crear_proceso = INICIAR_PROCESO_RTA_OK; //TODO: Validar respuesta
-					log_trace(logger_memoria,"SALE CREAR PROCESO\n"); 
-					
-					if(rta_crear_proceso == INICIAR_PROCESO_RTA_OK){
-					
-						enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,INICIAR_PROCESO_RTA_OK);
-						log_info(logger_memoria, "## Proceso Creado- PID: %d Tamaño: %d\n",iniciar_proceso->pid,iniciar_proceso->tamanio_proceso);
-						log_trace(logger_memoria, "enviada respuesta OK hay espacio \n");
-					}
-
+					if(!inicio_exitoso)
+						enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_ERROR);
 					else {
-						
-						enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel,rta_crear_proceso);
-						log_trace(logger_memoria, "enviada respuesta no hay espacio \n");
+						log_trace(logger_memoria, "PID: %d - Proceso creado - Tamanio: %d",iniciar_proceso->pid,iniciar_proceso->tamanio_proceso);
+						enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_OK);
 					}
 				}
 				
-				log_trace(logger_memoria, "enviada respuesta de INICIAR_PROCESO_RTA \n");
 				free(iniciar_proceso);
-				list_destroy_and_destroy_elements(valores_ini_proceso, free);
+				list_destroy_and_destroy_elements(valores_pcb, free);
 				break;
 			case FINALIZAR_PROCESO:
 				log_trace(logger_memoria, "Recibí FINALIZAR_PROCESO \n");
