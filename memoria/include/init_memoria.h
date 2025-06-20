@@ -72,15 +72,12 @@ extern t_config_memoria *cfg_memoria;
 extern void* memoria_usuario;    
 extern pthread_mutex_t mutex_memoria;
 
-
-t_config_memoria *cfg_memoria_start();
 int init(char *path_config);
 int checkProperties(char *path_config);
 int cargar_configuracion(char *path_config);
-
+void crear_memoria_usuario(int tam_memoria);
+void crear_marcos_memoria(uint32_t tamanio_memoria, uint32_t tamanio_marco);
 int inicializar_memoria();
-
 void cerrar_programa();
-
 
 #endif /* MEMORIA_H */

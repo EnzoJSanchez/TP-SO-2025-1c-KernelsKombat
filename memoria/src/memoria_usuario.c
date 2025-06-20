@@ -14,7 +14,7 @@ op_code obtener_codigo_instruccion(char* codigo) {
 	else									 			    return EXIT;
 }
 
-void levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
+bool levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
     char* base_path = "src/archivos_prueba/";
     char* nombre_archivo = valores_proceso->archivo_pseudocodigo;
     char ruta_completa[512];
@@ -22,7 +22,7 @@ void levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
 
     char* path = malloc(strlen(ruta_completa) + 1); // +1 para el terminador nulo
     if (path == NULL) {
-        perror("Error al asignar memoria");
+        perror("Error al definir path de instrucciones");
         return 1;
     }
     strcpy(path, ruta_completa);
@@ -32,7 +32,7 @@ void levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
 
     if (file == NULL) {
         log_error(logger_memoria,"Error al abrir el archivo");
-        return;
+        return 0;
     }
 
     char line[LONGITUD_MAX_LINEA];
@@ -78,7 +78,7 @@ void levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
 
     fclose(file);
 
-    return;
+    return 1;
 }
 
 int paginas_proceso(int tamanio_proceso) {
@@ -167,14 +167,19 @@ uint32_t asignar_marco(t_pagina* pagina) {
 }
 
 void crear_tabla_de_paginas() {
+    log_info(logger_memoria,"Simulo creacion de tablas de paginas. Falta implementar.");
     return;
 }
 
-void inicializar_proceso(t_m_crear_proceso* valores_proceso) {
+bool inicializar_proceso(t_m_crear_proceso* valores_proceso) {
     //int cant_niveles = config_get_int_value(cfg_memoria,"CANTIDAD_NIVELES");
     int cant_paginas = cant_paginas_necesarias(valores_proceso->tamanio_proceso);
+    bool lee_instrucciones = levantar_instrucciones(valores_proceso);
 
-    // crear_tablas_de_paginas();
+    if(!lee_instrucciones)
+        return 0;
+
+    crear_tabla_de_paginas();
 
     for(int i = 0; i < cant_paginas; i++) {
         t_pagina* pagina = malloc(sizeof(t_pagina));
@@ -187,14 +192,12 @@ void inicializar_proceso(t_m_crear_proceso* valores_proceso) {
         pagina->presencia = 1;
     }
 
-    levantar_instrucciones(valores_proceso);
-
     if(cant_paginas == 1)
         log_info(logger_memoria,"Se creo %d pagina",cant_paginas);
     else
         log_info(logger_memoria,"Se crearon %d paginas",cant_paginas);
 
-    return;
+    return 1;
 }
 
 void finalizar_proceso(t_m_crear_proceso* valores_proceso) {

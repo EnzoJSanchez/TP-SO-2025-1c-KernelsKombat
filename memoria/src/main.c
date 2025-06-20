@@ -24,9 +24,8 @@ int main(int argc, char *argv[])
 
     log_trace(logger_memoria, "Se inicializo correctamente el swapfile");
 
-    log_trace(logger_memoria, "Se inicio correctamente la Memoria");
-
     iniciar_conexiones(ip_memoria);
+    
     log_trace(logger_memoria, "Se iniciaron correctamente los servers");
 
     return 0;

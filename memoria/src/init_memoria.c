@@ -6,22 +6,34 @@ t_list* instrucciones;
 void* memoria_usuario;
 t_list* bitmap_marcos;
 
+void crear_memoria_usuario(int tam_memoria) {
+    memoria_usuario = malloc(tam_memoria);
+    memset(memoria_usuario, 0, tam_memoria);
+
+    if(memoria_usuario)
+        log_trace(logger_memoria,"Memoria de usuario inicializada correctamente. Tamanio asignado: %d Bytes",tam_memoria);
+    else
+        log_error(logger_memoria,"Error al inicializar la memoria de usuario");
+
+    return;
+}
 
 void crear_marcos_memoria(uint32_t tamanio_memoria, uint32_t tamanio_marco) {
 	uint32_t cantidad_marcos = tamanio_memoria / tamanio_marco;
-    
-    memoria_usuario = malloc(tamanio_memoria);
-	memset(memoria_usuario, 0, tamanio_memoria);
 
 	bitmap_marcos = list_create();
 
 	for(int i = 0; i < cantidad_marcos; i++) {
 		t_marco *marco = malloc(sizeof(t_marco));
-		marco->pid = 0xFF;
+		marco->pid = NULL;
 		marco->libre = 1;
 		marco->numero = i;
 		list_add(bitmap_marcos, marco);
 	}
+
+    log_trace(logger_memoria,"Memoria dividida en marcos correctamente. Cantidad: %d",cantidad_marcos);
+
+    return;
 }
 
 int init(char *path_config) {
@@ -104,6 +116,7 @@ int inicializar_memoria() {
     if(!instrucciones) return false;
 
     crear_marcos_memoria(cfg_memoria->TAM_MEMORIA,cfg_memoria->TAM_MEMORIA / cfg_memoria->TAM_PAGINA);
+    crear_memoria_usuario(cfg_memoria->TAM_MEMORIA);
 
     return true;
 }

@@ -9,7 +9,7 @@
 #include "memoria_sistema.h"
 
 op_code obtener_codigo_instruccion(char* codigo);
-void levantar_instrucciones(t_m_crear_proceso* valores_proceso);
+bool levantar_instrucciones(t_m_crear_proceso* valores_proceso);
 int paginas_proceso(int tamanio_proceso);
 int paginas_tabla_paginas(int paginas_para_proceso);
 unsigned int cant_paginas_necesarias(tamanio_proceso);
@@ -17,7 +17,7 @@ int marcos_disponibles();
 bool hay_espacio_disponible(t_m_crear_proceso* valores_proceso);
 uint32_t asignar_marco(t_pagina* pagina);
 void crear_tabla_de_paginas();
-void inicializar_proceso(t_m_crear_proceso* valores_proceso);
+bool inicializar_proceso(t_m_crear_proceso* valores_proceso);
 void finalizar_proceso(t_m_crear_proceso* valores_proceso);
 
 extern t_config_memoria* cfg_memoria;
