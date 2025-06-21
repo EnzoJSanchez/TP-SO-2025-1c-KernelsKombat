@@ -26,7 +26,7 @@ char* valor_leido_en_memoria;
 
 instr_t* fetch(int conexion, t_proceso* proceso){
     pedir_instruccion(proceso, conexion); 
-    log_info(logger_cpu, "PID:%d - FETCH - Program Counter: %d", proceso->pid,proceso->pc); //LOG OBLIGATORIO   
+    log_info(logger_cpu, "## PID:%d - FETCH - Program Counter: %d", proceso->pid,proceso->pc); //LOG OBLIGATORIO   
     sem_wait(&sem_valor_instruccion);
     return instr_a_ejecutar;
 }
@@ -42,22 +42,22 @@ void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion, 
         switch(tipo_inst){
             // INSTRUCIONES
             case NOOP:{
-                log_info(logger_cpu, "PID: %u - Ejecutando: NOOP", proceso->pid); //LOG OBLIGATORIO
-                // Nose bien que hacer acá todavía
+                log_info(logger_cpu, "## PID: %u - Ejecutando: NOOP", proceso->pid); //LOG OBLIGATORIO
+                
                 break;
             };
             case WRITE:{
-                log_info(logger_cpu, "PID: %u - Ejecutando: WRITE - %s %s", proceso->pid,inst->param1,inst->param2); //LOG OBLIGATORIO
+                log_info(logger_cpu, "## PID: %u - Ejecutando: WRITE - %s %s", proceso->pid,inst->param1,inst->param2); //LOG OBLIGATORIO
                 write_inst(inst->param1,inst->param2,proceso,conexion);
                 break;
             };
             case READ:{
-                log_info(logger_cpu, "PID: %u - Ejecutando: READ - %s %s", proceso->pid,inst->param1,inst->param2); //LOG OBLIGATORIO
+                log_info(logger_cpu, "## PID: %u - Ejecutando: READ - %s %s", proceso->pid,inst->param1,inst->param2); //LOG OBLIGATORIO
                 read_inst(inst->param1,inst->param2,proceso,conexion); 
                 break;
             };
             case GOTO:{
-                log_info(logger_cpu, "PID: %u - Ejecutando: GOTO - %s", proceso->pid, inst->param1); //LOG OBLIGATORIO
+                log_info(logger_cpu, "## PID: %u - Ejecutando: GOTO - %s", proceso->pid, inst->param1); //LOG OBLIGATORIO
                 goto_inst(inst->param1, proceso, conexion);
                 break;
             };
@@ -65,24 +65,24 @@ void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion, 
             // SYSCALLS
             case IO:{
                 proceso->pc += 1;
-                log_info(logger_cpu, "PID: %u - Ejecutando: IO - %s %s", proceso->pid, inst->param1, inst->param2); //LOG OBLIGATORIO
+                log_info(logger_cpu, "## PID: %u - Ejecutando: IO - %s %s", proceso->pid, inst->param1, inst->param2); //LOG OBLIGATORIO
                 io_syscall(inst->param1, inst->param2,socket_dispatch);
                 break;
             };
             case INIT_PROC:{
                 proceso->pc += 1;
-                log_info(logger_cpu, "PID: %u - Ejecutando: INIT_PROC - %s %s", proceso->pid,inst->param1, inst->param2); //LOG OBLIGATORIO
+                log_info(logger_cpu, "## PID: %u - Ejecutando: INIT_PROC - %s %s", proceso->pid,inst->param1, inst->param2); //LOG OBLIGATORIO
                 init_proc_syscall(inst->param1, inst->param2, socket_dispatch);
                 break;
             };
             case DUMP_MEMORY:{
                 proceso->pc += 1;
-                log_info(logger_cpu, "PID: %u - Ejecutando: DUMP_MEMORY", proceso->pid);                
+                log_info(logger_cpu, "## PID: %u - Ejecutando: DUMP_MEMORY", proceso->pid);                
                 dump_memory_syscall(socket_dispatch);
                 break;
             };
             case EXIT:{
-                log_info(logger_cpu, "PID: %u - Ejecutando: EXIT", proceso->pid);
+                log_info(logger_cpu, "## PID: %u - Ejecutando: EXIT", proceso->pid);
                 exit_syscall(socket_dispatch);  
                 break;
             };
@@ -143,7 +143,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     else contenido_leido = leer_pag_en_cache(&desplazamiento, tamanio, cache[pos_pag_en_cache].contenido);
 
     printf("El valor leido es: %s", *contenido_leido);
-    log_info(logger_cpu, "PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result, *contenido_leido); //LOG OBLIGATORIO
+    log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result, *contenido_leido); //LOG OBLIGATORIO
 }
 
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion){
@@ -167,7 +167,7 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
     }
     else escribir_pag_en_cache(&desplazamiento, datos, cache[pos_pag_en_cache].contenido);
     
-    log_info(logger_cpu, "PID: %u - Acción: ESCRIBIR - Dirección Física: %s - Valor: %u", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
+    log_info(logger_cpu, "## PID: %u - Acción: ESCRIBIR - Dirección Física: %s - Valor: %u", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
 }
 
 void goto_inst(char *valor, t_proceso* proceso, int conexion){
@@ -358,6 +358,7 @@ void mmu_calcular_marco(uint32_t* nro_pag){
         if (error_entrada_tp_memoria) return;
         i++;
     }
+    log_trace(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, nro_pag, *marco_pedido_a_mem);
     return;
 }
 
@@ -378,15 +379,15 @@ void iniciar_tlb(void){
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb){
     for (int i = 0; i < cfg_cpu->ENTRADAS_TLB; i++){
         if (tlb[i].validez == 1 && tlb[i].pagina == *nro_pag) {
-            log_trace(logger_cpu, "PID: %d - TLB HIT - Pagina: %d", proceso_actual->pid, nro_pag); //LOG OBLIGATORIO
+            log_trace(logger_cpu, "## PID: %d - TLB HIT - Pagina: %d", proceso_actual->pid, nro_pag); //LOG OBLIGATORIO
             *marco_tlb = tlb[i].marco;
-            log_trace(logger_cpu, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, nro_pag, *marco_tlb);
+            log_trace(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, nro_pag, *marco_tlb);
             // Si el algoritmo de reemplazo es LRU, guardo la referencia a la página
             if (strcmp(cfg_cpu->REEMPLAZO_TLB, "LRU") == 0) tlb[i].instante = time(NULL);
             return true;
         }
     }
-    log_trace(logger_cpu, "PID: %d - TLB MISS - Pagina: %d", proceso_actual->pid, nro_pag); //LOG OBLIGATORIO
+    log_trace(logger_cpu, "## PID: %d - TLB MISS - Pagina: %d", proceso_actual->pid, nro_pag); //LOG OBLIGATORIO
     return false;
 }
 
