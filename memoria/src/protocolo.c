@@ -98,7 +98,7 @@ void memoria_atender_cpu(void *socket)
 
 void memoria_atender_kernel(void *socket) {
 	int fd_kernel = *((int *)socket);
-	free(socket);
+	//free(socket);
 
 	op_code response;
 	log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
@@ -109,7 +109,7 @@ void memoria_atender_kernel(void *socket) {
 
 		return;
 	}
-	while (1) {
+	//while (1) {
 		// Se queda esperando a que Kernel le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_kernel);
 
@@ -171,16 +171,18 @@ void memoria_atender_kernel(void *socket) {
 				break;
 			case FINALIZAR_CONEXION:
 				log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
-				return NULL;
+				pthread_exit(NULL);
 				break;
 			case -1:
 				log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
-				return NULL;
+				pthread_exit(NULL);
 				break;
 
 			default:
 				//log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 				break;
 		}
-	}
+
+		log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
+	//}
 }

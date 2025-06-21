@@ -61,7 +61,7 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
     
     proxima_instruccion->pid = *((uint32_t*)list_get(lista_paquete, 0));
     log_trace(logger_memoria,"Pid recibido: %d \n", proxima_instruccion->pid);
-    proxima_instruccion->program_counter = *((uint32_t*)list_get(lista_paquete, 2));
+    proxima_instruccion->program_counter = *((uint32_t*)list_get(lista_paquete, 1));
     log_trace(logger_memoria,"Program counter: %d \n", proxima_instruccion->program_counter);
 
     return proxima_instruccion;
