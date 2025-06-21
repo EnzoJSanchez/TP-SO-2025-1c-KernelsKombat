@@ -85,11 +85,11 @@ void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 	
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->pid, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->pid, sizeof(uint32_t));
+	//paquete->buffer->offset += sizeof(uint32_t);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
+	//paquete->buffer->offset += sizeof(uint32_t);
 
 	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->codigo_instruccion, sizeof(uint32_t));
 	paquete->buffer->offset += sizeof(uint32_t);
