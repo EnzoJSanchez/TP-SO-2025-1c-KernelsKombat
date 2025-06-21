@@ -23,6 +23,8 @@ void enviar_solicitud_espacio_a_memoria(t_pcb* pcb,int socket){
     agregar_a_paquete(paquete_a_enviar,&(pcb->pid),sizeof(uint32_t));
 
     agregar_a_paquete(paquete_a_enviar,&(pcb->tamanio_proceso),sizeof(uint32_t));
+    agregar_a_paquete(paquete_a_enviar, pcb->ruta_pseudocodigo, strlen(pcb->ruta_pseudocodigo) + 1);
+
     enviar_paquete(paquete_a_enviar,socket);
     log_warning(logger_kernel,"envio a memoria crear proceso:%d, tamanio:%d",pcb->pid,pcb->tamanio_proceso);
     eliminar_paquete(paquete_a_enviar);

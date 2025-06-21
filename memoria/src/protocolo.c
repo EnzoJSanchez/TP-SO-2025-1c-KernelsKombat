@@ -142,7 +142,7 @@ void memoria_atender_kernel(void *socket) {
 				}
 				
 				free(iniciar_proceso);
-				list_destroy_and_destroy_elements(valores_pcb, free);
+				//list_destroy_and_destroy_elements(valores_pcb, free); //TODO: Rompe esto
 				break;
 			case FINALIZAR_PROCESO:
 				log_trace(logger_memoria, "Recibí FINALIZAR_PROCESO \n");

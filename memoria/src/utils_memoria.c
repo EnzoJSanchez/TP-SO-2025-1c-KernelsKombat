@@ -8,6 +8,7 @@ t_m_crear_proceso* deserializar_iniciar_proceso(t_list* lista_paquete) {
 
     crear_proceso->pid = *((uint32_t*) list_get(lista_paquete, 0));
     crear_proceso->tamanio_proceso = *((uint32_t*) list_get(lista_paquete, 1));
+ 	crear_proceso->archivo_pseudocodigo = strdup((char*) list_get(lista_paquete, 2));
 
     return crear_proceso;
 }
