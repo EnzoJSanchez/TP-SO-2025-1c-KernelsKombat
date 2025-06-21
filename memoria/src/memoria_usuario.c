@@ -4,15 +4,15 @@
 #define LONGITUD_MAX_LINEA 256
 
 op_code obtener_codigo_instruccion(char* codigo) {
-	if(string_equals_ignore_case(codigo, "NOOP")) 			return NOOP;
-	if(string_equals_ignore_case(codigo, "WRITE")) 		    return WRITE;
-	if(string_equals_ignore_case(codigo, "READ")) 		    return READ;
-	if(string_equals_ignore_case(codigo, "GOTO")) 			return GOTO;
-	if(string_equals_ignore_case(codigo, "INIT_PROC")) 		return INIT_PROC;
-	if(string_equals_ignore_case(codigo, "EXIT")) 		    return EXIT;
-	if(string_equals_ignore_case(codigo, "DUMP_MEMORY"))    return DUMP_MEMORY;
-	if(string_equals_ignore_case(codigo, "IO")) 		    return IO;
-	else									 			    return EXIT;
+	if(string_equals_ignore_case(codigo, "NOOP") == 1) 			return NOOP;
+	if(string_equals_ignore_case(codigo, "WRITE") == 1) 		return WRITE;
+	if(string_equals_ignore_case(codigo, "READ") == 1) 		    return READ;
+	if(string_equals_ignore_case(codigo, "GOTO") == 1) 			return GOTO;
+	if(string_equals_ignore_case(codigo, "INIT_PROC") == 1) 	return INIT_PROC;
+	if(string_equals_ignore_case(codigo, "EXIT") == 1) 		    return EXIT;
+	if(string_equals_ignore_case(codigo, "DUMP_MEMORY") == 1)   return DUMP_MEMORY;
+	if(string_equals_ignore_case(codigo, "IO") == 1) 		    return IO;
+	else									 			        return EXIT;
 }
 
 bool levantar_instrucciones(t_m_crear_proceso* valores_proceso) {
