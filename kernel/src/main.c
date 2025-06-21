@@ -1,8 +1,17 @@
 #include "../include/main.h"
 int main(int argc, char* argv[]) {
     char* path_config = "config/kernel.config";
-    char* path_instrucciones = "";//argv[1];
-    int tamanio_proceso = 1;//argv[2];
+    char* path_instrucciones = "pri_prueba";
+    int tamanio_proceso = 100;
+
+    if (argc >= 2) {
+        path_instrucciones = argv[1];
+    }
+
+    if (argc >= 3) {
+        tamanio_proceso = atoi(argv[2]);
+    } 
+    
     iniciar_modulo(path_config);
     iniciar_conexiones();
     

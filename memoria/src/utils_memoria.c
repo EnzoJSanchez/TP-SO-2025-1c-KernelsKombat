@@ -8,6 +8,7 @@ t_m_crear_proceso* deserializar_iniciar_proceso(t_list* lista_paquete) {
 
     crear_proceso->pid = *((uint32_t*) list_get(lista_paquete, 0));
     crear_proceso->tamanio_proceso = *((uint32_t*) list_get(lista_paquete, 1));
+ 	crear_proceso->archivo_pseudocodigo = strdup((char*) list_get(lista_paquete, 2));
 
     return crear_proceso;
 }
@@ -60,7 +61,7 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
     
     proxima_instruccion->pid = *((uint32_t*)list_get(lista_paquete, 0));
     log_trace(logger_memoria,"Pid recibido: %d \n", proxima_instruccion->pid);
-    proxima_instruccion->program_counter = *((uint32_t*)list_get(lista_paquete, 2));
+    proxima_instruccion->program_counter = *((uint32_t*)list_get(lista_paquete, 1));
     log_trace(logger_memoria,"Program counter: %d \n", proxima_instruccion->program_counter);
 
     return proxima_instruccion;
@@ -84,11 +85,11 @@ void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 	
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->pid, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->pid, sizeof(uint32_t));
+	//paquete->buffer->offset += sizeof(uint32_t);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
+	//paquete->buffer->offset += sizeof(uint32_t);
 
 	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->codigo_instruccion, sizeof(uint32_t));
 	paquete->buffer->offset += sizeof(uint32_t);
