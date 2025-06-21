@@ -14,6 +14,8 @@
 
 extern t_list* instrucciones;
 extern t_list* bitmap_marcos;
+extern t_list* procesos_con_tablas;
+
 
 typedef struct{
     char* PUERTO_ESCUCHA;
@@ -59,6 +61,14 @@ typedef struct {
 	int nivel;
     void** entrada;
 } t_tabla_paginas;
+
+// este struct define la tabla por cada proceso que va a estar siempre en memoria
+typedef struct {
+    uint32_t pid;
+    t_tabla_paginas* tabla_raiz;
+} t_proceso_memoria_tabla;
+
+
 
 //----------------------------------Variables Externs-------------------------
 

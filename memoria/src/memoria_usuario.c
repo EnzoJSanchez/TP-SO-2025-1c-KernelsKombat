@@ -1,4 +1,5 @@
 #include "../include/memoria_usuario.h"
+#include "../include/init_memoria.h"
 
 #define LONGITUD_MAX_LINEA 256
 
@@ -166,39 +167,80 @@ uint32_t asignar_marco(t_pagina* pagina) {
     return nro_marco;
 }
 
-void crear_tabla_de_paginas() {
-    log_info(logger_memoria,"Simulo creacion de tablas de paginas. Falta implementar.");
-    return;
+t_tabla_paginas* crear_tabla_de_paginas(uint32_t pid, int tamanio_proceso) {
+    int contador_paginas = 0;
+    return crear_tabla_paginas_recursiva(pid, 1, &contador_paginas, tamanio_proceso);
 }
 
-bool inicializar_proceso(t_m_crear_proceso* valores_proceso) {
-    //int cant_niveles = config_get_int_value(cfg_memoria,"CANTIDAD_NIVELES");
-    int cant_paginas = cant_paginas_necesarias(valores_proceso->tamanio_proceso);
-    bool lee_instrucciones = levantar_instrucciones(valores_proceso);
+// Por recursividad necesito recorrer n niveles de tablas de páginas
+t_tabla_paginas* crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, int* contador_paginas, int tamanio_proceso) {
+    t_tabla_paginas* tabla = malloc(sizeof(t_tabla_paginas));
+    tabla->nivel = nivel_actual;
 
-    if(!lee_instrucciones)
-        return 0;
+    int entradas = cfg_memoria->ENTRADAS_POR_TABLA;
+    tabla->entrada = malloc(sizeof(void*) * entradas);
 
-    crear_tabla_de_paginas();
+    for (int i = 0; i < entradas; i++) {
+        if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
+            // Último nivel: apunta a una página real
+            t_pagina* pagina = malloc(sizeof(t_pagina));
+            pagina->pid = pid;
+            pagina->numero_pagina = (*contador_paginas)++;
+            pagina->marco = -1;
+            pagina->presencia = 0;
+            pagina->uso = 0;
+            pagina->modificado = 0;
 
-    for(int i = 0; i < cant_paginas; i++) {
-        t_pagina* pagina = malloc(sizeof(t_pagina));
+            tabla->entrada[i] = pagina;
 
-        pagina->pid = valores_proceso->pid;
-	    pagina->uso = 0;
-	    pagina->modificado = 0;
-	    pagina->numero_pagina = i;
-        pagina->marco = asignar_marco(pagina);
-        pagina->presencia = 1;
+            if (*contador_paginas >= paginas_proceso(tamanio_proceso)) 
+                break;
+        } else {
+            tabla->entrada[i] = crear_tabla_paginas_recursiva(pid, nivel_actual + 1, contador_paginas, tamanio_proceso);
+        }
     }
 
-    if(cant_paginas == 1)
-        log_info(logger_memoria,"Se creo %d pagina",cant_paginas);
-    else
-        log_info(logger_memoria,"Se crearon %d paginas",cant_paginas);
-
-    return 1;
+    return tabla;
 }
+
+
+
+bool inicializar_proceso(t_m_crear_proceso* valores_proceso) {
+    int cant_paginas = cant_paginas_necesarias(valores_proceso->tamanio_proceso);
+
+    bool lee_instrucciones = levantar_instrucciones(valores_proceso);
+    if (!lee_instrucciones)
+        return false;
+
+    // Dado el proceso, creo su tabla de paginas raiz
+    t_tabla_paginas* tabla_raiz = crear_tabla_de_paginas(valores_proceso->pid, valores_proceso->tamanio_proceso);
+
+    // Ahora que tengo la tabla de páginas raiz, la agrego a la lista de procesos con tablas, para saber cuales procesos tienen tablas de páginas en memoria
+    t_proceso_memoria_tabla* entrada = malloc(sizeof(t_proceso_memoria_tabla));
+    entrada->pid = valores_proceso->pid;
+    entrada->tabla_raiz = tabla_raiz;
+    list_add(procesos_con_tablas, entrada);
+
+    for (int i = 0; i < cant_paginas; i++) {
+        t_pagina* pagina = malloc(sizeof(t_pagina));
+        pagina->pid = valores_proceso->pid;
+        pagina->numero_pagina = i;
+        pagina->uso = 0;
+        pagina->modificado = 0;
+        pagina->presencia = 1;
+        pagina->marco = asignar_marco(pagina);
+
+
+    }
+
+    if (cant_paginas == 1)
+        log_info(logger_memoria, "Se creó %d página para el proceso %d", cant_paginas, valores_proceso->pid);
+    else
+        log_info(logger_memoria, "Se crearon %d páginas para el proceso %d", cant_paginas, valores_proceso->pid);
+
+    return true;
+}
+
 
 void finalizar_proceso(t_m_crear_proceso* valores_proceso) {
 

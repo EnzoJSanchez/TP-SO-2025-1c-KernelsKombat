@@ -5,6 +5,8 @@ t_config_memoria *cfg_memoria;
 t_list* instrucciones;
 void* memoria_usuario;
 t_list* bitmap_marcos;
+t_list* procesos_con_tablas = NULL;
+
 
 void crear_memoria_usuario(int tam_memoria) {
     memoria_usuario = malloc(tam_memoria);
@@ -112,6 +114,8 @@ int inicializar_memoria() {
     if (!logger_memoria) return false;
     
     instrucciones = list_create();
+    procesos_con_tablas = list_create();
+
 
     if(!instrucciones) return false;
 
