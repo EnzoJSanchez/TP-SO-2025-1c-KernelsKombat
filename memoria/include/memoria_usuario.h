@@ -16,10 +16,11 @@ unsigned int cant_paginas_necesarias(tamanio_proceso);
 int marcos_disponibles();
 bool hay_espacio_disponible(t_m_crear_proceso* valores_proceso);
 uint32_t asignar_marco(t_pagina* pagina);
-void crear_tabla_de_paginas();
+t_tabla_paginas* crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, int* contador_paginas, int tamanio_proceso);
 bool inicializar_proceso(t_m_crear_proceso* valores_proceso);
 void finalizar_proceso(t_m_crear_proceso* valores_proceso);
 
 extern t_config_memoria* cfg_memoria;
+
 
 #endif /* MEMORIA_USUARIO_H */

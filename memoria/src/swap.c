@@ -11,7 +11,6 @@ void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t ta
 {
     tam_pagina = tam_pag;
     cant_frames_swap = cant_frames;
-
     // Creo el archivo
     swap_file = fopen(path_swapfile, "wb+");
     if (!swap_file)
@@ -20,16 +19,15 @@ void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t ta
         exit(EXIT_FAILURE);
     }
 
-    // Reservo espacio en disco (swap)
     char *buffer_vacio = malloc(tam_pagina);
     memset(buffer_vacio, 0, tam_pagina);
+    // Reservo espacio en disco (swap)
     for (uint32_t i = 0; i < cant_frames; i++)
     {
         fwrite(buffer_vacio, tam_pagina, 1, swap_file);
     }
     fflush(swap_file);
     free(buffer_vacio);
-
     // Inicializo estructuras administrativas
     bitmap_swap = malloc(cant_frames * sizeof(bool));
     memset(bitmap_swap, 0, cant_frames * sizeof(bool));
@@ -45,23 +43,24 @@ void guardar_pagina_en_swap(uint32_t pid, uint32_t nro_pagina, void *contenido)
         if (!bitmap_swap[i])
         {
             bitmap_swap[i] = true;
-
             // Guardar contenido en el archivo
             fseek(swap_file, i * tam_pagina, SEEK_SET);
             fwrite(contenido, tam_pagina, 1, swap_file);
             fflush(swap_file);
-
             // Registrar el pid en la lista de páginas en swap
             t_pagina_swap *pagina = malloc(sizeof(t_pagina_swap));
             pagina->pid = pid;
             pagina->nro_pagina = nro_pagina;
             pagina->frame_swap = i;
+
             list_add(paginas_en_swap, pagina);
+
+            pthread_mutex_unlock(&mutex_swap);  
             return;
         }
     }
-    pthread_mutex_unlock(&mutex_swap);
 
+    pthread_mutex_unlock(&mutex_swap);  
     log_error(logger_memoria, "No hay espacio en swap para guardar la pagina del PID %d\n", pid);
 }
 
@@ -78,11 +77,12 @@ void *cargar_pagina_desde_swap(uint32_t pid, uint32_t nro_pagina)
             // Leer contenido del archivo de swap, utilizando el offset para obtener la dirección fisica.
             fseek(swap_file, pag->frame_swap * tam_pagina, SEEK_SET);
             fread(contenido, tam_pagina, 1, swap_file);
+            pthread_mutex_unlock(&mutex_swap);  
             return contenido;
         }
     }
-    pthread_mutex_unlock(&mutex_swap);
 
+    pthread_mutex_unlock(&mutex_swap);
     return NULL;
 }
 
@@ -104,12 +104,12 @@ void liberar_paginas_swap(uint32_t pid)
             i++;
         }
     }
+
     pthread_mutex_unlock(&mutex_swap);
 }
 
 void close_swap()
 {
-
     pthread_mutex_lock(&mutex_swap);
 
     fclose(swap_file);
