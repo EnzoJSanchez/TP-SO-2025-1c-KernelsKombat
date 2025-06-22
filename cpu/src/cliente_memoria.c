@@ -23,7 +23,14 @@ void* atender_memoria(void *socket_mr) {
                 log_trace(logger_cpu, "Se recibe instrucción de memoria");
 
                 t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
-
+                void* raw_ptr = list_get(lista_paquete_instruccion_rec, 0);
+                if (raw_ptr == NULL) {
+                log_trace(logger_cpu, "ERROR: Instrucción recibida es NULL");
+                    return;
+                }
+                char* valor_inst = (char*)raw_ptr;
+                log_trace(logger_cpu, "SIZE PAQUETE INSTRUCCIONES %d, char: %s", list_size(lista_paquete_instruccion_rec), valor_inst);
+                
                 instr_t* instruccion_recibida = instruccion_deserializar(lista_paquete_instruccion_rec);
 
                 if (instruccion_recibida != NULL) {

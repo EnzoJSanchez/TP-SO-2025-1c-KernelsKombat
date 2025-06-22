@@ -24,18 +24,11 @@ typedef struct {
 } t_proceso;
 extern t_proceso* proceso_actual;
 typedef struct {
-    uint8_t idLength;
     op_code id; // el id seria el nombre de la instruccion
-    uint8_t param1Length;
+    uint32_t param1Length;
     char* param1;
-    uint8_t param2Length;
+    uint32_t param2Length;
     char* param2;
-    uint8_t param3Length;
-    char* param3;
-    uint8_t param4Length;
-    char* param4;
-    uint8_t param5Length;
-    char* param5;
 } instr_t;
 extern instr_t *instr_a_ejecutar;
 
@@ -70,6 +63,8 @@ void armar_instr(instr_t *instr, const char *input);
 void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion);
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion);
 void goto_inst(char *valor, t_proceso* proceso, int conexion);
+
+void free_instr(instr_t *instr);
 
 // Syscalls
 void dump_memory_syscall(int socket_dispatch);

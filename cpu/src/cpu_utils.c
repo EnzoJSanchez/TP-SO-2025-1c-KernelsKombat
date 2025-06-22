@@ -33,7 +33,7 @@ instr_t* fetch(int conexion, t_proceso* proceso){
 
 op_code decode(instr_t* instr){
     log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
-    return instr->id; 
+    return instr->id; u
 }
 
 
@@ -179,8 +179,8 @@ void goto_inst(char *valor, t_proceso* proceso, int conexion){
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
     instr_t *instruccion_nueva = malloc(sizeof(instr_t));
     log_trace(logger_cpu, "Paquete recibido, entró en instruccion deserealizar");
-    char* instruccion = list_get(lista_paquete_inst, 0);
-    log_trace(logger_cpu,"Instrucción recibida: %s", instruccion);
+    uint32_t instruccion = *(uint32_t*) list_get(lista_paquete_inst, 0);
+    log_trace(logger_cpu,"Instrucción recibida: %d", instruccion);
     armar_instr(instruccion_nueva, instruccion);
   
 	return instruccion_nueva;
@@ -188,66 +188,47 @@ instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
 
 void armar_instr(instr_t *instr, const char *input) {
     // Copia la cadena de entrada para no modificar el original
-    char *input_copy = strdup(input);
-    char *token = strtok(input_copy, " ");
+    // char *input_copy = strdup(input);
+    // char *token = strtok(input_copy, " ");
 
-    if (token == NULL) {
-        free(input_copy);
-        return;
-    }
+    // if (token == NULL) {
+    //     free(input_copy);
+    //     return;
+    // }
 
-    log_trace(logger_cpu, "El primer token es: %s", token);
+    // log_trace(logger_cpu, "El primer token es: %s", token);
 
     // Inicialización completa de la estructura
     instr->id = -1;
-    instr->idLength = 0;
     instr->param1 = NULL;
     instr->param1Length = 0;
     instr->param2 = NULL;
     instr->param2Length = 0;
-    instr->param3 = NULL;
-    instr->param3Length = 0;
-    instr->param4 = NULL; 
-    instr->param4Length = 0;
-    instr->param5 = NULL;
-    instr->param5Length = 0;
 
     // Asignamos el ID de la instrucción
-    instr->id = str_to_op_code(token);
-    instr->idLength = strlen(token);
+    // instr->id = str_to_op_code(token);
+    // instr->idLength = strlen(token);
 
-    int param_count = 0;
-    while ((token = strtok(NULL, " ")) != NULL) {
-        log_trace(logger_cpu, "Parámetro %d: %s", param_count + 1, token);
-        switch (param_count) {
-            case 0:
-                instr->param1 = strdup(token);
-                instr->param1Length = strlen(token);
-                break;
-            case 1:
-                instr->param2 = strdup(token);
-                instr->param2Length = strlen(token);
-                break;
-            case 2:
-                instr->param3 = strdup(token);
-                instr->param3Length = strlen(token);
-                break;
-            case 3:
-                instr->param4 = strdup(token);
-                instr->param4Length = strlen(token);
-                break;
-            case 4:
-                instr->param5 = strdup(token);
-                instr->param5Length = strlen(token);
-                break;
-            default:
-                log_trace(logger_cpu, "Parámetro extra ignorado: %s", token);
-                break;
-        }
-        param_count++;
-    }
+//     int param_count = 0;
+//     while ((token = strtok(NULL, " ")) != NULL) {
+//         log_trace(logger_cpu, "Parámetro %d: %s", param_count + 1, token);
+//         switch (param_count) {
+//             case 0:
+//                 instr->param1 = strdup(token);
+//                 instr->param1Length = strlen(token);
+//                 break;
+//             case 1:
+//                 instr->param2 = strdup(token);
+//                 instr->param2Length = strlen(token);
+//                 break;
+//             default:
+//                 log_trace(logger_cpu, "Parámetro extra ignorado: %s", token);
+//                 break;
+//         }
+//         param_count++;
+//     }
 
-    free(input_copy);
+//     free(input_copy);
 }
 
 op_code str_to_op_code(const char *str) {
@@ -277,9 +258,6 @@ void free_instr(instr_t *instr) {
     log_trace(logger_cpu, "Liberando memoria de instr_t...");
     if (instr->param1) { free(instr->param1); instr->param1 = NULL; }
     if (instr->param2) { free(instr->param2); instr->param2 = NULL; }
-    if (instr->param3) { free(instr->param3); instr->param3 = NULL; }
-    if (instr->param4) { free(instr->param4); instr->param4 = NULL; }
-    if (instr->param5) { free(instr->param5); instr->param5 = NULL; }
 
     free(instr);
     log_trace(logger_cpu, "instr_t liberado correctamente.");
