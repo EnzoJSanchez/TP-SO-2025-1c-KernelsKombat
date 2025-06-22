@@ -57,8 +57,8 @@ void check_interrupt( int conexion_kernel);
 
 // Instrucciones
 t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) ;
-instr_t* instruccion_deserializar(t_list* lista_paquete_inst);
-void armar_instr(instr_t *instr, const char *input);
+instr_t* instruccion_deserializar(t_list* lista_paquete_inst, int* code_num);
+void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst);
 
 void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion);
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion);
@@ -161,7 +161,9 @@ extern int* puntero_cache;
 extern uint32_t* marco_pedido_a_mem;
 extern char* valor_leido_en_memoria;
 // Utils
-op_code str_to_op_code(const char *str);
+op_code str_to_op_code(int* code_num);
+void* recibir_buffer_instruccion(int* size, int socket_cliente, int* code_num);
+t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num);
 void resetear_cpu(void);
 
 #endif //CPU_UTILS_H

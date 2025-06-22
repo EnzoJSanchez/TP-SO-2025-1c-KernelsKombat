@@ -20,37 +20,29 @@ void* atender_memoria(void *socket_mr) {
         switch (cop) {
             case SOLICITUD_INSTRUCCION_RTA:
             {
+                // Recibo el código de operación
+                int code_num = 0;
+
                 log_trace(logger_cpu, "Se recibe instrucción de memoria");
-
-                t_list* lista_paquete_instruccion_rec = recibir_paquete(socket_memoria_server);
-                void* raw_ptr = list_get(lista_paquete_instruccion_rec, 0);
-                if (raw_ptr == NULL) {
-                log_trace(logger_cpu, "ERROR: Instrucción recibida es NULL");
-                    return;
-                }
-                char* valor_inst = (char*)raw_ptr;
-                log_trace(logger_cpu, "SIZE PAQUETE INSTRUCCIONES %d, char: %s", list_size(lista_paquete_instruccion_rec), valor_inst);
+                t_list* lista_paquete_instruccion_rec = recibir_paquete_instruccion(socket_memoria_server, &code_num);
                 
-                instr_t* instruccion_recibida = instruccion_deserializar(lista_paquete_instruccion_rec);
+                // Liberar instr_a_ejecutar anterior antes de asignar uno nuevo
+                if (instr_a_ejecutar != NULL) {
+                    free_instr(instr_a_ejecutar);
+                    instr_a_ejecutar = NULL;
+                }
+                instr_a_ejecutar = instruccion_deserializar(lista_paquete_instruccion_rec, &code_num);
 
-                if (instruccion_recibida != NULL) {
-                    // Liberar instr_a_ejecutar anterior antes de asignar uno nuevo
-                    if (instr_a_ejecutar != NULL) {
-                        free_instr(instr_a_ejecutar);
-                        instr_a_ejecutar = NULL;
-                    }
-                    instr_a_ejecutar = instruccion_recibida;
+                if (instr_a_ejecutar != NULL) {
                     log_trace(logger_cpu, "EL código de instrucción es %d ",instr_a_ejecutar->id);
-
-                    // Liberar lista después de su uso
-                    list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
 
                     // Semáforo para el flujo del FETCH
                     sem_post(&sem_valor_instruccion);
                 } else {
                     log_error(logger_cpu, "Error al deserializar la instrucción");
-                    list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
                 }
+                // Liberar lista después de su uso
+                list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
                 break;
             }
 

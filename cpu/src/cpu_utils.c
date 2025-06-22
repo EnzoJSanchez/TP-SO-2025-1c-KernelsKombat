@@ -33,7 +33,7 @@ instr_t* fetch(int conexion, t_proceso* proceso){
 
 op_code decode(instr_t* instr){
     log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
-    return instr->id; u
+    return instr->id;
 }
 
 
@@ -176,27 +176,16 @@ void goto_inst(char *valor, t_proceso* proceso, int conexion){
     proceso_actual->pc = valor_num;
 }
 
-instr_t* instruccion_deserializar(t_list* lista_paquete_inst){
-    instr_t *instruccion_nueva = malloc(sizeof(instr_t));
-    log_trace(logger_cpu, "Paquete recibido, entró en instruccion deserealizar");
-    uint32_t instruccion = *(uint32_t*) list_get(lista_paquete_inst, 0);
-    log_trace(logger_cpu,"Instrucción recibida: %d", instruccion);
-    armar_instr(instruccion_nueva, instruccion);
-  
-	return instruccion_nueva;
+instr_t* instruccion_deserializar(t_list* lista_paquete_inst, int* code_num){
+    log_trace(logger_cpu, "Paquete recibido, entró en %s", __func__);
+    instr_t* instr_nueva = malloc(sizeof(instr_t));
+    log_trace(logger_cpu,"Instrucción recibida: %d", *code_num);
+    armar_instr(instr_nueva, code_num, lista_paquete_inst);
+	return instr_nueva;
 }
 
-void armar_instr(instr_t *instr, const char *input) {
-    // Copia la cadena de entrada para no modificar el original
-    // char *input_copy = strdup(input);
-    // char *token = strtok(input_copy, " ");
+void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst){
 
-    // if (token == NULL) {
-    //     free(input_copy);
-    //     return;
-    // }
-
-    // log_trace(logger_cpu, "El primer token es: %s", token);
 
     // Inicialización completa de la estructura
     instr->id = -1;
@@ -204,53 +193,115 @@ void armar_instr(instr_t *instr, const char *input) {
     instr->param1Length = 0;
     instr->param2 = NULL;
     instr->param2Length = 0;
-
+    char* valor;
     // Asignamos el ID de la instrucción
-    // instr->id = str_to_op_code(token);
-    // instr->idLength = strlen(token);
+    instr->id = str_to_op_code(code_num);
 
-//     int param_count = 0;
-//     while ((token = strtok(NULL, " ")) != NULL) {
+    int tam_lista = list_size(lista_paquete_inst);
+    int contador = 0;
+    // Asignamos parámetros
+    if (tam_lista == 0) {
+        log_trace(logger_cpu, "La instrucción no tiene parámetros");
+        return;
+    }
+    while (contador < tam_lista) {
+        valor = (char*) list_get(lista_paquete_inst, contador);
 //         log_trace(logger_cpu, "Parámetro %d: %s", param_count + 1, token);
-//         switch (param_count) {
-//             case 0:
-//                 instr->param1 = strdup(token);
-//                 instr->param1Length = strlen(token);
-//                 break;
-//             case 1:
-//                 instr->param2 = strdup(token);
-//                 instr->param2Length = strlen(token);
-//                 break;
-//             default:
-//                 log_trace(logger_cpu, "Parámetro extra ignorado: %s", token);
-//                 break;
-//         }
-//         param_count++;
-//     }
-
-//     free(input_copy);
+        switch (contador + 1) {
+            case 1:
+                instr->param1 = strdup(valor);
+                instr->param1Length = strlen(valor);
+                break;
+            case 2:
+                instr->param2 = strdup(valor);
+                instr->param2Length = strlen(valor);
+                break;
+            default:
+                log_trace(logger_cpu, "Parámetro extra ignorado: %s", valor);
+                break;
+        }
+        contador++;
+     }
+    log_trace(logger_cpu, "Los parámetros de la instrucción son: %s - %s", instr->param1, instr->param2);
 }
 
-op_code str_to_op_code(const char *str) {
-    char *mutable_str = strdup(str);  // Creamos una copia mutable
-    trim_newline(mutable_str);
+op_code str_to_op_code(int* code_num) {
 
     op_code instruccion_a_devolver = -1;
-    if (strcmp(mutable_str, "NOOP") == 0) instruccion_a_devolver = NOOP;
-    else if (strcmp(mutable_str, "WRITE") == 0) instruccion_a_devolver = WRITE;
-    else if (strcmp(mutable_str, "READ") == 0) instruccion_a_devolver = READ;
-    else if (strcmp(mutable_str, "GOTO") == 0) instruccion_a_devolver = GOTO;
-    else if (strcmp(mutable_str, "IO") == 0) instruccion_a_devolver = IO;
-    else if (strcmp(mutable_str, "INIT_PROC") == 0) instruccion_a_devolver = INIT_PROC;
-    else if (strcmp(mutable_str, "DUMP_MEMORY") == 0) instruccion_a_devolver = DUMP_MEMORY;
-    else if (strcmp(mutable_str, "EXIT") == 0) instruccion_a_devolver = EXIT;
-    else log_trace(logger_cpu, "Instrucción desconocida: %s", str);
+    if (*code_num == 64) instruccion_a_devolver = NOOP;
+    else if (*code_num == 65) instruccion_a_devolver = WRITE;
+    else if (*code_num == 66) instruccion_a_devolver = READ;
+    else if (*code_num == 67) instruccion_a_devolver = GOTO;
+    else if (*code_num == 68) instruccion_a_devolver = IO;
+    else if (*code_num == 69) instruccion_a_devolver = INIT_PROC;
+    else if (*code_num == 70) instruccion_a_devolver = DUMP_MEMORY;
+    else if (*code_num == 71) instruccion_a_devolver = EXIT;
+    else log_trace(logger_cpu, "Instrucción desconocida, código de operación: %d", code_num);
 
     log_trace(logger_cpu, "Código de instrucción devuelto: %d", instruccion_a_devolver);
 
-    free(mutable_str);
     return instruccion_a_devolver;
 }
+
+void* recibir_buffer_instruccion(int* size, int socket_cliente, int* code_num)  
+{
+    void* buffer;
+
+    recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
+    log_trace(logger_cpu, "EL size es: %d", *size);
+
+    // El código de instrucción está al inicio del buffer
+    int tam_buffer_real = *size - sizeof(int);
+    *code_num = 0;
+
+    buffer = malloc(tam_buffer_real);
+    if (!buffer) {
+        log_error(logger_cpu, "malloc falló con size=%d", tam_buffer_real);
+        return NULL;
+    }
+
+    // Primero recibimos el código
+    recv(socket_cliente, code_num, sizeof(int), MSG_WAITALL);
+    // Luego el resto del buffer
+    recv(socket_cliente, buffer, tam_buffer_real, MSG_WAITALL);
+
+    return buffer;
+}
+
+t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num) 
+{
+    int size;
+    int desplazamiento = 0;
+    void* buffer;
+    t_list* valores = list_create();
+    int tamanio;
+
+    buffer = recibir_buffer_instruccion(&size, socket_cliente, code_num);
+    if (!buffer) return valores;
+
+    int tam_buffer_real = size - sizeof(int);
+
+    while (desplazamiento < tam_buffer_real)
+    {
+        memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        if (desplazamiento + tamanio > tam_buffer_real) {
+            log_error(logger_cpu, "Tamaño inválido: tamanio=%d, desplazamiento=%d, buffer_real=%d", tamanio, desplazamiento, tam_buffer_real);
+            break;
+        }
+
+        char* valor = malloc(tamanio);
+        memcpy(valor, buffer + desplazamiento, tamanio);
+        desplazamiento += tamanio;
+
+        list_add(valores, valor);        
+    }
+
+    free(buffer);
+    return valores;    
+}
+
 
 void free_instr(instr_t *instr) {
     if (instr == NULL) return;

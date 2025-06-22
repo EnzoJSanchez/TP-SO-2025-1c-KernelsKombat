@@ -69,6 +69,7 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
 
 void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 
+	log_trace(logger_memoria, "param[0] addr: %p", instruccion->parametro[0]);
 	if(instruccion->parametro[0] == NULL)
 		instruccion->tam_par_uno = 0;
 	else
@@ -79,7 +80,7 @@ void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 	else 
 		instruccion->tam_par_dos = strlen(instruccion->parametro[1]) + 1; 
 
-	paquete->buffer->size = (sizeof(uint32_t) * 5) + instruccion->tam_par_uno + instruccion->tam_par_dos;
+	paquete->buffer->size = (sizeof(uint32_t) * 3) + instruccion->tam_par_uno + instruccion->tam_par_dos;
 		
 	paquete->buffer->offset = 0;
 	
@@ -91,24 +92,28 @@ void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
 	//paquete->buffer->offset += sizeof(uint32_t);
 
+	log_trace(logger_memoria, "Código op: %d", instruccion->codigo_instruccion);
 	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->codigo_instruccion, sizeof(uint32_t));
 	paquete->buffer->offset += sizeof(uint32_t);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_uno, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	if (instruccion->tam_par_uno > 0){
+		memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_uno, sizeof(uint32_t));
+		paquete->buffer->offset += sizeof(uint32_t);
 
-	if(instruccion->parametro[0] != NULL) {
 		memcpy(paquete->buffer->stream + paquete->buffer->offset, instruccion->parametro[0],instruccion->tam_par_uno);
 		paquete->buffer->offset += instruccion->tam_par_uno;
 	}
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_dos, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	if (instruccion->tam_par_dos > 0){
+		memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_dos, sizeof(uint32_t));
+		paquete->buffer->offset += sizeof(uint32_t);
 
-	if(instruccion->parametro[1] != NULL) {
 		memcpy(paquete->buffer->stream + paquete->buffer->offset, instruccion->parametro[1],instruccion->tam_par_dos);
 		paquete->buffer->offset += instruccion->tam_par_dos;
 	}
+
+	log_trace(logger_memoria, "Tamanio buffer: %d, tam param 1: %d, tam param 2: %d", paquete->buffer->size, instruccion->tam_par_uno, instruccion->tam_par_dos);
+
 }
 
 void enviar_instruccion(t_instruccion* instruccion,int socket_cpu) {
