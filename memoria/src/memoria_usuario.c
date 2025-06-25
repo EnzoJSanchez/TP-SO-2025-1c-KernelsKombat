@@ -110,7 +110,7 @@ int paginas_tabla_paginas(int paginas_para_proceso) {
     return paginas_necesarias;
 }
 
-unsigned int cant_paginas_necesarias(tamanio_proceso) {
+unsigned int cant_paginas_necesarias(int tamanio_proceso) {
     // Calculo las páginas que necesita el proceso
     int paginas_para_proceso = paginas_proceso(tamanio_proceso);
 

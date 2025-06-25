@@ -143,6 +143,7 @@ void enviar_instruccion(t_instruccion* proxima_instruccion ,int socket_cpu) {
 }
 */
 
+/*
 t_instruccion* deserializar_instruccion(t_buffer* buffer) {
 	t_instruccion* instruccion = malloc(sizeof(t_instruccion));
 
@@ -157,4 +158,4 @@ t_instruccion* deserializar_instruccion(t_buffer* buffer) {
 	memcpy(&(instruccion->codigo_instruccion), stream, sizeof(uint32_t));
 	stream += sizeof(uint32_t);
 
-}
+}*/

@@ -12,7 +12,7 @@ op_code obtener_codigo_instruccion(char* codigo);
 bool levantar_instrucciones(t_m_crear_proceso* valores_proceso);
 int paginas_proceso(int tamanio_proceso);
 int paginas_tabla_paginas(int paginas_para_proceso);
-unsigned int cant_paginas_necesarias(tamanio_proceso);
+unsigned int cant_paginas_necesarias(int tamanio_proceso);
 int marcos_disponibles();
 bool hay_espacio_disponible(t_m_crear_proceso* valores_proceso);
 uint32_t asignar_marco(t_pagina* pagina);
