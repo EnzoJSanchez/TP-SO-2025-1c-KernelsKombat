@@ -14,9 +14,12 @@ int main(int argc, char *argv[])
     }
 
     char *nombre_dispositivo = argv[1];
-
-    if (!inicializar_io("config/io.config"))
+    char path_config[128];
+     snprintf(path_config, sizeof(path_config), "../config/io_%s.config", nombre_dispositivo);
+    
+    if (!inicializar_io(path_config))
     {
+
         log_error(logger_io, "Error al inicializar el archivo config de I/O.");
         return EXIT_FAILURE;
     }

@@ -8,10 +8,11 @@ t_config* config_io = NULL;
 
 bool inicializar_io(char *path_config)
 {
+    
     config_io = config_create(path_config);
     if (config_io == NULL)
     {
-        log_error(logger_io, "Error al abrir el archivo de configuración\n");
+        printf("Error al abrir el archivo de configuración\n");
         return false;
     }
 
@@ -20,7 +21,7 @@ bool inicializar_io(char *path_config)
 
     if (logger_io == NULL)
     {
-        log_error(logger_io, "Error al crear el logger\n");
+        printf("Error al crear el logger\n");
         config_destroy(config_io);
         return false;
     }
