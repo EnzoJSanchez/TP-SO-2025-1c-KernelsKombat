@@ -240,10 +240,9 @@ void procesar_conexion_dispatch()
             sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
            
             t_list *params_io = recibir_paquete(fd_conexion_cpu);
-            int tiempo_io = *((int *)list_get(params_io, 1));
-            int pid = *((int *)list_get(params_io, 0));
-            char* dispositivo = *((char *)list_get(params_io, 2));
-
+            uint32_t tiempo_io = *((uint32_t *)list_get(params_io, 1));
+            uint32_t pid = *((uint32_t *)list_get(params_io, 0));
+            char* dispositivo = strdup((char*) list_get(params_io, 2));
             sem_wait(&(semaforos->mutex_lista_exec));
             t_pcb *el_que_solicito_un_tiempo = list_get(lista_exec,0);
             sem_post(&(semaforos->mutex_lista_exec));

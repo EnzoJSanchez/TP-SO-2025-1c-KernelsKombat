@@ -31,10 +31,8 @@ void *atender_kernel(void *arg)
             log_info(logger_io, "Recibida solicitud IO para PID %d por %d ms", pid, tiempo);
             usleep(tiempo * 1000); // usleep recibe microsegundos, entonces multiplico para pasar a milisegundos
 
-            int respuesta = IO_FINALIZADA;
-            send(socket_kernel, &respuesta, sizeof(int), 0);
-            send(socket_kernel, &pid, sizeof(uint32_t), 0);
-            log_info(logger_io, "Enviada confirmación de IO_FINALIZADA para PID %d", pid);
+           enviar_rta_solicitud(pid,socket_kernel);
+            
             break;
         }
 
@@ -45,4 +43,12 @@ void *atender_kernel(void *arg)
     }
 
     return NULL;
+}
+
+void enviar_rta_solicitud(uint32_t pid, int socket){
+    log_info(logger_io, "Enviada confirmación de IO_FINALIZADA para PID %d", pid);
+    t_paquete *paquete=crear_paquete(IO_FINALIZADA);
+    agregar_a_paquete(paquete, &pid,sizeof(uint32_t) );
+    enviar_paquete(paquete,socket);
+    eliminar_paquete(paquete);
 }

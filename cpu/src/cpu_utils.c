@@ -327,21 +327,22 @@ void dump_memory_syscall(int socket_dispatch){
     enviar_paquete(paquete_dump_memory, socket_dispatch); 
     eliminar_paquete(paquete_dump_memory);  
 }
+void io_syscall(char* dispositivo, char* tiempo, int socket_dispatch) {
+    t_paquete* paquete_io = crear_paquete(IO_EJECUTAR);
 
-void io_syscall(char* dispositivo, char* tiempo,int socket_dispatch){
+    char* endptr;
+    uint32_t tiempo_num = (uint32_t)strtoul(tiempo, &endptr, 10);
+    uint32_t pid = proceso_actual->pid;
 
-    t_paquete* paquete_io;
-    char *endptr;   
-    paquete_io = crear_paquete(IO_EJECUTAR);     
-    uint32_t tiempo_num = (uint32_t)strtoul(tiempo, &endptr, 10);// Convertir la cadena a uint32_t
-    uint32_t dispositivo_lenght = strlen(dispositivo) + 1;
-    agregar_a_paquete(paquete_io, &proceso_actual->pid,  sizeof(uint32_t));
-    agregar_a_paquete(paquete_io, &dispositivo_lenght, sizeof(uint32_t));
-    agregar_a_paquete(paquete_io, dispositivo, sizeof(dispositivo_lenght));
-    agregar_a_paquete(paquete_io, &tiempo_num,  sizeof(uint32_t));
-    agregar_a_paquete(paquete_io,&dispositivo,sizeof(char));
-    enviar_paquete(paquete_io, socket_dispatch); 
-    eliminar_paquete(paquete_io);       
+    agregar_a_paquete(paquete_io, &pid, sizeof(uint32_t));
+
+    agregar_a_paquete(paquete_io, &tiempo_num, sizeof(uint32_t));
+
+    uint32_t len_dispositivo = strlen(dispositivo) + 1;
+    agregar_a_paquete(paquete_io, dispositivo, len_dispositivo);
+
+    enviar_paquete(paquete_io, socket_dispatch);
+    eliminar_paquete(paquete_io);
 }
 
 void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int socket_dispatch){
