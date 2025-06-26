@@ -20,8 +20,8 @@ void* atender_cliente_dispatch(void* arg){
 
     // Aviso de conexión hecha
     sem_post(&sem_conexion_dispatch_iniciada);
-    
     procesar_conexion_dispatch(logger_cpu, "DISPATCH");
+    return;
 }
 
 int procesar_conexion_dispatch(t_log *logger, char *server_name){
