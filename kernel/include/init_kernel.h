@@ -38,7 +38,9 @@ typedef enum estado{
     BLOCKED,
     SUSBLOCKED,
     SUSREADY,
-    //EXIT
+    SUSPBLOCKED,
+    SUSPREADY,
+    EXITT
 } t_estado;
 
 
@@ -124,6 +126,8 @@ extern t_list* lista_exit;
 extern t_list* lista_new;
 extern t_list* lista_procesos_global;
 extern t_list* lista_espera_io;
+extern t_list* lista_suspready;
+extern t_list* lista_suspblocked;
 
 char* estado_to_string(t_estado estado);
 int conectar_a_memoria();
@@ -135,6 +139,7 @@ void* procesar_conexion_io(void* arg);
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
 void process_create(char* ruta_instrucciones,int tamanio_proceso);
+void enviar_notificacion_cambio_swap_a_memoria(t_pcb* un_pcb,int socket);
 t_pcb* crear_pcb(int tam_proceso,char*archivo_instrucciones) ;
 void enviar_solicitud_espacio_a_memoria(t_pcb* pcb_solicitante,int socket);
 int recibir_resp_de_memoria_a_solicitud(int socket_memoria);
@@ -155,6 +160,8 @@ void pasar_new_a_exit();
 void inicializar_semaforos();
 void pasar_ready_a_execute();
 void pasar_execute_a_ready();
+void pasar_blocked_a_suspblocked();
+void pasar_blocked_a_suspready();
 void pasar_blocked_a_exit();
 void pasar_blocked_a_ready();
 void pasar_execute_a_exit();
@@ -177,7 +184,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io);
 
 void mutex_lock(char* recurso);
 void mutex_create(char* nombre_mutex,int pid_mutex);
-
+void* evaluar_suspension(void*);
 void enviar_interrumpir_cpu(t_pcb* pcb, int motivo_interrrupt);
 void interfaz_io();
 void hilo_sleep_io();
