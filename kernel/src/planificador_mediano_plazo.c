@@ -28,4 +28,3 @@ void notificar_suspension_memoria(t_pcb* un_pcb){
             }
 
 }
-

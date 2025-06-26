@@ -36,6 +36,8 @@ typedef enum estado{
     READY,
     EXEC,
     BLOCKED,
+    SUSBLOCKED,
+    SUSREADY,
     SUSPBLOCKED,
     SUSPREADY,
     EXITT
@@ -126,6 +128,8 @@ extern t_list* lista_suspready;
 extern t_list* lista_suspblocked;
 extern t_list* lista_procesos_global;
 extern t_list* lista_espera_io;
+extern t_list* lista_suspready;
+extern t_list* lista_suspblocked;
 
 char* estado_to_string(t_estado estado);
 int conectar_a_memoria();
@@ -137,6 +141,7 @@ void* procesar_conexion_io(void* arg);
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
 void process_create(char* ruta_instrucciones,int tamanio_proceso);
+void enviar_notificacion_cambio_swap_a_memoria(t_pcb* un_pcb,int socket);
 t_pcb* crear_pcb(int tam_proceso,char*archivo_instrucciones) ;
 void enviar_solicitud_espacio_a_memoria(t_pcb* pcb_solicitante,int socket);
 void enviar_notificacion_cambio_swap_a_memoria(t_pcb* un_pcb,int socket);
