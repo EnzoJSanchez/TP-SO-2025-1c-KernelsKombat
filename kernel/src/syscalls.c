@@ -98,7 +98,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
         log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pcb->pid,nombre_io);
 
         sem_wait(&(semaforos->mutex_lista_espera_io));
-        t_pcb* pcb_io=list_get(lista_espera_io,0);
+        t_pcb* pcb_io=list_get(io->lista_procesos_bloqueados,0);
         sem_post(&(semaforos->mutex_lista_espera_io));
 
         enviar_solicitud_io(pcb->pid,tiempo,io->socket);

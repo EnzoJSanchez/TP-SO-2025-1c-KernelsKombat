@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
-      "args": [],
+      "args": ["pri_prueba","100"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

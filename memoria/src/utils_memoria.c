@@ -4,18 +4,11 @@
 
 //Memoria deserializa lo enviado de Kernel
 t_m_crear_proceso* deserializar_iniciar_proceso(t_list* lista_paquete) {
-  
-    // Crear la estructura del proceso y asignar espacio
     t_m_crear_proceso* crear_proceso = malloc(sizeof(t_m_crear_proceso));
 
-    // Deserializar el PID
     crear_proceso->pid = *((uint32_t*) list_get(lista_paquete, 0));
-    log_trace(logger_memoria,"Pid recibido: %d \n", crear_proceso->pid);
-
-    // Deserializar el tamaño del proceso
     crear_proceso->tamanio_proceso = *((uint32_t*) list_get(lista_paquete, 1));
-    log_trace(logger_memoria,"Tamanio recibido: %d \n", crear_proceso->tamanio_proceso);
-
+ 	crear_proceso->archivo_pseudocodigo = strdup((char*) list_get(lista_paquete, 2));
 
     return crear_proceso;
 }
@@ -26,47 +19,19 @@ void enviar_respuesta_iniciar_proceso(t_m_crear_proceso* crear_proceso ,int sock
  
     paquete_crear_proceso = crear_paquete(cod_ope);
  
-     agregar_a_paquete(paquete_crear_proceso, &crear_proceso->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_crear_proceso, &crear_proceso->pid,  sizeof(uint32_t));
      
-    enviar_paquete(paquete_crear_proceso, socket_kernel);   
-    log_trace(logger_memoria,"Proceso enviado: %i\n", crear_proceso->pid); 
+    enviar_paquete(paquete_crear_proceso, socket_kernel);
+
     eliminar_paquete(paquete_crear_proceso);
-    log_trace(logger_memoria,"PAQUETE ELIMINADO\n"); 
-}
 
-t_m_crear_hilo* deserializar_iniciar_hilo(t_list*  lista_paquete ){
-
-    //Creamos una variable de tipo struct que ira guardando todo del paquete y le asignamos tamaño
-    t_m_crear_hilo* crear_hilo = malloc(sizeof(t_m_crear_hilo));
-    
-    crear_hilo->pid = *((uint32_t*)list_get(lista_paquete, 0));
-    log_trace(logger_memoria,"Pid recibido: %d \n", crear_hilo->pid);
-
-    crear_hilo->tid = *((uint32_t*)list_get(lista_paquete, 1));
-    log_trace(logger_memoria,"Tid recibido: %d \n", crear_hilo->tid);
-
-    log_trace(logger_memoria,"Nombre del archivo: %s \n", (char*) list_get(lista_paquete, 2));
-    crear_hilo->archivo_pseudocodigo = (char*) list_get(lista_paquete, 2);
-    
-    return crear_hilo;
+	log_info(logger_memoria,"Se notifico a Kernel correctamente.");
 }
 
 /*---------------------------- CPU-------------------------*/
 
 //Memoria deserializa/serializa lo enviado por Cpu
 
-
-void deserializar_contexto(t_m_contexto* contexto,t_list*  lista_paquete ){
-
-    //t_m_contexto* contexto = malloc(sizeof(t_m_contexto));
-    
-    contexto->pid = *(uint32_t*)list_get(lista_paquete, 0);
-    log_trace(logger_memoria,"Pid recibido: %d \n", contexto->pid);
-
-    contexto->registros.PC = *(uint32_t*)list_get(lista_paquete, 2);
-    log_trace(logger_memoria,"Registro PC recibido: %d \n", contexto->registros.PC);
-
-}
 
 uint32_t deserializar_finalizar_proceso(t_list*  lista_paquete){
 
@@ -104,6 +69,7 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
 
 void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 
+	log_trace(logger_memoria, "param[0] addr: %p", instruccion->parametro[0]);
 	if(instruccion->parametro[0] == NULL)
 		instruccion->tam_par_uno = 0;
 	else
@@ -114,36 +80,40 @@ void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 	else 
 		instruccion->tam_par_dos = strlen(instruccion->parametro[1]) + 1; 
 
-	paquete->buffer->size = (sizeof(uint32_t) * 5) + instruccion->tam_par_uno + instruccion->tam_par_dos;
+	paquete->buffer->size = (sizeof(uint32_t) * 3) + instruccion->tam_par_uno + instruccion->tam_par_dos;
 		
 	paquete->buffer->offset = 0;
 	
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->pid, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->pid, sizeof(uint32_t));
+	//paquete->buffer->offset += sizeof(uint32_t);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
+	//paquete->buffer->offset += sizeof(uint32_t);
 
+	log_trace(logger_memoria, "Código op: %d", instruccion->codigo_instruccion);
 	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->codigo_instruccion, sizeof(uint32_t));
 	paquete->buffer->offset += sizeof(uint32_t);
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_uno, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	if (instruccion->tam_par_uno > 0){
+		memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_uno, sizeof(uint32_t));
+		paquete->buffer->offset += sizeof(uint32_t);
 
-	if(instruccion->parametro[0] != NULL) {
 		memcpy(paquete->buffer->stream + paquete->buffer->offset, instruccion->parametro[0],instruccion->tam_par_uno);
 		paquete->buffer->offset += instruccion->tam_par_uno;
 	}
 
-	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_dos, sizeof(uint32_t));
-	paquete->buffer->offset += sizeof(uint32_t);
+	if (instruccion->tam_par_dos > 0){
+		memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->tam_par_dos, sizeof(uint32_t));
+		paquete->buffer->offset += sizeof(uint32_t);
 
-	if(instruccion->parametro[1] != NULL) {
 		memcpy(paquete->buffer->stream + paquete->buffer->offset, instruccion->parametro[1],instruccion->tam_par_dos);
 		paquete->buffer->offset += instruccion->tam_par_dos;
 	}
+
+	log_trace(logger_memoria, "Tamanio buffer: %d, tam param 1: %d, tam param 2: %d", paquete->buffer->size, instruccion->tam_par_uno, instruccion->tam_par_dos);
+
 }
 
 void enviar_instruccion(t_instruccion* instruccion,int socket_cpu) {
@@ -187,49 +157,4 @@ t_instruccion* deserializar_instruccion(t_buffer* buffer) {
 	memcpy(&(instruccion->codigo_instruccion), stream, sizeof(uint32_t));
 	stream += sizeof(uint32_t);
 
-void enviar_respuesta_contexto(t_m_contexto* pcbproceso, int socket_cpu) {
-    t_paquete* paquete_cpu = crear_paquete(SOLICITUD_CONTEXTO_RTA); // Tipo de paquete que indica envío a CPU
-
-    // Agregar información del PCB al paquete
-    agregar_a_paquete(paquete_cpu, &pcbproceso->pid, sizeof(uint32_t));
-
-    // Agregar los registros de la CPU al paquete individualmente
-    agregar_a_paquete(paquete_cpu, &pcbproceso->registros.PC, sizeof(uint32_t));
-  
-
-    // Enviar el paquete a la CPU
-    enviar_paquete(paquete_cpu, socket_cpu); 
-    
-    log_trace(logger_memoria,"Contexto enviado para pid %d", pcbproceso->pid); 
-    
-    // Liberar recursos del paquete
-    eliminar_paquete(paquete_cpu);
-}
-
-
-	memcpy(&instruccion->tam_par_uno,stream, sizeof(uint32_t));
-
-	if(instruccion->tam_par_uno == 0)
-		return instruccion;
-	else {
-		stream += sizeof(uint32_t);
-
-		instruccion->parametro[0] = malloc(instruccion->tam_par_uno);
-		memcpy(instruccion->parametro[0],stream,instruccion->tam_par_uno);
-		stream += instruccion->tam_par_uno;
-	}
-
-	memcpy(&instruccion->tam_par_dos,stream, sizeof(uint32_t));
-	
-	if(instruccion->tam_par_dos == 0)
-		return instruccion;
-	else {
-		stream += sizeof(uint32_t);
-
-		instruccion->parametro[1] = malloc(instruccion->tam_par_dos);
-		memcpy(instruccion->parametro[1],stream,instruccion->tam_par_dos);
-		stream += instruccion->tam_par_dos;
-	}
-
-	return instruccion;
 }

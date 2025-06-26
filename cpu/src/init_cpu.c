@@ -33,6 +33,8 @@ sem_t sem_esperando_read_mem;
 sem_t sem_contenido_pag;
 sem_t sem_entrada_tp;
 sem_t sem_volcar_pagina;
+sem_t sem_escribir_en_memoria;
+sem_t sem_leer_en_memoria;
 pthread_mutex_t mutex_interrupcion_kernel;
 pthread_mutex_t mutex_proceso_interrumpido_actual;
 pthread_mutex_t mutex_proceso_actual;
@@ -52,11 +54,12 @@ void iniciar_semaforos(void){
     sem_init(&sem_contenido_pag, 0, 0);
     sem_init(&sem_entrada_tp, 0, 0);
     sem_init(&sem_volcar_pagina, 0, 0);
+    sem_init(&sem_escribir_en_memoria, 0, 0);
+    sem_init(&sem_leer_en_memoria, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
     pthread_mutex_init(&mutex_proceso_interrumpido_actual, NULL);
     pthread_mutex_init(&mutex_proceso_actual, NULL);
 }
-
 
 int checkProperties(char *path_config) {
     // config valida
@@ -158,6 +161,8 @@ int init(char *path_config) {
 
     iniciar_semaforos();
     instr_a_ejecutar = malloc(sizeof(instr_t));
+    instr_a_ejecutar->param1 = NULL;
+    instr_a_ejecutar->param2 = NULL;
     if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
     if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
 
@@ -190,6 +195,7 @@ void cerrar_programa() {
     free(cfg_cpu);
     free(tlb);
     free(cache);
+    free(instr_a_ejecutar);
 
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");
     log_trace(logger_cpu, "TERMINANDO_EL_LOG");

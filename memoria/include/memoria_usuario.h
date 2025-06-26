@@ -1,0 +1,26 @@
+#ifndef MEMORIA_USUARIO_H
+#define MEMORIA_USUARIO_H
+
+#include <stdlib.h>
+#include <stdio.h>
+#include "../../utils/src/utils.h"
+#include <commons/collections/list.h>
+#include "../include/init_memoria.h"
+#include "memoria_sistema.h"
+
+op_code obtener_codigo_instruccion(char* codigo);
+bool levantar_instrucciones(t_m_crear_proceso* valores_proceso);
+int paginas_proceso(int tamanio_proceso);
+int paginas_tabla_paginas(int paginas_para_proceso);
+unsigned int cant_paginas_necesarias(tamanio_proceso);
+int marcos_disponibles();
+bool hay_espacio_disponible(t_m_crear_proceso* valores_proceso);
+uint32_t asignar_marco(t_pagina* pagina);
+t_tabla_paginas* crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, int* contador_paginas, int tamanio_proceso);
+bool inicializar_proceso(t_m_crear_proceso* valores_proceso);
+void finalizar_proceso(t_m_crear_proceso* valores_proceso);
+
+extern t_config_memoria* cfg_memoria;
+
+
+#endif /* MEMORIA_USUARIO_H */

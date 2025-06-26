@@ -71,6 +71,27 @@ int conectar_a_memoria()
 {
     int conexion_memoria = crear_conexion(
     logger_kernel, "MEMORIA", config_kernel->ip_memoria, config_kernel->puerto_memoria);
+    
+    // Hacer handshake a memoria
+    int handshake_kernel = HANDSHAKE_KERNEL;
+    if (send(conexion_memoria, &handshake_kernel, sizeof(uint32_t), 0) == -1) {
+        log_error(logger_kernel, "Fallo al enviar handshake a Memoria");
+        close(conexion_memoria);
+        return false;
+    }
+    
+    if (recibir_operacion(conexion_memoria) == HANDSHAKE_OK)
+    {
+        log_trace(logger_kernel, "Handshake correcto con Memoria");
+    }
+    else
+    {
+        log_trace(logger_kernel, "Error en handshake con Memoria");
+        log_trace(logger_kernel, "Cerrando conexión con Memoria");
+        close(conexion_memoria);
+        return false;
+    }
+
     return conexion_memoria;
 }
 
@@ -221,10 +242,9 @@ void procesar_conexion_dispatch()
             sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
            
             t_list *params_io = recibir_paquete(fd_conexion_cpu);
-            int tiempo_io = *((int *)list_get(params_io, 1));
-            int pid = *((int *)list_get(params_io, 0));
-            char* dispositivo = *((char *)list_get(params_io, 2));
-
+            uint32_t tiempo_io = *((uint32_t *)list_get(params_io, 1));
+            uint32_t pid = *((uint32_t *)list_get(params_io, 0));
+            char* dispositivo = strdup((char*) list_get(params_io, 2));
             sem_wait(&(semaforos->mutex_lista_exec));
             t_pcb *el_que_solicito_un_tiempo = list_get(lista_exec,0);
             sem_post(&(semaforos->mutex_lista_exec));

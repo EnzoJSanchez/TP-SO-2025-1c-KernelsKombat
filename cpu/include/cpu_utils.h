@@ -24,18 +24,11 @@ typedef struct {
 } t_proceso;
 extern t_proceso* proceso_actual;
 typedef struct {
-    uint8_t idLength;
     op_code id; // el id seria el nombre de la instruccion
-    uint8_t param1Length;
+    uint32_t param1Length;
     char* param1;
-    uint8_t param2Length;
+    uint32_t param2Length;
     char* param2;
-    uint8_t param3Length;
-    char* param3;
-    uint8_t param4Length;
-    char* param4;
-    uint8_t param5Length;
-    char* param5;
 } instr_t;
 extern instr_t *instr_a_ejecutar;
 
@@ -64,12 +57,14 @@ void check_interrupt( int conexion_kernel);
 
 // Instrucciones
 t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) ;
-instr_t* instruccion_deserializar(t_list* lista_paquete_inst);
-void armar_instr(instr_t *instr, const char *input);
+instr_t* instruccion_deserializar(t_list* lista_paquete_inst, int* code_num);
+void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst);
 
 void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion);
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion);
 void goto_inst(char *valor, t_proceso* proceso, int conexion);
+
+void free_instr(instr_t *instr);
 
 // Syscalls
 void dump_memory_syscall(int socket_dispatch);
@@ -79,13 +74,15 @@ void exit_syscall(int conexion_kernel);
 
 bool es_syscall(op_code tipo_instr);
 
-// Memoria
+// Comunicación Memoria
 void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina);
 void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel);
 void pedir_contenido_a_memoria(uint32_t* marco_a_enviar);
-void realizar_traduccion(const uint32_t* nro_pag, uint32_t* dir_fisica_result, int* pos_pag_en_cache);
+void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar);
+void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_usar);
 // MMU
 void mmu_calcular_marco(uint32_t* nro_pag);
+void realizar_traduccion(const uint32_t* nro_pag, uint32_t* dir_fisica_result, int* pos_pag_en_cache, uint32_t* marco_hit_tlb);
 // TLB
 void iniciar_tlb(void);
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb);
@@ -103,8 +100,8 @@ bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache);
 void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
 void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
 void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void modificar_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, char* contenido);
-char* leer_pag(uint32_t* desplazamiento, char* tamanio, char* contenido);
+void escribir_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, char* contenido);
+char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido);
 void vaciar_cache(void);
 
 
@@ -133,6 +130,8 @@ extern sem_t sem_esperando_read_mem;
 extern sem_t sem_contenido_pag;
 extern sem_t sem_entrada_tp;
 extern sem_t sem_volcar_pagina;
+extern sem_t sem_escribir_en_memoria;
+extern sem_t sem_leer_en_memoria;
 
 
 // Variables globales
@@ -148,6 +147,8 @@ extern char* path_config;
 extern bool error_contenido_pag_memoria;
 extern bool error_entrada_tp_memoria;
 extern bool error_volcar_pag_a_memoria;
+extern bool error_escribir_en_memoria;
+extern bool error_leer_en_memoria;
 extern uint32_t tam_pag;
 extern uint32_t entradas_por_tabla;
 extern uint32_t cantidad_niveles_tp;
@@ -157,9 +158,12 @@ extern bool cache_hit;
 extern char* contenido_recibido;
 extern uint32_t* entrada_tp_recibida;
 extern int* puntero_cache;
-extern uint32_t* marco_a_guardar;
+extern uint32_t* marco_pedido_a_mem;
+extern char* valor_leido_en_memoria;
 // Utils
-op_code str_to_op_code(const char *str);
+op_code str_to_op_code(int* code_num);
+void* recibir_buffer_instruccion(int* size, int socket_cliente, int* code_num);
+t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num);
 void resetear_cpu(void);
 
 #endif //CPU_UTILS_H

@@ -13,6 +13,9 @@
 #include <commons/collections/list.h>
 
 extern t_list* instrucciones;
+extern t_list* bitmap_marcos;
+extern t_list* procesos_con_tablas;
+
 
 typedef struct{
     char* PUERTO_ESCUCHA;
@@ -27,120 +30,50 @@ typedef struct{
     char* DUMP_PATH;
 } t_config_memoria;
 
-typedef struct {
-    uint32_t PC;
-    uint32_t AX, BX, CX, DX, EX, FX, GX, HX;
-} t_registro_hilos;
-
-typedef struct{
-    uint32_t pid;
-    t_list* hilos;
-    uint32_t base;
-    uint32_t limite;
-} t_miniPCB;
-
-
-
-typedef struct{
-    uint32_t tid;
-    t_registro_hilos registros;
-    t_list *lista_de_instrucciones;
-}t_hilo;
-
-
-
-
-
-
-
-// Estructura para las particiones dinamicas
-typedef struct{
-    uint32_t pid;                   // Id del proceso al que pertenece la particion
-    uint32_t tid;                   // Id del hilo al que pertenece la particion
-    uint32_t inicio;                // Posición de inicio en el espacio de memoria
-    uint32_t tamanio;               // Tamaño de la partición
-    bool ocupado;                   // Estado de la partición: libre u ocupada
-    //t_particion_dinamica* siguiente;  // Puntero a la siguiente partición (lista enlazada)
-} t_particion_dinamica;
-
-//struct para controlar los pids asociados a cada bloque en particiones fijas
-typedef struct{
-    uint32_t pid;                     //pcb del proceso
-    uint32_t bloque;     //bloque de memoria en donde se encuentra el proceso
-} t_pid_por_bloque;
-
-
-
-
-
-
-
-//----------------Serializar/Deserializar------------------
-typedef struct{
-    uint32_t pid;
-    t_registro_hilos registros;
-    uint32_t base;
-    uint32_t limite;
-} t_m_contexto;
-
-
 //struct para deserializar/serializar al crear proceso
 typedef struct{
-    uint32_t pid;                     //pcb del proceso
-    uint32_t tamanio_proceso;         //tamanio del proceso
-    char *archivo_pseudocodigo;     //nombre del archivo de pseudocodigo
+    uint32_t pid;
+    uint32_t tamanio_proceso;
+    char *archivo_pseudocodigo;
 } t_m_crear_proceso;
 
-//struct para deserializar/serializar al crear hilo
-typedef struct{
-    uint32_t pid;                     //pcb del proceso
-    uint32_t tid;                    //tid del hilo
-    char *archivo_pseudocodigo;     //nombre del archivo de pseudocodigo
-} t_m_crear_hilo;
+typedef struct {
+	uint32_t pid;
+	uint8_t libre;
+	uint32_t numero;
+} t_marco;
 
+typedef struct {
+	uint32_t pid;
+	uint32_t marco;
+	uint8_t presencia;
+	uint8_t uso;
+	uint8_t modificado;
+	uint8_t numero_pagina;
+} t_pagina;
 
-
-//struct para deserializar/serializar al leer instruccion
 typedef struct{
     uint32_t pid;
     uint32_t program_counter;
 }t_proceso_memoria;
 
+typedef struct {
+	int nivel;
+    void** entrada;
+} t_tabla_paginas;
 
-//struct para deserializar/serializar al leer o escribir
-typedef struct{
+// este struct define la tabla por cada proceso que va a estar siempre en memoria
+typedef struct {
     uint32_t pid;
-    uint32_t tid;
-    uint32_t direccion_fisica;
-    uint32_t tamanio; //siempre son 4 bytes?
-    uint32_t valor;
-} t_escribir_leer;
+    t_tabla_paginas* tabla_raiz;
+} t_proceso_memoria_tabla;
 
-
-//struct para deserializar/serializar para dump
-typedef struct{
-
-    /* data */
-
-} t_dump;
-
-//struct para deserializar/serializar al leer o escribir
-typedef struct{
-    uint32_t tamanio_nombre_archivo;
-    char* nombre_archivo;
-    uint32_t tamanio_contenido;
-    char* contenido;
-    uint32_t fd_kernel;
-} t_peticion_dump_fs;
 
 
 //----------------------------------Variables Externs-------------------------
 
-
 extern int socket_memoria;
 extern int socket_cpu;
-//extern int socket_kernel;
-//extern int socket_filesystem;
 
 extern t_log *logger_memoria;
 extern t_config *file_cfg_memoria;
@@ -149,15 +82,12 @@ extern t_config_memoria *cfg_memoria;
 extern void* memoria_usuario;    
 extern pthread_mutex_t mutex_memoria;
 
-
-t_config_memoria *cfg_memoria_start();
 int init(char *path_config);
 int checkProperties(char *path_config);
 int cargar_configuracion(char *path_config);
-
+void crear_memoria_usuario(int tam_memoria);
+void crear_marcos_memoria(uint32_t tamanio_memoria, uint32_t tamanio_marco);
 int inicializar_memoria();
-
 void cerrar_programa();
-
 
 #endif /* MEMORIA_H */
