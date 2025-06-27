@@ -23,7 +23,7 @@ void ejecutar_ciclo_de_instrucciones(void)
                 proceso_actual->pc += 1;
             }
 
-            if (es_syscall_bloqueante(tipo_inst)){
+            if (es_syscall_bloqueante(tipo_inst) || tipo_inst == EXIT){
                 log_trace(logger_cpu, "Desalojando proceso");
                 pthread_mutex_lock(&mutex_proceso_actual);
                 pthread_mutex_unlock(&mutex_proceso_actual);
