@@ -23,7 +23,6 @@ sem_t sem_inicio_ejecucion;
 sem_t sem_interrupcion_kernel;
 sem_t sem_check_interrupcion_kernel;
 sem_t sem_nuevo_proceso;
-sem_t sem_respuesta_syscall;
 sem_t sem_valor_instruccion;
 sem_t sem_conexion_dispatch_iniciada;
 sem_t sem_conexion_interrupt_iniciada;
@@ -44,7 +43,6 @@ void iniciar_semaforos(void){
     sem_init(&sem_interrupcion_kernel, 0, 0);
     sem_init(&sem_check_interrupcion_kernel, 0, 0);
     sem_init(&sem_nuevo_proceso, 0, 1);
-    sem_init(&sem_respuesta_syscall, 0, 0);
     sem_init(&sem_valor_instruccion, 0, 0);
     sem_init(&sem_conexion_dispatch_iniciada, 0, 0);
     sem_init(&sem_conexion_interrupt_iniciada, 0, 0);
@@ -122,11 +120,13 @@ int cargar_configuracion(char *path) {
     log_trace(logger_cpu, "PUERTO_KERNEL_INTERRUPT cargado correctamente: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 
     cfg_cpu->ENTRADAS_TLB = config_get_int_value(file_cfg_cpu, "ENTRADAS_TLB");
+    log_trace(logger_cpu, "ENTRADAS_TLB cargado correctamente: %d", cfg_cpu->ENTRADAS_TLB);
 
     cfg_cpu->REEMPLAZO_TLB = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_TLB"));
     log_trace(logger_cpu, "REEMPLAZO_TLB cargado correctamente: %s", cfg_cpu->REEMPLAZO_TLB);
 
     cfg_cpu->ENTRADAS_CACHE = config_get_int_value(file_cfg_cpu, "ENTRADAS_CACHE");
+    log_trace(logger_cpu, "ENTRADAS_CACHE cargado correctamente: %d", cfg_cpu->ENTRADAS_CACHE);
 
     cfg_cpu->REEMPLAZO_CACHE = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_CACHE"));
     log_trace(logger_cpu, "REEMPLAZO_CACHE cargado correctamente: %s", cfg_cpu->REEMPLAZO_CACHE);
@@ -163,9 +163,7 @@ int init(char *path_config) {
     instr_a_ejecutar = malloc(sizeof(instr_t));
     instr_a_ejecutar->param1 = NULL;
     instr_a_ejecutar->param2 = NULL;
-    if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
-    if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
-
+    
     free(nombre_log);
     config_destroy(config_previo);
     return checkProperties(path_config);
@@ -183,6 +181,13 @@ char * conseguir_nombre_log(){
     strcpy(nombre_log, cpu_nombre);
     strcat(nombre_log, extension);
     return nombre_log;
+}
+
+void inicializar_estructuras(){
+    if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
+    if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
+
+    log_trace(logger_cpu, "-------> La cantidad de entradas tlb es %d y de cache es %d", cfg_cpu->ENTRADAS_TLB, cfg_cpu->ENTRADAS_CACHE);
 }
 
 void cerrar_programa() {

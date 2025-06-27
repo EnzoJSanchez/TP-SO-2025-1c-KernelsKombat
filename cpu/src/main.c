@@ -18,6 +18,8 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    inicializar_estructuras();
+
     log_trace(logger_cpu, "Iniciando %s", cpu_nombre);
 
     //////////////////////////// CONEXIÓN CON MEMORIA ////////////////////////////

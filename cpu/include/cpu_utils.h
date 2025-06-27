@@ -72,7 +72,7 @@ void io_syscall(char* dispositivo, char* tiempo ,int socket_dispatch);
 void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int socket_dispatch);
 void exit_syscall(int conexion_kernel);
 
-bool es_syscall(op_code tipo_instr);
+bool es_syscall_bloqueante(op_code tipo_instr);
 
 // Comunicación Memoria
 void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina);
@@ -119,7 +119,6 @@ extern sem_t sem_check_interrupcion_kernel;
 extern pthread_mutex_t mutex_proceso_actual;
 extern pthread_mutex_t mutex_proceso_interrumpido_actual;
 extern pthread_mutex_t mutex_interrupcion_kernel;
-extern sem_t sem_respuesta_syscall;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_inicio_ejecucion;
 extern sem_t sem_conexion_dispatch_iniciada;
@@ -157,13 +156,15 @@ extern t_cache* cache;
 extern bool cache_hit;
 extern char* contenido_recibido;
 extern uint32_t* entrada_tp_recibida;
-extern int* puntero_cache;
+extern int puntero_cache;
 extern uint32_t* marco_pedido_a_mem;
 extern char* valor_leido_en_memoria;
 // Utils
 op_code str_to_op_code(int* code_num);
+void devolver_proceso_a_kernel();
 void* recibir_buffer_instruccion(int* size, int socket_cliente, int* code_num);
 t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num);
 void resetear_cpu(void);
+void liberar_cpu(void);
 
 #endif //CPU_UTILS_H

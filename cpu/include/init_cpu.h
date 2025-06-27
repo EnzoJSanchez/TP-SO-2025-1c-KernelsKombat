@@ -53,4 +53,6 @@ static t_config_cpu *cfg_cpu_start()
     return cfg;
 }
 
+void inicializar_estructuras();
+
 #endif /* INIT_CPU_H */

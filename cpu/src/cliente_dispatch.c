@@ -48,7 +48,9 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
                 t_proceso *proceso_nuevo = proceso_deserializar(lista_paquete_proceso_ejecutar);
                 // Reseteo cpu
                 pthread_mutex_lock(&mutex_interrupcion_kernel);
+                pthread_mutex_lock(&mutex_proceso_actual);
                 resetear_cpu();
+                pthread_mutex_unlock(&mutex_proceso_actual);
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
                 
                 // Asigno proceso a variable compartida
