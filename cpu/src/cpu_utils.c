@@ -128,7 +128,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     uint32_t marco_a_usar = -1;
 
     // Realizo todas las traducciones y comunicaciones con memoria necesarias
-    realizar_traduccion(&nro_pag, &dir_fisica_result, &pos_pag_en_cache, &marco_a_usar);
+    realizar_traduccion(&nro_pag, &pos_pag_en_cache, &marco_a_usar);
     
     // Chequeo si hubo errores
     if (error_contenido_pag_memoria || error_entrada_tp_memoria) return;
@@ -141,7 +141,8 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
         if (error_leer_en_memoria) return;
     } 
     else contenido_leido = leer_pag_en_cache(&desplazamiento, tamanio, cache[pos_pag_en_cache].contenido);
-
+    // Calcular dirección física
+    mmu_calcular_dir_fisica(&nro_pag, &desplazamiento, &marco_a_usar);
     log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result, *contenido_leido); //LOG OBLIGATORIO
 }
 
@@ -153,7 +154,7 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
     uint32_t marco_a_usar = -1;
     
     // Realizo todas las traducciones y comunicaciones con memoria necesarias
-    realizar_traduccion(&nro_pag, &dir_fisica_result, &pos_pag_en_cache, &marco_a_usar);
+    realizar_traduccion(&nro_pag, &pos_pag_en_cache, &marco_a_usar);
     
     // Chequeo si hubo errores
     if (error_contenido_pag_memoria || error_entrada_tp_memoria) return;
@@ -165,7 +166,8 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
         if (error_escribir_en_memoria) return;
     }
     else escribir_pag_en_cache(&desplazamiento, datos, cache[pos_pag_en_cache].contenido);
-    
+    // Calcular dirección física
+    mmu_calcular_dir_fisica(&nro_pag, &desplazamiento, &marco_a_usar);
     log_info(logger_cpu, "## PID: %u - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s", proceso_actual->pid,dir_fisica_result,datos); //LOG OBLIGATORIO
 }
 
@@ -380,7 +382,7 @@ bool es_syscall_bloqueante(op_code tipo_instr){
 
 void mmu_calcular_marco(uint32_t* nro_pag){
 
-    uint32_t entrada_nivel_x, direc_fisica, i = 1;
+    uint32_t entrada_nivel_x, i = 1;
     while(i <= cantidad_niveles_tp){
         entrada_nivel_x = ((uint32_t)floor(*nro_pag/pow(entradas_por_tabla, cantidad_niveles_tp - i)))%entradas_por_tabla;
         log_trace(logger_cpu, "Pido entrada número %d a memoria", entrada_nivel_x);
@@ -393,9 +395,9 @@ void mmu_calcular_marco(uint32_t* nro_pag){
     return;
 }
 
-// uint32_t mmu_calcular_dir_fisica(){
-    
-// }
+uint32_t mmu_calcular_dir_fisica(uint32_t* nro_pag, uint32_t* desplazamiento, uint32_t* marco_a_usar){
+     return nro_pag * marco_a_usar + desplazamiento;
+}
 
 // TLB
 void iniciar_tlb(void){
@@ -635,7 +637,7 @@ void vaciar_cache(void){
     }
 }
 
-void realizar_traduccion(const uint32_t* nro_pag, uint32_t* dir_fisica_result, int* pos_pag_en_cache, uint32_t* marco_hit_tlb){
+void realizar_traduccion(const uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* marco_hit_tlb){
 
     // Compruebo si la página esta en la cache
     if (cache_habilitada && is_cache_hit(nro_pag, pos_pag_en_cache)) return;
