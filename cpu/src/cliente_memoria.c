@@ -1,7 +1,7 @@
 #include "../include/cliente_memoria.h"
 
 void* atender_memoria(void *socket_mr) {
-    int *socket_memoria_server = *(int *)socket_mr;
+    int socket_memoria_server = *(int *)socket_mr;
 
     if (!realizar_handshake_con_memoria(socket_memoria_server)) return NULL;
 
@@ -49,7 +49,9 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_CONTENIDO_PAGINA_RTA_OK:
             {
                 t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
-                contenido_recibido = *(char*)list_get(lista_paquete_contenido_pagina, 0);
+                if (contenido_recibido != NULL) liberar_variable(contenido_recibido);
+                contenido_recibido = malloc(tam_pag);
+                contenido_recibido = (char*)list_get(lista_paquete_contenido_pagina, 0);
                 sem_post(&sem_contenido_pag);
                 list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
                 break;
@@ -66,7 +68,7 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_ENTRADA_TP_RTA_OK:
             {
                 t_list* lista_paquete_entrada_tp = recibir_paquete(socket_memoria_server);
-                marco_pedido_a_mem = *(uint32_t*) list_get(lista_paquete_entrada_tp, 0);
+                marco_pedido_a_mem = (uint32_t*) list_get(lista_paquete_entrada_tp, 0);
                 sem_post(&sem_entrada_tp);
                 list_destroy_and_destroy_elements(lista_paquete_entrada_tp,free);
                 break;
@@ -112,7 +114,10 @@ void* atender_memoria(void *socket_mr) {
             }
             case LEER_EN_MEMORIA_RTA_OK:{
                 t_list* lista_paquete_leer_en_memoria = recibir_paquete(socket_memoria_server);
-                valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,0);
+                uint32_t tam_valor = *(uint32_t*) list_get(lista_paquete_leer_en_memoria,0);
+                if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
+                valor_leido_en_memoria = malloc(tam_valor);
+                valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,1);
                 sem_post(&sem_leer_en_memoria);
                 list_destroy_and_destroy_elements(lista_paquete_leer_en_memoria,free);
                 break;
@@ -133,4 +138,5 @@ void* atender_memoria(void *socket_mr) {
             break;
         }
     }
+    return NULL;
 }

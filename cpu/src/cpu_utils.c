@@ -19,7 +19,7 @@ bool tlb_habilitada = false;
 char* contenido_recibido = NULL;
 int puntero_cache = 0;
 uint32_t* marco_pedido_a_mem = NULL;
-char* valor_leido_en_memoria;
+char* valor_leido_en_memoria = NULL;
 
 
 //////////////////////////////////////// CICLO DE INSTRUCCIÓN //////////////////////////////////////////
@@ -396,7 +396,7 @@ void mmu_calcular_marco(uint32_t* nro_pag){
 }
 
 uint32_t mmu_calcular_dir_fisica(uint32_t* nro_pag, uint32_t* desplazamiento, uint32_t* marco_a_usar){
-     return nro_pag * marco_a_usar + desplazamiento;
+     return *nro_pag * *marco_a_usar + *desplazamiento;
 }
 
 // TLB
@@ -445,6 +445,13 @@ void agregar_a_tlb(uint32_t* pag_a_guardar, uint32_t* marco_pedido_a_mem, int* e
     tlb[*entrada].marco = *marco_pedido_a_mem;
     tlb[*entrada].validez = 1;
     tlb[*entrada].instante = time(NULL);
+}
+
+
+void guardar_marco_en_tlb(uint32_t* nro_pag){
+    if (is_tlb_full(nro_pag, marco_pedido_a_mem)){
+        reemplazar_en_tlb(nro_pag, marco_pedido_a_mem);
+    }
 }
 
 void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_pedido_a_mem){
@@ -613,11 +620,11 @@ void escribir_pag_en_cache(uint32_t *desplazamiento, char* valor_a_escribir, cha
 char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido){
     char* endptr;
     uint32_t tam_contenido_leido = (uint32_t) strtoul(tamanio, &endptr, 10);
-    char* contenido_leido;
+    char* contenido_leido = malloc(tam_contenido_leido);
 
     if (*desplazamiento + tam_contenido_leido > tam_pag) {
         log_trace(logger_cpu, "El tamaño de los valores a escribir excede el tamaño de página");
-        return;
+        return NULL;
     }
 
     memcpy(contenido_leido, contenido + *desplazamiento, tam_contenido_leido);
@@ -637,7 +644,14 @@ void vaciar_cache(void){
     }
 }
 
-void realizar_traduccion(const uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* marco_hit_tlb){
+
+void guardar_contenido_en_cache(uint32_t* nro_pag, int* pos_pag_en_cache ){
+    if (is_cache_full(nro_pag, contenido_recibido, pos_pag_en_cache)){
+        reemplazar_en_cache(nro_pag, contenido_recibido, pos_pag_en_cache);
+    }
+}
+
+void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* marco_hit_tlb){
 
     // Compruebo si la página esta en la cache
     if (cache_habilitada && is_cache_hit(nro_pag, pos_pag_en_cache)) return;
@@ -653,7 +667,7 @@ void realizar_traduccion(const uint32_t* nro_pag, int* pos_pag_en_cache, uint32_
     }
     
     // Utilizo MMU
-    mmu_calcular_marco(&nro_pag);
+    mmu_calcular_marco(nro_pag);
     *marco_hit_tlb = *marco_pedido_a_mem;
     // Guardo marco en TLB
     if (tlb_habilitada) {
@@ -666,18 +680,6 @@ void realizar_traduccion(const uint32_t* nro_pag, int* pos_pag_en_cache, uint32_
     // TODO: tratar el error
     if (error_contenido_pag_memoria) return;
     guardar_contenido_en_cache(nro_pag, pos_pag_en_cache);
-}
-
-void guardar_marco_en_tlb(uint32_t* nro_pag){
-    if (is_tlb_full(nro_pag, marco_pedido_a_mem)){
-        reemplazar_en_tlb(nro_pag, marco_pedido_a_mem);
-    }
-}
-
-void guardar_contenido_en_cache(uint32_t* nro_pag, int* pos_pag_en_cache ){
-    if (is_cache_full(nro_pag, contenido_recibido, pos_pag_en_cache)){
-        reemplazar_en_cache(nro_pag, contenido_recibido, pos_pag_en_cache);
-    }
 }
 
 ////////////////////////////////  COMUNICACIÓN MEMORIA  //////////////////////////////////////////
@@ -790,6 +792,11 @@ void limpiarCadena(char* cadena) {
 
     // Copiar la cadena limpia de vuelta a la cadena original
     strcpy(cadena, cadenaLimpia);
+}
+
+void liberar_variable(char* var){
+    free(var);
+    var = NULL;
 }
 
 void resetear_cpu(void){

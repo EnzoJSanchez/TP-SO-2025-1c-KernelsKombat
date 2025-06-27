@@ -22,6 +22,7 @@ void* atender_cliente_interrupt(void* arg){
     sem_post(&sem_conexion_interrupt_iniciada);
     
     procesar_conexion_interrupt(logger_cpu, "INTERRUPT");
+    return NULL;
 }
 
 int procesar_conexion_interrupt(t_log *logger, char *server_name) {
@@ -65,7 +66,7 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
             }
             default:
             {
-                printf("Codigo de operacion no identifcadooo\n");
+                printf("Codigo de operacion no identifcado en socket interrupt\n");
                 break;
             }
         }   

@@ -47,11 +47,7 @@ typedef struct
 extern t_config_cpu *cfg_cpu;
 
 
-static t_config_cpu *cfg_cpu_start()
-{
-    t_config_cpu *cfg = malloc(sizeof(t_config_cpu));
-    return cfg;
-}
+t_config_cpu *cfg_cpu_start();
 
 void inicializar_estructuras();
 

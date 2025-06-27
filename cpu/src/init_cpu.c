@@ -59,8 +59,14 @@ void iniciar_semaforos(void){
     pthread_mutex_init(&mutex_proceso_actual, NULL);
 }
 
+t_config_cpu *cfg_cpu_start()
+{
+    t_config_cpu *cfg = malloc(sizeof(t_config_cpu));
+    return cfg;
+}
+
 int checkProperties(char *path_config) {
-    // config valida
+    // config validañ
     t_config *config = config_create(path_config);
     if (config == NULL) {
         log_error(logger_cpu, "Ocurrió un error al intentar abrir el archivo config");
@@ -187,7 +193,6 @@ void inicializar_estructuras(){
     if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
     if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
 
-    log_trace(logger_cpu, "-------> La cantidad de entradas tlb es %d y de cache es %d", cfg_cpu->ENTRADAS_TLB, cfg_cpu->ENTRADAS_CACHE);
 }
 
 void cerrar_programa() {

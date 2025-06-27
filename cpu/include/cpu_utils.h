@@ -83,7 +83,7 @@ void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_
 // MMU
 void mmu_calcular_marco(uint32_t* nro_pag);
 uint32_t mmu_calcular_dir_fisica(uint32_t* nro_pag, uint32_t* desplazamiento, uint32_t* marco_a_usar);
-void realizar_traduccion(const uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* marco_hit_tlb);
+void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* marco_hit_tlb);
 // TLB
 void iniciar_tlb(void);
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb);
@@ -165,6 +165,7 @@ op_code str_to_op_code(int* code_num);
 void devolver_proceso_a_kernel();
 void* recibir_buffer_instruccion(int* size, int socket_cliente, int* code_num);
 t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num);
+void liberar_variable(char* var);
 void resetear_cpu(void);
 void liberar_cpu(void);
 

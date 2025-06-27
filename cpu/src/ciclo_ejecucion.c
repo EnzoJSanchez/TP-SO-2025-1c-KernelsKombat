@@ -1,6 +1,6 @@
 #include "../include/ciclo_ejecucion.h"
 
-void ejecutar_ciclo_de_instrucciones(void)
+void* ejecutar_ciclo_de_instrucciones(void)
 {  
     while(1){
         // Espero señal de hilo dispatch
@@ -46,4 +46,5 @@ void ejecutar_ciclo_de_instrucciones(void)
         log_trace(logger_cpu, "Termino ciclo de instrucciones de proceso");  
         sem_post(&sem_nuevo_proceso);
     }
+    return NULL;
 }
