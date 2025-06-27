@@ -2,6 +2,7 @@
 #include "../include/init_memoria.h"
 #include "../include/utils_memoria.h"
 #include "../include/memoria_sistema.h"
+#include "../include/memoria_usuario.h"
 
 void memoria_atender_cpu(void *socket)
 {
@@ -77,20 +78,26 @@ void memoria_atender_cpu(void *socket)
 			enviar_instruccion(instruccion, socket_cpu);
 			free(instruccion);
 			break;
-
+		case SOLICITUD_ENTRADA_TP:
+			responder_entrada_tp(fd_cpu);
+			break;
+		case SOLICITUD_CONTENIDO_PAGINA:
+			responder_contenido_pagina(fd_cpu);
+			break;
 		case -1:
 			log_error(logger_memoria, "CPU se desconecto. Terminando servidor.\n");
 			return NULL;
 			break;
 
 		default:
-			//log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
+			// log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
 			break;
 		}
 	}
 }
 
-void memoria_atender_kernel(void *socket) {
+void memoria_atender_kernel(void *socket)
+{
 	int fd_kernel = *((int *)socket);
 	free(socket);
 
@@ -100,65 +107,70 @@ void memoria_atender_kernel(void *socket) {
 		int cod_op = recibir_operacion(fd_kernel);
 		op_code response;
 
-		switch (cod_op) {
-			case HANDSHAKE:
-				log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
-				response = HANDSHAKE_OK;
-				if (send(fd_kernel, &response, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
+		switch (cod_op)
+		{
+		case HANDSHAKE:
+			log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
+			response = HANDSHAKE_OK;
+			if (send(fd_kernel, &response, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
+			{
+				log_error(logger_memoria, "Error al enviar respuesta de handshake a cliente");
+
+				break;
+			}
+			break;
+		case INICIAR_PROCESO:
+			log_info(logger_memoria, "Llego un proceso nuevo \n");
+			t_list *valores_pcb = recibir_paquete(fd_kernel);
+
+			if (valores_pcb == NULL)
+			{
+				log_error(logger_memoria, "Error al recibir paquete");
+				break;
+			}
+
+			t_m_crear_proceso *iniciar_proceso = deserializar_iniciar_proceso(valores_pcb);
+
+			if (!hay_espacio_disponible(iniciar_proceso))
+			{
+				log_error(logger_memoria, "No hay espacio suficiente");
+				enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_ERROR);
+			}
+			else
+			{
+				log_info(logger_memoria, "Hay espacio disponible. Inicializando proceso...");
+				bool inicio_exitoso = inicializar_proceso(iniciar_proceso, fd_kernel);
+
+				if (!inicio_exitoso)
+					enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_ERROR);
+				else
 				{
-					log_error(logger_memoria, "Error al enviar respuesta de handshake a cliente");
-
-					break;
+					log_trace(logger_memoria, "PID: %d - Proceso creado - Tamanio: %d", iniciar_proceso->pid, iniciar_proceso->tamanio_proceso);
+					enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_OK);
 				}
-				break;
-			case INICIAR_PROCESO:
-				log_info(logger_memoria, "Llego un proceso nuevo \n");
-				t_list* valores_pcb = recibir_paquete(fd_kernel);
+			}
 
-				if (valores_pcb == NULL) {
-					log_error(logger_memoria, "Error al recibir paquete");
-					break;
-				}
+			free(iniciar_proceso);
+			list_destroy_and_destroy_elements(valores_pcb, free);
+			break;
+		case SOLICITUD_ESPACIO_LIBRE:
+			log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
+			uint32_t espacio_libre = 2048; // lo pongo de ejemplo, el checkpoint pide que sea un mock nomás.
+			if (send(fd_kernel, &espacio_libre, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
+			{
+				log_error(logger_memoria, "Error al enviar espacio libre a Kernel");
+			}
 
-				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_pcb);
-				
-				if(!hay_espacio_disponible(iniciar_proceso)) {
-					log_error(logger_memoria, "No hay espacio suficiente");
-					enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_ERROR);
+			break;
 
-				} else {
-					log_info(logger_memoria, "Hay espacio disponible. Inicializando proceso...");
-					bool inicio_exitoso = inicializar_proceso(iniciar_proceso,fd_kernel);
-					
-					if(!inicio_exitoso)
-						enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_ERROR);
-					else {
-						log_trace(logger_memoria, "PID: %d - Proceso creado - Tamanio: %d",iniciar_proceso->pid,iniciar_proceso->tamanio_proceso);
-						enviar_respuesta_iniciar_proceso(iniciar_proceso,fd_kernel,INICIAR_PROCESO_RTA_OK);
-					}
-				}
-				
-				free(iniciar_proceso);
-				list_destroy_and_destroy_elements(valores_pcb, free);
-				break;
-			case SOLICITUD_ESPACIO_LIBRE:
-				log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
-				uint32_t espacio_libre = 2048; //lo pongo de ejemplo, el checkpoint pide que sea un mock nomás.
-				if (send(fd_kernel, &espacio_libre, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
-					log_error(logger_memoria, "Error al enviar espacio libre a Kernel");
-					
-				}
+		case -1:
+			log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
+			return NULL;
+			break;
 
-				break;
-
-			case -1:
-				log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
-				return NULL;
-				break;
-
-			default:
-				log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
-				break;
+		default:
+			log_trace(logger_memoria, "Operacion desconocida: %d", cod_op);
+			break;
 		}
 	}
 }
