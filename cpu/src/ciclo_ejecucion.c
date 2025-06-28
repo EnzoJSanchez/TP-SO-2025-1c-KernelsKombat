@@ -43,7 +43,7 @@ void* ejecutar_ciclo_de_instrucciones(void)
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);            
         }
-        log_trace(logger_cpu, "Termino ciclo de instrucciones de proceso");  
+        log_trace(logger_cpu, "Terminó ciclo de instrucciones de proceso, CPU %s libre", cpu_nombre);  
         sem_post(&sem_nuevo_proceso);
     }
     return NULL;
