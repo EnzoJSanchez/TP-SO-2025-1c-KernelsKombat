@@ -10,7 +10,7 @@
 #include "../include/init_cpu.h"
 #include <semaphore.h>
 
-void ejecutar_ciclo_de_instrucciones();
+void* ejecutar_ciclo_de_instrucciones();
 void cortar_ciclo(void);
 
 

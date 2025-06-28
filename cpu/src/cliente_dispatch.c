@@ -21,7 +21,8 @@ void* atender_cliente_dispatch(void* arg){
     // Aviso de conexión hecha
     sem_post(&sem_conexion_dispatch_iniciada);
     procesar_conexion_dispatch(logger_cpu, "DISPATCH");
-    return;
+    close(socket_kernel_dispatch);
+    return NULL;
 }
 
 int procesar_conexion_dispatch(t_log *logger, char *server_name){
@@ -29,10 +30,13 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
 
     op_code cop;
  
-    while (socket_kernel_dispatch != -1) {
+    while (1) {
 
         if (recv(socket_kernel_dispatch, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
             log_trace(logger_cpu, "DISCONNECT! KERNEL");
+            apagar_cpu = true;
+            sem_post(&sem_inicio_ejecucion);
+            return 0;
             break;
         }
         printf("COP:%d\n",cop);
@@ -41,16 +45,18 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
             case PROCESO_EJECUTAR:
             {
                 log_trace(logger_cpu, "Llega nuevo proceso a ejecutar");
-                //sem_wait(&sem_nuevo_proceso); //TODO: ACIVAR SEMAFORO
+                sem_wait(&sem_nuevo_proceso);
                 // Recibo el pid y pc, y los agrego a una lista
                 t_list* lista_paquete_proceso_ejecutar = recibir_paquete(socket_kernel_dispatch);
-                // Cargo el pid y pc en una estructura tipo t_proceso
-                t_proceso *proceso_nuevo = proceso_deserializar(lista_paquete_proceso_ejecutar);
                 // Reseteo cpu
                 pthread_mutex_lock(&mutex_interrupcion_kernel);
+                pthread_mutex_lock(&mutex_proceso_actual);
                 resetear_cpu();
+                pthread_mutex_unlock(&mutex_proceso_actual);
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
                 
+                // Cargo el pid y pc en una estructura tipo t_proceso
+                t_proceso *proceso_nuevo = proceso_deserializar(lista_paquete_proceso_ejecutar);
                 // Asigno proceso a variable compartida
                 pthread_mutex_lock(&mutex_proceso_actual);
                 proceso_actual = proceso_nuevo;
@@ -67,7 +73,7 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
             }
             default:
             {
-                printf("Codigo de operacion no identifcado\n");
+                printf("Codigo de operacion no identifcado en sockect dispatch\n");
                 break;
             }
            
