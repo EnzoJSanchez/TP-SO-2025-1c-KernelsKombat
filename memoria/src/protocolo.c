@@ -2,6 +2,7 @@
 #include "../include/init_memoria.h"
 #include "../include/utils_memoria.h"
 #include "../include/memoria_sistema.h"
+#include "../include/memoria_usuario.h"
 
 void memoria_atender_cpu(void *socket) {
 	int fd_cpu = *((int *)socket);
@@ -90,7 +91,8 @@ void memoria_atender_cpu(void *socket) {
 	}
 }
 
-void memoria_atender_kernel(void *socket) {
+void memoria_atender_kernel(void *socket)
+{
 	int fd_kernel = *((int *)socket);
 	//free(socket);
 
@@ -112,10 +114,11 @@ void memoria_atender_kernel(void *socket) {
 				log_info(logger_memoria, "Llego un proceso nuevo");
 				t_list* valores_pcb = recibir_paquete(fd_kernel);
 
-				if (valores_pcb == NULL) {
-					log_error(logger_memoria, "Error al recibir paquete");
-					break;
-				}
+			if (valores_pcb == NULL)
+			{
+				log_error(logger_memoria, "Error al recibir paquete");
+				break;
+			}
 
 				t_m_crear_proceso* iniciar_proceso = deserializar_iniciar_proceso(valores_pcb);
 				
