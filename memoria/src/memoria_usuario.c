@@ -110,7 +110,7 @@ int paginas_tabla_paginas(int paginas_para_proceso) {
     return paginas_necesarias;
 }
 
-unsigned int cant_paginas_necesarias(tamanio_proceso) {
+unsigned int cant_paginas_necesarias(int tamanio_proceso) {
     // Calculo las páginas que necesita el proceso
     int paginas_para_proceso = paginas_proceso(tamanio_proceso);
 
@@ -203,8 +203,6 @@ t_tabla_paginas* crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, i
     return tabla;
 }
 
-
-
 bool inicializar_proceso(t_m_crear_proceso* valores_proceso) {
     int cant_paginas = cant_paginas_necesarias(valores_proceso->tamanio_proceso);
 
@@ -241,7 +239,25 @@ bool inicializar_proceso(t_m_crear_proceso* valores_proceso) {
     return true;
 }
 
-
 void finalizar_proceso(t_m_crear_proceso* valores_proceso) {
 
+}
+
+uint32_t leer_contenido_memoria(uint32_t dir_fisica) {
+    uint32_t contenido_leido;
+
+    pthread_mutex_lock(&mutex_memoria);
+	memcpy(&contenido_leido,memoria_usuario + dir_fisica, sizeof(uint32_t));
+	pthread_mutex_unlock(&mutex_memoria);
+
+    return contenido_leido;
+}
+
+void escribir_contenido_memoria(t_mem_escritura* t_escritura) {
+
+    pthread_mutex_lock(&mutex_memoria);
+	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, sizeof(uint32_t));
+	pthread_mutex_unlock(&mutex_memoria);
+
+   return;
 }
