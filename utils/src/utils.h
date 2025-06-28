@@ -29,6 +29,16 @@ typedef  enum
     OK,
     PAQUETE,
 
+//---------------INSTRUCCIONES CPU-------------------
+    NOOP,
+    WRITE,
+    READ,
+    GOTO,
+    IO,
+    INIT_PROC,
+    DUMP_MEMORY,
+    EXIT,
+
 //---------------CPU-KERNEL-------------------
 
     MUTEX_CREAR,
@@ -98,16 +108,6 @@ typedef  enum
 
 //---------------FILESYSTEM-MEMORIA-------------------
     CREACION_DUMP,
-
-//---------------INSTRUCCIONES CPU-------------------
-    NOOP,
-    WRITE,
-    READ,
-    GOTO,
-    IO,
-    INIT_PROC,
-    DUMP_MEMORY,
-    EXIT
 } op_code;  
 
 typedef struct {

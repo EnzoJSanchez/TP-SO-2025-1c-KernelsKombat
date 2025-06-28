@@ -232,14 +232,14 @@ void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst){
 op_code str_to_op_code(int* code_num) {
 
     op_code instruccion_a_devolver = -1;
-    if (*code_num == 66) instruccion_a_devolver = NOOP;
-    else if (*code_num == 67) instruccion_a_devolver = WRITE;
-    else if (*code_num == 68) instruccion_a_devolver = READ;
-    else if (*code_num == 69) instruccion_a_devolver = GOTO;
-    else if (*code_num == 70) instruccion_a_devolver = IO;
-    else if (*code_num == 71) instruccion_a_devolver = INIT_PROC;
-    else if (*code_num == 72) instruccion_a_devolver = DUMP_MEMORY;
-    else if (*code_num == 73) instruccion_a_devolver = EXIT;
+    if (*code_num == 7) instruccion_a_devolver = NOOP;
+    else if (*code_num == 8) instruccion_a_devolver = WRITE;
+    else if (*code_num == 9) instruccion_a_devolver = READ;
+    else if (*code_num == 10) instruccion_a_devolver = GOTO;
+    else if (*code_num == 11) instruccion_a_devolver = IO;
+    else if (*code_num == 12) instruccion_a_devolver = INIT_PROC;
+    else if (*code_num == 13) instruccion_a_devolver = DUMP_MEMORY;
+    else if (*code_num == 14) instruccion_a_devolver = EXIT;
     else log_trace(logger_cpu, "Instrucción desconocida, código de operación: %d", *code_num);
 
     log_trace(logger_cpu, "Código de instrucción devuelto: %d", instruccion_a_devolver);
