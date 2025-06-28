@@ -17,9 +17,10 @@ unsigned int cant_paginas_necesarias(int tamanio_proceso);
 int marcos_disponibles();
 bool hay_espacio_disponible(t_m_crear_proceso* valores_proceso);
 uint32_t asignar_marco(t_pagina* pagina);
-t_tabla_paginas* crear_tabla_de_paginas(uint32_t pid, int nivel_actual, int* contador_paginas, int tamanio_proceso);
-void responder_entrada_tp(int fd_cpu);
-bool inicializar_proceso(t_m_crear_proceso* valores_proceso);
+t_tabla_paginas *crear_tabla_de_paginas(uint32_t pid, int tamanio_proceso);
+t_tabla_paginas *crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, int *contador_paginas, int tamanio_proceso);
+uint32_t responder_entrada_tp(uint32_t,uint32_t,uint32_t);
+bool inicializar_proceso(t_m_crear_proceso*);
 void finalizar_proceso(t_m_crear_proceso* valores_proceso);
 
 uint32_t leer_contenido_memoria(uint32_t);

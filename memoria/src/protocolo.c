@@ -155,7 +155,7 @@ void memoria_atender_kernel(void *socket)
 		else
 		{
 			log_info(logger_memoria, "Hay espacio disponible. Inicializando proceso...");
-			bool inicio_exitoso = inicializar_proceso(iniciar_proceso, fd_kernel);
+			bool inicio_exitoso = inicializar_proceso(iniciar_proceso);
 
 			if (!inicio_exitoso)
 				enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_ERROR);
