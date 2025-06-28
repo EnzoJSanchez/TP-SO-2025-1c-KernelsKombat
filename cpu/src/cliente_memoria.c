@@ -138,5 +138,6 @@ void* atender_memoria(void *socket_mr) {
             break;
         }
     }
+    close(socket_memoria);
     return NULL;
 }

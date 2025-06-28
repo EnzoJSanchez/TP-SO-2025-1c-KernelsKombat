@@ -21,6 +21,7 @@ void* atender_cliente_dispatch(void* arg){
     // Aviso de conexión hecha
     sem_post(&sem_conexion_dispatch_iniciada);
     procesar_conexion_dispatch(logger_cpu, "DISPATCH");
+    close(socket_kernel_dispatch);
     return NULL;
 }
 
@@ -44,8 +45,6 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
                 sem_wait(&sem_nuevo_proceso);
                 // Recibo el pid y pc, y los agrego a una lista
                 t_list* lista_paquete_proceso_ejecutar = recibir_paquete(socket_kernel_dispatch);
-                // Cargo el pid y pc en una estructura tipo t_proceso
-                t_proceso *proceso_nuevo = proceso_deserializar(lista_paquete_proceso_ejecutar);
                 // Reseteo cpu
                 pthread_mutex_lock(&mutex_interrupcion_kernel);
                 pthread_mutex_lock(&mutex_proceso_actual);
@@ -53,6 +52,8 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
                 pthread_mutex_unlock(&mutex_proceso_actual);
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
                 
+                // Cargo el pid y pc en una estructura tipo t_proceso
+                t_proceso *proceso_nuevo = proceso_deserializar(lista_paquete_proceso_ejecutar);
                 // Asigno proceso a variable compartida
                 pthread_mutex_lock(&mutex_proceso_actual);
                 proceso_actual = proceso_nuevo;

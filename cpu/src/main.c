@@ -52,8 +52,8 @@ int main(int argc, char *argv[])
     pthread_join(hilo_cliente_dispatch, NULL);
     pthread_join(hilo_cliente_interrupt, NULL);
     pthread_join(hilo_ciclo_de_instruccion, NULL);
-    liberar_memoria();    
     pthread_detach(hilo_memoria);
+    liberar_memoria();
 }
 
 

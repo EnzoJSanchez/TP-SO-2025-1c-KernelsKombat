@@ -168,5 +168,7 @@ t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num);
 void liberar_variable(char* var);
 void resetear_cpu(void);
 void liberar_cpu(void);
+void liberar_sem_mutex(void);
+void liberar_configuracion(void);
 
 #endif //CPU_UTILS_H

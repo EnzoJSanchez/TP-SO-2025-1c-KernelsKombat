@@ -144,6 +144,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     // Calcular dirección física
     mmu_calcular_dir_fisica(&nro_pag, &desplazamiento, &marco_a_usar);
     log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result, *contenido_leido); //LOG OBLIGATORIO
+    free(contenido_leido);
 }
 
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion){
@@ -181,7 +182,7 @@ void goto_inst(char *valor, t_proceso* proceso, int conexion){
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst, int* code_num){
     log_trace(logger_cpu, "Paquete recibido, entró en %s", __func__);
     instr_t* instr_nueva = malloc(sizeof(instr_t));
-    log_trace(logger_cpu,"Instrucción recibida: %d", *code_num);
+    log_trace(logger_cpu, "Instrucción recibida: %d", *code_num);
     armar_instr(instr_nueva, code_num, lista_paquete_inst);
 	return instr_nueva;
 }
@@ -297,7 +298,8 @@ t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num)
         memcpy(valor, buffer + desplazamiento, tamanio);
         desplazamiento += tamanio;
 
-        list_add(valores, valor);        
+        list_add(valores, valor);
+        free(valor);        
     }
 
     free(buffer);
@@ -636,12 +638,12 @@ char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido
 }
 
 void vaciar_cache(void){
-    log_trace(logger_cpu, "Llamando a vaciar_cache");
     for(int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
         if (cache[i].modificado == 1) volcar_pag_a_memoria(&cache[i].pagina, cache[i].contenido);
         cache[i].validez = 0;
         cache[i].uso = 0;
     }
+    log_trace(logger_cpu, "Cache vaciada con éxito");
 }
 
 
@@ -848,17 +850,20 @@ bool realizar_handshake_con_memoria (int socket_cliente){
 
     if (recv(socket_cliente, &cod_op, sizeof(int), MSG_WAITALL) <= 0) {
         printf("Error o desconexión al leer cod_op\n");
-        return NULL;
+        close(socket_cliente);
+        return false;
     }
     // Recibir datos de memoria
     t_list* paquete_handshake_memoria = recibir_paquete(socket_cliente);
 
     if (paquete_handshake_memoria == NULL) {
         log_error(logger_cpu, "Error: paquete_handshake_memoria vino NULL");
-    return false;
+        close(socket_cliente);
+        return false;
     }
     if (list_size(paquete_handshake_memoria) != 3) {
         log_error(logger_cpu, "Error: el paquete_handshake_memoria no tiene 3 elementos, tiene: %d", list_size(paquete_handshake_memoria));
+        close(socket_cliente);
         return false;
     }
 
@@ -882,7 +887,6 @@ bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre){
     if (recibir_operacion(socket_cliente) == HANDSHAKE_OK)
     {
         log_trace(logger_cpu, "Handshake correcto con %s", servidor_nombre);
-        // sem_post(&sem_servidor_creado);
     }
     else
     {
@@ -898,16 +902,45 @@ bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre){
 
 void liberar_memoria()
 {
-    // Liberar semáforos
-    // sem_destroy(&sem_valor_instruccion);
+    // Liberar semáforos y mutex
+    liberar_sem_mutex();
 
-    /*free(instr_a_ejecutar);*/
-
-    // Liberar strings
-   /* free(path_config);
-    free(ip_cpu);
-*/
-
+    // Liberar variables
+    if (contenido_recibido != NULL) liberar_variable(contenido_recibido);
+    if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
+    free(proceso_actual);
     // Liberar config y logger(declarados en init_cpu)
     cerrar_programa();
+}
+
+void liberar_sem_mutex(){
+    sem_destroy(&sem_inicio_ejecucion);
+    sem_destroy(&sem_interrupcion_kernel);
+    sem_destroy(&sem_check_interrupcion_kernel);
+    sem_destroy(&sem_nuevo_proceso);
+    sem_destroy(&sem_valor_instruccion);
+    sem_destroy(&sem_conexion_dispatch_iniciada);
+    sem_destroy(&sem_conexion_interrupt_iniciada);
+    sem_destroy(&sem_conexion_memoria);
+    sem_destroy(&sem_esperando_write_mem);
+    sem_destroy(&sem_esperando_read_mem);
+    sem_destroy(&sem_contenido_pag);
+    sem_destroy(&sem_entrada_tp);
+    sem_destroy(&sem_volcar_pagina);
+    sem_destroy(&sem_escribir_en_memoria);
+    sem_destroy(&sem_leer_en_memoria);
+    pthread_mutex_destroy(&mutex_interrupcion_kernel);
+    pthread_mutex_destroy(&mutex_proceso_interrumpido_actual);
+    pthread_mutex_destroy(&mutex_proceso_actual);
+}
+
+void liberar_configuracion(void) {
+    free(cfg_cpu->IP_MEMORIA);
+    free(cfg_cpu->PUERTO_MEMORIA);
+    free(cfg_cpu->IP_KERNEL);
+    free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
+    free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
+    free(cfg_cpu->REEMPLAZO_TLB);
+    free(cfg_cpu->REEMPLAZO_CACHE);
+    free(cfg_cpu->LOG_LEVEL);
 }

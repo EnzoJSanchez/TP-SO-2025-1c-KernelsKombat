@@ -196,17 +196,14 @@ void inicializar_estructuras(){
 }
 
 void cerrar_programa() {
-    //cortar_conexiones();
-    //cerrar_servers();  
-    //config_destroy(file_cfg_cpu);
-    // free(cfg_cpu->IP_MEMORIA);
-    // free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
-    // free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     free(cfg_cpu);
     free(tlb);
+    for(int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
+        free(cache[i].contenido);
+    }
     free(cache);
     free(instr_a_ejecutar);
-
+    liberar_configuracion();
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");
     log_trace(logger_cpu, "TERMINANDO_EL_LOG");
     log_destroy(logger_cpu);

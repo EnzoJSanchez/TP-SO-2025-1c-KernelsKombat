@@ -22,6 +22,7 @@ void* atender_cliente_interrupt(void* arg){
     sem_post(&sem_conexion_interrupt_iniciada);
     
     procesar_conexion_interrupt(logger_cpu, "INTERRUPT");
+    close(socket_kernel_interrupt);
     return NULL;
 }
 
