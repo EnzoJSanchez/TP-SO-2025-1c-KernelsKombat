@@ -23,7 +23,6 @@ sem_t sem_inicio_ejecucion;
 sem_t sem_interrupcion_kernel;
 sem_t sem_check_interrupcion_kernel;
 sem_t sem_nuevo_proceso;
-sem_t sem_respuesta_syscall;
 sem_t sem_valor_instruccion;
 sem_t sem_conexion_dispatch_iniciada;
 sem_t sem_conexion_interrupt_iniciada;
@@ -32,7 +31,6 @@ sem_t sem_esperando_write_mem;
 sem_t sem_esperando_read_mem;
 sem_t sem_contenido_pag;
 sem_t sem_entrada_tp;
-sem_t sem_volcar_pagina;
 sem_t sem_escribir_en_memoria;
 sem_t sem_leer_en_memoria;
 pthread_mutex_t mutex_interrupcion_kernel;
@@ -44,7 +42,6 @@ void iniciar_semaforos(void){
     sem_init(&sem_interrupcion_kernel, 0, 0);
     sem_init(&sem_check_interrupcion_kernel, 0, 0);
     sem_init(&sem_nuevo_proceso, 0, 1);
-    sem_init(&sem_respuesta_syscall, 0, 0);
     sem_init(&sem_valor_instruccion, 0, 0);
     sem_init(&sem_conexion_dispatch_iniciada, 0, 0);
     sem_init(&sem_conexion_interrupt_iniciada, 0, 0);
@@ -53,7 +50,6 @@ void iniciar_semaforos(void){
     sem_init(&sem_esperando_read_mem, 0, 0);
     sem_init(&sem_contenido_pag, 0, 0);
     sem_init(&sem_entrada_tp, 0, 0);
-    sem_init(&sem_volcar_pagina, 0, 0);
     sem_init(&sem_escribir_en_memoria, 0, 0);
     sem_init(&sem_leer_en_memoria, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
@@ -61,8 +57,14 @@ void iniciar_semaforos(void){
     pthread_mutex_init(&mutex_proceso_actual, NULL);
 }
 
+t_config_cpu *cfg_cpu_start()
+{
+    t_config_cpu *cfg = malloc(sizeof(t_config_cpu));
+    return cfg;
+}
+
 int checkProperties(char *path_config) {
-    // config valida
+    // config validañ
     t_config *config = config_create(path_config);
     if (config == NULL) {
         log_error(logger_cpu, "Ocurrió un error al intentar abrir el archivo config");
@@ -122,11 +124,13 @@ int cargar_configuracion(char *path) {
     log_trace(logger_cpu, "PUERTO_KERNEL_INTERRUPT cargado correctamente: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
 
     cfg_cpu->ENTRADAS_TLB = config_get_int_value(file_cfg_cpu, "ENTRADAS_TLB");
+    log_trace(logger_cpu, "ENTRADAS_TLB cargado correctamente: %d", cfg_cpu->ENTRADAS_TLB);
 
     cfg_cpu->REEMPLAZO_TLB = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_TLB"));
     log_trace(logger_cpu, "REEMPLAZO_TLB cargado correctamente: %s", cfg_cpu->REEMPLAZO_TLB);
 
     cfg_cpu->ENTRADAS_CACHE = config_get_int_value(file_cfg_cpu, "ENTRADAS_CACHE");
+    log_trace(logger_cpu, "ENTRADAS_CACHE cargado correctamente: %d", cfg_cpu->ENTRADAS_CACHE);
 
     cfg_cpu->REEMPLAZO_CACHE = strdup(config_get_string_value(file_cfg_cpu, "REEMPLAZO_CACHE"));
     log_trace(logger_cpu, "REEMPLAZO_CACHE cargado correctamente: %s", cfg_cpu->REEMPLAZO_CACHE);
@@ -163,9 +167,7 @@ int init(char *path_config) {
     instr_a_ejecutar = malloc(sizeof(instr_t));
     instr_a_ejecutar->param1 = NULL;
     instr_a_ejecutar->param2 = NULL;
-    if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
-    if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
-
+    
     free(nombre_log);
     config_destroy(config_previo);
     return checkProperties(path_config);
@@ -185,18 +187,21 @@ char * conseguir_nombre_log(){
     return nombre_log;
 }
 
-void cerrar_programa() {
-    //cortar_conexiones();
-    //cerrar_servers();  
-    //config_destroy(file_cfg_cpu);
-    // free(cfg_cpu->IP_MEMORIA);
-    // free(cfg_cpu->PUERTO_KERNEL_DISPATCH);
-    // free(cfg_cpu->PUERTO_KERNEL_INTERRUPT);
-    free(cfg_cpu);
-    free(tlb);
-    free(cache);
-    free(instr_a_ejecutar);
+void inicializar_estructuras(){
+    if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
+    if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
 
+}
+
+void cerrar_programa() {
+    free(tlb);
+    for(int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
+        free(cache[i].contenido);
+    }
+    free(cache);
+    free_instr(instr_a_ejecutar);
+    liberar_configuracion();
+    free(cfg_cpu);
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");
     log_trace(logger_cpu, "TERMINANDO_EL_LOG");
     log_destroy(logger_cpu);

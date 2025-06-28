@@ -6,21 +6,27 @@
 #include "../../utils/src/utils.h"
 #include <commons/collections/list.h>
 #include "../include/init_memoria.h"
+#include "../include/utils_memoria.h"
 #include "memoria_sistema.h"
 
 op_code obtener_codigo_instruccion(char* codigo);
 bool levantar_instrucciones(t_m_crear_proceso* valores_proceso);
 int paginas_proceso(int tamanio_proceso);
 int paginas_tabla_paginas(int paginas_para_proceso);
-unsigned int cant_paginas_necesarias(tamanio_proceso);
+unsigned int cant_paginas_necesarias(int tamanio_proceso);
 int marcos_disponibles();
 bool hay_espacio_disponible(t_m_crear_proceso* valores_proceso);
 uint32_t asignar_marco(t_pagina* pagina);
-t_tabla_paginas* crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, int* contador_paginas, int tamanio_proceso);
-bool inicializar_proceso(t_m_crear_proceso* valores_proceso);
+t_tabla_paginas *crear_tabla_de_paginas(uint32_t pid, int tamanio_proceso);
+t_tabla_paginas *crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, int *contador_paginas, int tamanio_proceso);
+uint32_t responder_entrada_tp(uint32_t,uint32_t,uint32_t);
+bool inicializar_proceso(t_m_crear_proceso*);
 void finalizar_proceso(t_m_crear_proceso* valores_proceso);
 
-extern t_config_memoria* cfg_memoria;
+uint32_t leer_contenido_memoria(uint32_t);
+void escribir_contenido_memoria(t_mem_escritura*);
 
+extern t_config_memoria* cfg_memoria;
+extern pthread_mutex_t mutex_memoria;
 
 #endif /* MEMORIA_USUARIO_H */

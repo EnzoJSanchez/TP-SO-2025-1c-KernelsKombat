@@ -72,17 +72,17 @@ void io_syscall(char* dispositivo, char* tiempo ,int socket_dispatch);
 void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int socket_dispatch);
 void exit_syscall(int conexion_kernel);
 
-bool es_syscall(op_code tipo_instr);
+bool es_syscall_bloqueante(op_code tipo_instr);
 
 // Comunicación Memoria
-void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina);
 void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel);
 void pedir_contenido_a_memoria(uint32_t* marco_a_enviar);
 void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar);
 void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_usar);
 // MMU
 void mmu_calcular_marco(uint32_t* nro_pag);
-void realizar_traduccion(const uint32_t* nro_pag, uint32_t* dir_fisica_result, int* pos_pag_en_cache, uint32_t* marco_hit_tlb);
+uint32_t mmu_calcular_dir_fisica(uint32_t* nro_pag, uint32_t* desplazamiento, uint32_t* marco_a_usar);
+void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* marco_hit_tlb);
 // TLB
 void iniciar_tlb(void);
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb);
@@ -98,11 +98,13 @@ void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada);
 bool is_cache_hit(uint32_t* nro_pag, int* pos);
 bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache);
 void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void escribir_pag_en_cache(uint32_t desplazamiento, char* valor_a_escribir, char* contenido);
+void ejecutar_algoritmo_clock(int* pos_pag_en_cache);
+void ejecutar_algoritmo_clock_m(int* pos_pag_en_cache);
+void escribir_pag_en_cache(uint32_t* desplazamiento, char* valor_a_escribir, char* contenido);
 char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido);
 void vaciar_cache(void);
+void reemplazar_contenido(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
+void volcar_contenido_cache(bool* victima_encontrada);
 
 
 // Handshakes
@@ -119,7 +121,6 @@ extern sem_t sem_check_interrupcion_kernel;
 extern pthread_mutex_t mutex_proceso_actual;
 extern pthread_mutex_t mutex_proceso_interrumpido_actual;
 extern pthread_mutex_t mutex_interrupcion_kernel;
-extern sem_t sem_respuesta_syscall;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_inicio_ejecucion;
 extern sem_t sem_conexion_dispatch_iniciada;
@@ -129,7 +130,6 @@ extern sem_t sem_esperando_write_mem;
 extern sem_t sem_esperando_read_mem;
 extern sem_t sem_contenido_pag;
 extern sem_t sem_entrada_tp;
-extern sem_t sem_volcar_pagina;
 extern sem_t sem_escribir_en_memoria;
 extern sem_t sem_leer_en_memoria;
 
@@ -157,13 +157,19 @@ extern t_cache* cache;
 extern bool cache_hit;
 extern char* contenido_recibido;
 extern uint32_t* entrada_tp_recibida;
-extern int* puntero_cache;
+extern int puntero_cache;
 extern uint32_t* marco_pedido_a_mem;
 extern char* valor_leido_en_memoria;
+extern bool apagar_cpu;
 // Utils
 op_code str_to_op_code(int* code_num);
+void devolver_proceso_a_kernel();
 void* recibir_buffer_instruccion(int* size, int socket_cliente, int* code_num);
 t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num);
+void liberar_variable(char* var);
 void resetear_cpu(void);
+void liberar_cpu(void);
+void liberar_sem_mutex(void);
+void liberar_configuracion(void);
 
 #endif //CPU_UTILS_H

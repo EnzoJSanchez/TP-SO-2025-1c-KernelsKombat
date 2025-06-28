@@ -29,6 +29,16 @@ typedef  enum
     OK,
     PAQUETE,
 
+//---------------INSTRUCCIONES CPU-------------------
+    NOOP,
+    WRITE,
+    READ,
+    GOTO,
+    IO,
+    INIT_PROC,
+    DUMP_MEMORY,
+    EXIT,
+
 //---------------CPU-KERNEL-------------------
 
     MUTEX_CREAR,
@@ -49,13 +59,11 @@ typedef  enum
     INTERRUPCION,
 
 //---------------CPU-MEMORIA-------------------
-    SOLICITUD_CONTEXTO,
-    SOLICITUD_CONTEXTO_RTA,
     SOLICITUD_INSTRUCCION,
     SOLICITUD_INSTRUCCION_RTA,
     SOLICITUD_CONTENIDO_PAGINA,
-    SOLICITUD_CONTENDIO_PAGINA_RTA_OK,
-    SOLICITUD_CONTENDIO_PAGINA_RTA_ERROR,
+    SOLICITUD_CONTENIDO_PAGINA_RTA_OK,
+    SOLICITUD_CONTENIDO_PAGINA_RTA_ERROR,
     SOLICITUD_ENTRADA_TP,
     SOLICITUD_ENTRADA_TP_RTA_OK,
     SOLICITUD_ENTRADA_TP_RTA_ERROR,
@@ -100,16 +108,6 @@ typedef  enum
 
 //---------------FILESYSTEM-MEMORIA-------------------
     CREACION_DUMP,
-
-//---------------INSTRUCCIONES CPU-------------------
-    NOOP,
-    WRITE,
-    READ,
-    GOTO,
-    IO,
-    INIT_PROC,
-    DUMP_MEMORY,
-    EXIT
 } op_code;  
 
 typedef struct {

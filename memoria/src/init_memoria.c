@@ -6,7 +6,7 @@ t_list* instrucciones;
 void* memoria_usuario;
 t_list* bitmap_marcos;
 t_list* procesos_con_tablas = NULL;
-
+pthread_mutex_t mutex_memoria;
 
 void crear_memoria_usuario(int tam_memoria) {
     memoria_usuario = malloc(tam_memoria);
@@ -27,7 +27,7 @@ void crear_marcos_memoria(uint32_t tamanio_memoria, uint32_t tamanio_marco) {
 
 	for(int i = 0; i < cantidad_marcos; i++) {
 		t_marco *marco = malloc(sizeof(t_marco));
-		marco->pid = NULL;
+		marco->pid = -1;
 		marco->libre = 1;
 		marco->numero = i;
 		list_add(bitmap_marcos, marco);

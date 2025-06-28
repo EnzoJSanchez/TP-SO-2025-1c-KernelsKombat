@@ -10,6 +10,6 @@
 
 void memoria_atender_cpu(void* param);
 void memoria_atender_kernel(void* arg);
-
+bool hay_espacio_disponible(t_m_crear_proceso*);
 
 #endif 

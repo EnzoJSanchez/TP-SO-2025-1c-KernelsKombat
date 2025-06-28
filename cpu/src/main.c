@@ -18,6 +18,8 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    inicializar_estructuras();
+
     log_trace(logger_cpu, "Iniciando %s", cpu_nombre);
 
     //////////////////////////// CONEXIÓN CON MEMORIA ////////////////////////////
@@ -47,11 +49,11 @@ int main(int argc, char *argv[])
     pthread_create(&hilo_ciclo_de_instruccion, NULL, ejecutar_ciclo_de_instrucciones, NULL);
 
 
-    pthread_join(hilo_cliente_dispatch, NULL);
-    pthread_join(hilo_cliente_interrupt, NULL);
-    pthread_join(hilo_ciclo_de_instruccion, NULL);
-    liberar_memoria();    
     pthread_detach(hilo_memoria);
+    pthread_detach(hilo_cliente_dispatch);
+    pthread_detach(hilo_cliente_interrupt);
+    pthread_join(hilo_ciclo_de_instruccion, NULL);
+    liberar_memoria();
 }
 
 

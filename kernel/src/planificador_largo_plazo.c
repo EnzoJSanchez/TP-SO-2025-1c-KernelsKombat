@@ -56,7 +56,7 @@ void* planificar_procesos(){
             int socket_memoria=conectar_a_memoria();
             enviar_solicitud_espacio_a_memoria(un_pcb,socket_memoria);
             int respuesta=recibir_resp_de_memoria_a_solicitud(socket_memoria);
-            //finalizar_conexion(socket_memoria);
+            finalizar_conexion(socket_memoria);
             close(socket_memoria);
             if(respuesta==INICIAR_PROCESO_RTA_OK){
                 log_trace(logger_kernel,"recibi ok para crear proceso");

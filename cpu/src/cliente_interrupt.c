@@ -22,6 +22,8 @@ void* atender_cliente_interrupt(void* arg){
     sem_post(&sem_conexion_interrupt_iniciada);
     
     procesar_conexion_interrupt(logger_cpu, "INTERRUPT");
+    close(socket_kernel_interrupt);
+    return NULL;
 }
 
 int procesar_conexion_interrupt(t_log *logger, char *server_name) {
@@ -30,35 +32,22 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
     // sem_post(&sem_conexion_interrupt_iniciado);
     op_code cop;
 
-    while (socket_kernel_interrupt != 0) {
+    while (1) {
 
         if (recv(socket_kernel_interrupt, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
             log_trace(logger_cpu, "DISCONNECT! KERNEL");
-
+            apagar_cpu = true;
+            sem_post(&sem_inicio_ejecucion);
+            return 0;
             break;
         }
         
         printf("COP:%d\n",cop);
 
         switch (cop){   
-            
-            case RESPUESTA_SYSCALL:
-                {
-                log_trace(logger_cpu, "Recibiendo respuesta syscall");
-                t_list* params_syscall= (char*)recibir_paquete(socket_kernel_interrupt);
-
-                respuesta_syscall=*((int*)list_get(params_syscall,0));
-                log_trace(logger_cpu,"“## Llega interrupción al puerto Interrupt”");
-                sem_post(&sem_respuesta_syscall);
-
-                list_destroy_and_destroy_elements(params_syscall,free);
-                
-                break;
-            }
-            case INTERRUPCION:
+            case REPLANIFICACION:
             {
-                log_trace(logger_cpu, "Interrupción de proceso");
-                log_trace(logger_cpu,"“## Llega interrupción al puerto Interrupt”");
+                log_trace(logger_cpu,"## Llega interrupción al puerto Interrupt");
                 // Recibo PID
                 uint32_t pid_interrupcion;
                 recv(socket_kernel_interrupt, &pid_interrupcion, sizeof(uint32_t), MSG_WAITALL);
@@ -80,7 +69,7 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
             }
             default:
             {
-                printf("Codigo de operacion no identifcado\n");
+                printf("Codigo de operacion no identifcado en socket interrupt\n");
                 break;
             }
         }   
