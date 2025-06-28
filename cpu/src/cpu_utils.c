@@ -232,14 +232,14 @@ void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst){
 op_code str_to_op_code(int* code_num) {
 
     op_code instruccion_a_devolver = -1;
-    if (*code_num == 7) instruccion_a_devolver = NOOP;
-    else if (*code_num == 8) instruccion_a_devolver = WRITE;
-    else if (*code_num == 9) instruccion_a_devolver = READ;
-    else if (*code_num == 10) instruccion_a_devolver = GOTO;
-    else if (*code_num == 11) instruccion_a_devolver = IO;
-    else if (*code_num == 12) instruccion_a_devolver = INIT_PROC;
-    else if (*code_num == 13) instruccion_a_devolver = DUMP_MEMORY;
-    else if (*code_num == 14) instruccion_a_devolver = EXIT;
+    if (*code_num == NOOP) instruccion_a_devolver = NOOP;
+    else if (*code_num == WRITE) instruccion_a_devolver = WRITE;
+    else if (*code_num == READ) instruccion_a_devolver = READ;
+    else if (*code_num == GOTO) instruccion_a_devolver = GOTO;
+    else if (*code_num == IO) instruccion_a_devolver = IO;
+    else if (*code_num == INIT_PROC) instruccion_a_devolver = INIT_PROC;
+    else if (*code_num == DUMP_MEMORY) instruccion_a_devolver = DUMP_MEMORY;
+    else if (*code_num == EXIT) instruccion_a_devolver = EXIT;
     else log_trace(logger_cpu, "Instrucción desconocida, código de operación: %d", *code_num);
 
     log_trace(logger_cpu, "Código de instrucción devuelto: %d", instruccion_a_devolver);
@@ -743,11 +743,13 @@ void pedir_contenido_a_memoria(uint32_t* marco_a_enviar){
 }
 
 void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar){
+    uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
     t_paquete* paquete_escribir_en_memoria = crear_paquete(ESCRIBIR_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
-    agregar_a_paquete(paquete_escribir_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
+    // agregar_a_paquete(paquete_escribir_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
-    uint32_t tam_datos = strlen(datos)+1;    
+    agregar_a_paquete(paquete_escribir_en_memoria, &dir_fi,  sizeof(uint32_t));
+    uint32_t tam_datos = strlen(datos);
     agregar_a_paquete(paquete_escribir_en_memoria, &tam_datos,  sizeof(uint32_t));
     agregar_a_paquete(paquete_escribir_en_memoria, datos,  sizeof(uint32_t));    
     enviar_paquete(paquete_escribir_en_memoria, socket_memoria);
@@ -756,10 +758,12 @@ void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_
 }
 
 void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_usar){
+    uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
-    agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
+    // agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
+    agregar_a_paquete(paquete_leer_en_memoria, &dir_fi,  sizeof(uint32_t));
     uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
     agregar_a_paquete(paquete_leer_en_memoria, &tamanio_num, sizeof(uint32_t));    
     enviar_paquete(paquete_leer_en_memoria, socket_memoria);
