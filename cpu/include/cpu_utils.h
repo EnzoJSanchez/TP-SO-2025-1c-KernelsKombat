@@ -75,7 +75,6 @@ void exit_syscall(int conexion_kernel);
 bool es_syscall_bloqueante(op_code tipo_instr);
 
 // Comunicación Memoria
-void volcar_pag_a_memoria(uint32_t* nro_pag, char* contenido_pagina);
 void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel);
 void pedir_contenido_a_memoria(uint32_t* marco_a_enviar);
 void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar);
@@ -99,11 +98,13 @@ void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada);
 bool is_cache_hit(uint32_t* nro_pag, int* pos);
 bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache);
 void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
+void ejecutar_algoritmo_clock(int* pos_pag_en_cache);
+void ejecutar_algoritmo_clock_m(int* pos_pag_en_cache);
 void escribir_pag_en_cache(uint32_t* desplazamiento, char* valor_a_escribir, char* contenido);
 char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido);
 void vaciar_cache(void);
+void reemplazar_contenido(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
+void volcar_contenido_cache(bool* victima_encontrada);
 
 
 // Handshakes
@@ -129,7 +130,6 @@ extern sem_t sem_esperando_write_mem;
 extern sem_t sem_esperando_read_mem;
 extern sem_t sem_contenido_pag;
 extern sem_t sem_entrada_tp;
-extern sem_t sem_volcar_pagina;
 extern sem_t sem_escribir_en_memoria;
 extern sem_t sem_leer_en_memoria;
 
@@ -160,6 +160,7 @@ extern uint32_t* entrada_tp_recibida;
 extern int puntero_cache;
 extern uint32_t* marco_pedido_a_mem;
 extern char* valor_leido_en_memoria;
+extern bool apagar_cpu;
 // Utils
 op_code str_to_op_code(int* code_num);
 void devolver_proceso_a_kernel();

@@ -31,7 +31,6 @@ sem_t sem_esperando_write_mem;
 sem_t sem_esperando_read_mem;
 sem_t sem_contenido_pag;
 sem_t sem_entrada_tp;
-sem_t sem_volcar_pagina;
 sem_t sem_escribir_en_memoria;
 sem_t sem_leer_en_memoria;
 pthread_mutex_t mutex_interrupcion_kernel;
@@ -51,7 +50,6 @@ void iniciar_semaforos(void){
     sem_init(&sem_esperando_read_mem, 0, 0);
     sem_init(&sem_contenido_pag, 0, 0);
     sem_init(&sem_entrada_tp, 0, 0);
-    sem_init(&sem_volcar_pagina, 0, 0);
     sem_init(&sem_escribir_en_memoria, 0, 0);
     sem_init(&sem_leer_en_memoria, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
@@ -196,14 +194,14 @@ void inicializar_estructuras(){
 }
 
 void cerrar_programa() {
-    free(cfg_cpu);
     free(tlb);
     for(int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
         free(cache[i].contenido);
     }
     free(cache);
-    free(instr_a_ejecutar);
+    free_instr(instr_a_ejecutar);
     liberar_configuracion();
+    free(cfg_cpu);
     log_trace(logger_cpu,"TERMINADA_LA_CONFIG");
     log_trace(logger_cpu, "TERMINANDO_EL_LOG");
     log_destroy(logger_cpu);

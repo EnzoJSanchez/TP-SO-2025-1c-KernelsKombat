@@ -30,10 +30,13 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
 
     op_code cop;
  
-    while (socket_kernel_dispatch != -1) {
+    while (1) {
 
         if (recv(socket_kernel_dispatch, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
             log_trace(logger_cpu, "DISCONNECT! KERNEL");
+            apagar_cpu = true;
+            sem_post(&sem_inicio_ejecucion);
+            return 0;
             break;
         }
         printf("COP:%d\n",cop);

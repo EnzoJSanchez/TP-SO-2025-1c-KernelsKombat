@@ -32,11 +32,13 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
     // sem_post(&sem_conexion_interrupt_iniciado);
     op_code cop;
 
-    while (socket_kernel_interrupt != -1) {
+    while (1) {
 
         if (recv(socket_kernel_interrupt, &cop, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t)) {
             log_trace(logger_cpu, "DISCONNECT! KERNEL");
-
+            apagar_cpu = true;
+            sem_post(&sem_inicio_ejecucion);
+            return 0;
             break;
         }
         

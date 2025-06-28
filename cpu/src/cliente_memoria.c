@@ -11,10 +11,13 @@ void* atender_memoria(void *socket_mr) {
     sem_post(&sem_conexion_memoria);
     op_code cop;
   
-    while (socket_memoria_server != -1) {
+    while (1) {
 
         if (recv(socket_memoria_server, &cop, sizeof(int32_t), MSG_WAITALL) != sizeof(int32_t)) {
             log_trace(logger_cpu, "DISCONNECT! Socket memoria");
+            apagar_cpu = true;
+            sem_post(&sem_inicio_ejecucion);
+            return NULL;
             break;
         }
         switch (cop) {
@@ -80,22 +83,6 @@ void* atender_memoria(void *socket_mr) {
                 log_trace(logger_cpu, "Hubo un error al momento de solicitar la entrada de la tabla de páginas");
                 sem_post(&sem_entrada_tp);
                 list_destroy_and_destroy_elements(lista_paquete_entrada_tp_error, free);
-                break;
-            }
-            case VOLCAR_PAGINA_A_MEMORIA_RTA_OK:
-            {
-                t_list* lista_paquete_volcar_pagina = recibir_paquete(socket_memoria_server);
-                sem_post(&sem_volcar_pagina);
-                list_destroy_and_destroy_elements(lista_paquete_volcar_pagina,free);
-                break;
-            }
-            case VOLCAR_PAGINA_A_MEMORIA_RTA_ERROR:
-            {
-                t_list* lista_paquete_volcar_pagina_error = recibir_paquete(socket_memoria_server);
-                log_trace(logger_cpu, "Hubo un error al momento de volcar página a memoria");
-                error_volcar_pag_a_memoria = true;
-                sem_post(&sem_volcar_pagina);
-                list_destroy_and_destroy_elements(lista_paquete_volcar_pagina_error, free);
                 break;
             }
             case ESCRIBIR_EN_MEMORIA_RTA_OK:{

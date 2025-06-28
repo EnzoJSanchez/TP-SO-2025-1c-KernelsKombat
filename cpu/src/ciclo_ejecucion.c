@@ -2,11 +2,10 @@
 
 void* ejecutar_ciclo_de_instrucciones(void)
 {  
-    while (socket_kernel_dispatch != -1 && socket_kernel_interrupt != -1 && socket_memoria != -1){
+    while (!apagar_cpu){
         // Espero señal de hilo dispatch
         sem_wait(&sem_inicio_ejecucion);
-        log_trace(logger_cpu, "Inicio ciclo de ejecución");
-
+        if (apagar_cpu) return NULL;
         while(!fin_ciclo){
             
             log_trace(logger_cpu, "Inicio etapa Fetch: PC=%d", proceso_actual->pc);
