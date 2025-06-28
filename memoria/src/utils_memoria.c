@@ -30,8 +30,49 @@ void enviar_respuesta_iniciar_proceso(t_m_crear_proceso* crear_proceso ,int sock
 
 /*---------------------------- CPU-------------------------*/
 
-//Memoria deserializa/serializa lo enviado por Cpu
+uint32_t deserializar_lectura_memoria(t_paquete* lista_paquete) {
+    uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 0));
 
+	return direccion_leida;
+}
+
+t_mem_escritura* deserializar_escritura_memoria(t_paquete* lista_paquete) {
+    t_mem_escritura* t_escritura = malloc(sizeof(t_mem_escritura));
+
+	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 0));
+	t_escritura->contenido = *((uint32_t*) list_get(lista_paquete, 1));
+
+	return t_escritura;
+}
+
+
+void enviar_respuesta_escribir_memoria(int socket_cpu) {
+    t_paquete* paquete;
+ 
+    paquete = crear_paquete(ESCRIBIR_EN_MEMORIA_RTA_OK);
+    
+    enviar_paquete(paquete,socket_cpu);   
+    log_trace(logger_memoria,"Respuesta de escritura en memoria enviada a CPU correctamente. \n"); 
+    eliminar_paquete(paquete);
+
+	return;
+}
+
+void enviar_contenido_memoria(int fd_cpu,uint32_t contenido_leido) {
+	t_paquete* paquete;
+ 
+    paquete = crear_paquete(SOLICITUD_CONTENIDO_PAGINA_RTA_OK);
+
+	agregar_a_paquete(paquete,&contenido_leido,sizeof(uint32_t));
+     
+    enviar_paquete(paquete,socket_cpu);
+
+    eliminar_paquete(paquete);
+
+	log_info(logger_memoria,"Contenido enviado a CPU correctamente");
+
+	return;
+}
 
 uint32_t deserializar_finalizar_proceso(t_list*  lista_paquete){
 

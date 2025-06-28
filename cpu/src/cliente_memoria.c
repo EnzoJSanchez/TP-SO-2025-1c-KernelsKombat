@@ -46,7 +46,7 @@ void* atender_memoria(void *socket_mr) {
                 break;
             }
 
-            case SOLICITUD_CONTENDIO_PAGINA_RTA_OK:
+            case SOLICITUD_CONTENIDO_PAGINA_RTA_OK:
             {
                 t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
                 contenido_recibido = *(char*)list_get(lista_paquete_contenido_pagina, 0);
@@ -54,7 +54,7 @@ void* atender_memoria(void *socket_mr) {
                 list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
                 break;
             }
-            case SOLICITUD_CONTENDIO_PAGINA_RTA_ERROR:
+            case SOLICITUD_CONTENIDO_PAGINA_RTA_ERROR:
             {
                 t_list* lista_paquete_contenido_pagina_error = recibir_paquete(socket_memoria_server);
                 error_contenido_pag_memoria = true;

@@ -27,16 +27,16 @@ void memoria_atender_cpu(void *socket) {
 	while (1) {
 		// Se queda esperando a que Cpu le envie algo y extrae el cod de operacion
 		int cod_op = recibir_operacion(fd_cpu);
+
+		t_list *paquete = recibir_paquete(fd_cpu);
+				
+		if (!paquete) {
+			log_error(logger_memoria, "Error al recibir paquete de CPU");
+			break;
+		}
 		
 		switch (cod_op) {
 			case SOLICITUD_INSTRUCCION:
-				t_list *paquete = recibir_paquete(fd_cpu);
-				
-				if (!paquete) {
-					log_error(logger_memoria, "Error al recibir paquete de CPU");
-					break;
-				}
-
 				t_proceso_memoria *solicitud = deserializar_solicitud_instruccion(paquete);
 
 				if (!solicitud) {
@@ -58,6 +58,25 @@ void memoria_atender_cpu(void *socket) {
 
 				enviar_instruccion(instruccion, fd_cpu);
 				free(instruccion);
+				break;
+			case SOLICITUD_CONTENIDO_PAGINA:
+				uint32_t dir_fisica = deserializar_lectura_memoria(paquete);
+				uint32_t contenido_leido;
+
+				log_info(logger_memoria,"Direccion fisica recibida: %d",dir_fisica);
+
+				contenido_leido = leer_contenido_memoria(dir_fisica);
+
+				enviar_contenido_memoria(fd_cpu,contenido_leido);
+				
+				break;
+			case ESCRIBIR_EN_MEMORIA:
+				t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
+
+				log_info(logger_memoria,"Solicitud para escribir en la direccion: %u el contenido :%u",contenido->dir_fisica,contenido->contenido);
+
+				escribir_contenido_memoria(contenido);
+
 				break;
 			case -1:
 				log_error(logger_memoria, "CPU se desconecto. Terminando servidor.\n");

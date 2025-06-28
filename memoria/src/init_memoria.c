@@ -6,7 +6,7 @@ t_list* instrucciones;
 void* memoria_usuario;
 t_list* bitmap_marcos;
 t_list* procesos_con_tablas = NULL;
-
+pthread_mutex_t mutex_memoria;
 
 void crear_memoria_usuario(int tam_memoria) {
     memoria_usuario = malloc(tam_memoria);

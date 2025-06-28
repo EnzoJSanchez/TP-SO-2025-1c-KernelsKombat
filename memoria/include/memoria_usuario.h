@@ -6,6 +6,7 @@
 #include "../../utils/src/utils.h"
 #include <commons/collections/list.h>
 #include "../include/init_memoria.h"
+#include "../include/utils_memoria.h"
 #include "memoria_sistema.h"
 
 op_code obtener_codigo_instruccion(char* codigo);
@@ -20,7 +21,10 @@ t_tabla_paginas* crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, i
 bool inicializar_proceso(t_m_crear_proceso* valores_proceso);
 void finalizar_proceso(t_m_crear_proceso* valores_proceso);
 
-extern t_config_memoria* cfg_memoria;
+uint32_t leer_contenido_memoria(uint32_t);
+void escribir_contenido_memoria(t_mem_escritura*);
 
+extern t_config_memoria* cfg_memoria;
+extern pthread_mutex_t mutex_memoria;
 
 #endif /* MEMORIA_USUARIO_H */
