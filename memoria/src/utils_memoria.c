@@ -65,7 +65,7 @@ void enviar_contenido_memoria(int fd_cpu,uint32_t contenido_leido) {
 
 	agregar_a_paquete(paquete,&contenido_leido,sizeof(uint32_t));
      
-    enviar_paquete(paquete,socket_cpu);
+    enviar_paquete(paquete,fd_cpu);
 
     eliminar_paquete(paquete);
 

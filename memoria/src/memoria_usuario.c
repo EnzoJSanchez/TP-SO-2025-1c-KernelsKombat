@@ -310,35 +310,26 @@ t_tabla_paginas *obtener_tabla_raiz(uint32_t pid)
     return NULL;
 }
 
-void responder_entrada_tp(int fd_cpu)
+// Devuelve el marco o puntero a siguiente tabla
+uint32_t responder_entrada_tp(uint32_t pid, uint32_t entrada_nivel, uint32_t nivel_actual)
 {
-    uint32_t pid;
-    uint32_t entrada_nivel;
-    uint32_t nivel_actual;
-
-    // Recibo pid, entrada y nivel actual
-    recv(fd_cpu, &pid, sizeof(uint32_t), MSG_WAITALL);
-    recv(fd_cpu, &entrada_nivel, sizeof(uint32_t), MSG_WAITALL);
-    recv(fd_cpu, &nivel_actual, sizeof(uint32_t), MSG_WAITALL);
-
     log_trace(logger_memoria, "Solicitud de entrada TP: PID %d - Nivel %d - Entrada %d", pid, nivel_actual, entrada_nivel);
 
     // Obtengo la tabla raíz
     t_tabla_paginas *tabla_actual = obtener_tabla_raiz(pid);
-    if (tabla_actual == NULL)
+    if (!tabla_actual)
     {
         log_error(logger_memoria, "No se encontró tabla raíz del PID %d", pid);
-        return;
+        return UINT32_MAX;
     }
 
-    // Itero hasta el nivel actual
     for (int nivel = 1; nivel < nivel_actual; nivel++)
     {
         tabla_actual = (t_tabla_paginas *)tabla_actual->entrada[entrada_nivel];
         if (!tabla_actual)
         {
             log_error(logger_memoria, "Tabla intermedia nula en nivel %d para PID %d", nivel, pid);
-            return;
+            return UINT32_MAX;
         }
     }
 
@@ -346,60 +337,24 @@ void responder_entrada_tp(int fd_cpu)
     if (!entrada)
     {
         log_error(logger_memoria, "Entrada vacía en nivel %d, entrada %d", nivel_actual, entrada_nivel);
-        return;
+        return UINT32_MAX;
     }
-    t_paquete *paquete = crear_paquete(SOLICITUD_ENTRADA_TP_RTA_OK);
-    uint32_t valor_a_enviar;
 
+    // Devuelvo el marco si es última tabla, sino, devuelvo el puntero a la siguiente tabla
     if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES)
     {
-        // Si es el ultimo nivel, envio el marco.
         t_pagina *pagina = (t_pagina *)entrada;
-        valor_a_enviar = pagina->marco;
-        log_trace(logger_memoria, "PID %d: Página encontrada en marco %d", pid, valor_a_enviar);
+        log_trace(logger_memoria, "PID %d: Página encontrada en marco %d", pid, pagina->marco);
+        return pagina->marco;
     }
     else
     {
-        // SINo, es una tabla intermedia, envio entonces ese puntero.
-        valor_a_enviar = (uint32_t)(uintptr_t)entrada;
-        log_trace(logger_memoria, "PID %d: Tabla de nivel %d enviada (simulada dir %u)", pid, nivel_actual + 1, valor_a_enviar);
+        uint32_t dir_logica = (uint32_t)(uintptr_t)entrada;
+        log_trace(logger_memoria, "PID %d: Tabla de nivel %d enviada (dir %u)", pid, nivel_actual + 1, dir_logica);
+        return dir_logica;
     }
-
-    agregar_a_paquete(paquete, &valor_a_enviar, sizeof(uint32_t));
-    enviar_paquete(paquete, fd_cpu);
-    eliminar_paquete(paquete);
 }
 
-void responder_contenido_pagina(int fd_cpu)
-{
-    uint32_t pid;
-    uint32_t marco;
-
-    // Recibo pid,marco desde cpu
-    recv(fd_cpu, &pid, sizeof(uint32_t), MSG_WAITALL);
-    recv(fd_cpu, &marco, sizeof(uint32_t), MSG_WAITALL);
-
-    log_trace(logger_memoria, "PID %d solicitó el contenido del marco %d", pid, marco);
-
-    if (marco >= list_size(bitmap_marcos))
-    {
-        log_error(logger_memoria, "Marco %d inválido para PID %d", marco, pid);
-        return;
-    }
-
-    uint32_t offset = marco * cfg_memoria->TAM_PAGINA;
-    void *contenido = malloc(cfg_memoria->TAM_PAGINA);
-    memcpy(contenido, memoria_usuario + offset, cfg_memoria->TAM_PAGINA);
-
-    t_paquete *paquete = crear_paquete(SOLICITUD_CONTENIDO_PAGINA_RTA_OK);
-    agregar_a_paquete(paquete, contenido, cfg_memoria->TAM_PAGINA);
-    enviar_paquete(paquete, fd_cpu);
-
-    log_trace(logger_memoria, "Enviado contenido del marco %d al CPU", marco);
-
-    free(contenido);
-    eliminar_paquete(paquete);
-}
 
 bool inicializar_proceso(t_m_crear_proceso *valores_proceso)
 {
