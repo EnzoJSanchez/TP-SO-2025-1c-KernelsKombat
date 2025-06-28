@@ -2,7 +2,7 @@
 
 void* ejecutar_ciclo_de_instrucciones(void)
 {  
-    while(1){
+    while (socket_kernel_dispatch != -1 && socket_kernel_interrupt != -1 && socket_memoria != -1){
         // Espero señal de hilo dispatch
         sem_wait(&sem_inicio_ejecucion);
         log_trace(logger_cpu, "Inicio ciclo de ejecución");
@@ -31,10 +31,9 @@ void* ejecutar_ciclo_de_instrucciones(void)
                 pthread_mutex_lock(&mutex_interrupcion_kernel);
                 cortar_ciclo();
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
-                
             }
 
-            log_trace(logger_cpu, "Chequeo si hay interrupciones");
+            // Chequeo si hay interrupciones
             pthread_mutex_lock(&mutex_interrupcion_kernel);
             if (interrupcion_kernel){
                 log_trace(logger_cpu,"Hubo una interrupción");
@@ -43,8 +42,10 @@ void* ejecutar_ciclo_de_instrucciones(void)
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);            
         }
-        log_trace(logger_cpu, "Terminó ciclo de instrucciones de proceso, CPU %s libre", cpu_nombre);  
+        log_trace(logger_cpu, "Terminó ciclo de instrucciones de proceso, %s libre", cpu_nombre);  
         sem_post(&sem_nuevo_proceso);
     }
+    if (socket_kernel_dispatch == -1 || socket_kernel_interrupt == -1) log_trace(logger_cpu, "Conexión con kernel terminada, se termina ciclo de ejecución");
+    if (socket_memoria == -1) log_trace(logger_cpu, "Conexión con kernel terminada, se termina ciclo de ejecución");
     return NULL;
 }
