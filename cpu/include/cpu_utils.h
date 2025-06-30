@@ -98,8 +98,8 @@ void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada);
 bool is_cache_hit(uint32_t* nro_pag, int* pos);
 bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache);
 void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock(int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock_m(int* pos_pag_en_cache);
+void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
+void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
 void escribir_pag_en_cache(uint32_t* desplazamiento, char* valor_a_escribir, char* contenido);
 char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido);
 void vaciar_cache(void);
@@ -132,7 +132,6 @@ extern sem_t sem_contenido_pag;
 extern sem_t sem_entrada_tp;
 extern sem_t sem_escribir_en_memoria;
 extern sem_t sem_leer_en_memoria;
-
 
 // Variables globales
 extern char* cpu_nombre;
@@ -171,5 +170,6 @@ void resetear_cpu(void);
 void liberar_cpu(void);
 void liberar_sem_mutex(void);
 void liberar_configuracion(void);
+void actualizar_puntero_cache();
 
 #endif //CPU_UTILS_H

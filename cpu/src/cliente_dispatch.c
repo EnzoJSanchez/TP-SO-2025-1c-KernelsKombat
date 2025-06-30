@@ -37,7 +37,6 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
             apagar_cpu = true;
             sem_post(&sem_inicio_ejecucion);
             return 0;
-            break;
         }
         printf("COP:%d\n",cop);
 
