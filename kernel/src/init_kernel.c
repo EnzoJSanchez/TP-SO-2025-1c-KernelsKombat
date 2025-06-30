@@ -204,7 +204,7 @@ void procesar_conexion_dispatch()
                 log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", proceso_a_finalizar->pid);
             
                 pasar_execute_a_exit();
-                enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
+                //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
                 // TODO: agregar logica de planificador mediano plazo
                 sem_post(&(semaforos->espacio_en_cpu));
                 list_destroy_and_destroy_elements(params_proceso_salir, free);
@@ -235,7 +235,7 @@ void procesar_conexion_dispatch()
             memory_dump();
             sem_wait(&(semaforos->conexion_memoria_dump));
     
-            enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
+            //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             sem_post(&(semaforos->espacio_en_cpu));
             list_destroy_and_destroy_elements(dump_args,free);
             break;
@@ -254,7 +254,7 @@ void procesar_conexion_dispatch()
 
             ejecutar_io(dispositivo,tiempo_io,lista_io);
             //la respuesta a la syscall es enviar otro hilo a cpu-->replanificar
-            enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
+            //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             list_destroy_and_destroy_elements(params_io,free);
  
             break;
