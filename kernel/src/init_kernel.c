@@ -48,8 +48,6 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_exit), 0, 1);
     sem_init(&(semaforos->mutex_lista_exec), 0, 1);
     sem_init(&(semaforos->mutex_lista_blocked), 0, 1);
-    sem_init(&(semaforos->mutex_lista_susblocked), 0, 1);
-    sem_init(&(semaforos->mutex_lista_susready), 0, 1);
     sem_init(&(semaforos->inicializar_planificador), 0, 0);
     sem_init(&(semaforos->sem_procesos_new), 0, 0);
     sem_init(&(semaforos->mutex_lista_susblocked), 0, 1);
@@ -177,20 +175,7 @@ void procesar_conexion_dispatch()
         log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
         {
-        
-        case PROCESO_CREAR:
-            t_list *params_para_creacion = recibir_paquete(fd_conexion_cpu);
-            // char *ruta_codigo = list_get(params_para_creacion, 0);
-            // int tamanio_proceso = *((int *)list_get(params_para_creacion, 1));
-            // int prioridad_main = *((int *)list_get(params_para_creacion, 2));
 
-            // process_create(ruta_codigo, tamanio_proceso);
-
-            
-            // //enviar_thread_a_cpu(sigue_ejecutando,fd_conexion_cpu);
-            // enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
-            // list_destroy_and_destroy_elements(params_para_creacion, free);
-            break;
         case INIT_PROC:
             t_list *param_creacion = recibir_paquete(fd_conexion_cpu);
             char *ruta_codigo = list_get(param_creacion, 0);
@@ -222,6 +207,19 @@ void procesar_conexion_dispatch()
                 // TODO: agregar logica de planificador mediano plazo
                 sem_post(&(semaforos->espacio_en_cpu));
                 list_destroy_and_destroy_elements(params_proceso_salir, free);
+        break;
+        case PROCESO_DEVUELTO:
+            t_list* datos = recibir_paquete(fd_conexion_cpu);
+            uint32_t pid_proceso_devuelto = *((uint32_t*) list_get(datos, 0));
+            uint32_t nuevo_pc = *((uint32_t*) list_get(datos, 1));
+
+            t_pcb *pcb = buscar_en_lista_y_cancelar(lista_procesos_global, pid_proceso_devuelto, &(semaforos->mutex_lista_global_procesos));
+            if(pcb != NULL){
+                pcb->pc = nuevo_pc;
+                log_info(logger_kernel, "## (<%d>) - Recibo proceso de CPU:", pcb->pid);
+            }
+            
+            list_destroy_and_destroy_elements(datos, free);
         break;
         case PEDIDO_MEMORY_DUMP:
             t_list* dump_args=recibir_paquete(fd_conexion_cpu);

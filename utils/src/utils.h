@@ -57,6 +57,7 @@ typedef  enum
     CONTINUA_EJECUTANDO_HILO,
     REPLANIFICACION,
     INTERRUPCION,
+    PROCESO_DEVUELTO,
 
 //---------------CPU-MEMORIA-------------------
     SOLICITUD_INSTRUCCION,

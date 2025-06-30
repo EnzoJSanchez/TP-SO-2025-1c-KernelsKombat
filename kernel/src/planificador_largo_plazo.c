@@ -94,6 +94,7 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
         if(pcb->cronometro_estado !=NULL){  // TODO : probar metricas
             tiempo_ms = temporal_gettime(pcb->cronometro_estado);
             temporal_destroy(pcb->cronometro_estado);
+            pcb->cronometro_estado = NULL;
         }
 
         actualizar_metrica_tiempo(pcb->metricasDeTiempo, pcb->estado, tiempo_ms);

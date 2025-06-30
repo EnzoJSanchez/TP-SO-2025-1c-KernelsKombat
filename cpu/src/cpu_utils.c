@@ -782,7 +782,7 @@ t_proceso *proceso_deserializar(t_list*  lista_paquete_proceso ) {
 }
 
 void devolver_proceso_a_kernel(){
-    t_paquete* paquete_devolver_proceso = crear_paquete(PROCESO_SALIR);
+    t_paquete* paquete_devolver_proceso = crear_paquete(PROCESO_DEVUELTO);
     pthread_mutex_lock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_devolver_proceso, &proceso_actual->pid, sizeof(uint32_t));
     agregar_a_paquete(paquete_devolver_proceso, &proceso_actual->pc, sizeof(uint32_t));
