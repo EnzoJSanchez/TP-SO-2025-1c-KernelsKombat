@@ -28,52 +28,51 @@ void inicializar_hilos_largo_plazo(){
     pthread_create(&(hilos->hilo_planif_largo_plazo),NULL,planificar_procesos,NULL);
 }
 
-void* planificar_procesos(){
-    
+void* planificar_procesos() {
     while (1) {
-        sem_wait(&(semaforos->sem_procesos_new));//se ingreso un proceso
-      
+        // TODO: agregar semaforo suspready
+        sem_wait(&(semaforos->sem_procesos_new));
 
-        sem_wait(&(semaforos->mutex_lista_new));
-        t_pcb* un_pcb=NULL;
-        
-        bool algoritmo_fifo = config_kernel->algoritmo_planif_largo_plazo == "FIFO";
-
-        if(algoritmo_fifo){
-            un_pcb=list_get(lista_new,0);
-            sem_post(&(semaforos->mutex_lista_new));
-        }
-        else{
-            proceso_mas_chico(lista_new);
-            un_pcb = list_get(lista_new,0);
-            sem_post(&(semaforos->mutex_lista_new));
-        }
-
-        if (un_pcb == NULL) {
-            
+        if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSP_READY", pasar_suspready_a_ready))
             continue;
-        }else{
-            int socket_memoria=conectar_a_memoria();
-            enviar_solicitud_espacio_a_memoria(un_pcb,socket_memoria);
-            int respuesta=recibir_resp_de_memoria_a_solicitud(socket_memoria);
-            finalizar_conexion(socket_memoria);
-            close(socket_memoria);
-            if(respuesta==INICIAR_PROCESO_RTA_OK){
-                log_trace(logger_kernel,"recibi ok para crear proceso");
 
-                pasar_new_a_ready();  
+        intentar_admitir_proceso(lista_new, &(semaforos->mutex_lista_new), "NEW", pasar_new_a_ready);
+    }
+    return NULL;
+}
 
-                //Le avisamos a planif_corto_plazo que tiene un thread en ready
-                sem_post(&(semaforos->contador_procesos_en_ready));
-            }else{
-                log_trace(logger_kernel, "No hay espacio en memoria para proc PCB:%d, se esperara liberacion por parte de otro proceso \n", un_pcb->pid);
-                
-                //el proceso continua en new hasta que se elimine otro proceso(EXIT)
-            }
-                 
+bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)()) {
+    t_pcb* un_pcb = NULL;
+
+    sem_wait(mutex);
+    if (!list_is_empty(lista)) {
+        if (strcmp(config_kernel->algoritmo_planif_largo_plazo, "FIFO") == 0) {
+            un_pcb = list_get(lista, 0);
+        } else {
+            proceso_mas_chico(lista);
+            un_pcb = list_get(lista, 0);
         }
     }
-    return NULL; 
+    sem_post(mutex);
+
+    if (un_pcb == NULL)
+        return false;
+
+    int socket_memoria = conectar_a_memoria();
+    enviar_solicitud_espacio_a_memoria(un_pcb, socket_memoria);
+    int respuesta = recibir_resp_de_memoria_a_solicitud(socket_memoria);
+    finalizar_conexion(socket_memoria);
+    close(socket_memoria);
+
+    if (respuesta == INICIAR_PROCESO_RTA_OK) {
+        log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
+        mover_funcion();
+        sem_post(&(semaforos->contador_procesos_en_ready));
+        return true;
+    } else {
+        log_trace(logger_kernel, "No hay espacio en memoria para proceso <%d> de %s", un_pcb->pid, nombre_lista);
+        return false;
+    }
 }
 
 void finalizar_conexion(int socket){
@@ -94,6 +93,7 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
         if(pcb->cronometro_estado !=NULL){  // TODO : probar metricas
             tiempo_ms = temporal_gettime(pcb->cronometro_estado);
             temporal_destroy(pcb->cronometro_estado);
+            pcb->cronometro_estado = NULL;
         }
 
         actualizar_metrica_tiempo(pcb->metricasDeTiempo, pcb->estado, tiempo_ms);

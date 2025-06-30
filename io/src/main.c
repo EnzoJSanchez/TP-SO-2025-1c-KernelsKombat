@@ -14,8 +14,7 @@ int main(int argc, char *argv[])
     }
 
     char *nombre_dispositivo = argv[1];
-    char path_config[128];
-     snprintf(path_config, sizeof(path_config), "../config/io_%s.config", nombre_dispositivo);
+    char* path_config = "config/io.config";
     
     if (!inicializar_io(path_config))
     {

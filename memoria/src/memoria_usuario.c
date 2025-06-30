@@ -61,8 +61,7 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
         token = strtok(NULL, " ");
         int i = 0; // Para recorrer el vector de parametros de la instrucción
 
-        while (token && i < 3)
-        {
+        while (token && i < 2) {
             instruccion->parametro[i] = malloc(strlen(token) + 1);
 
             strcpy(instruccion->parametro[i], token);
@@ -71,7 +70,7 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
             token = strtok(NULL, " ");
         }
 
-        for (i; i < 3; i++)
+        for (i; i < 2; i++)
             instruccion->parametro[i] = NULL;
 
         list_add(instrucciones, instruccion);
