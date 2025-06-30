@@ -121,9 +121,10 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
 //////////////////////////////////////// INSTRUCCIONES //////////////////////////////////////////
 
 void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion){ 
-    uint32_t dir_fisica_result = 0;
-    uint32_t nro_pag = floor(*dir_logica / tam_pag);
-    uint32_t desplazamiento = *dir_logica % tam_pag;
+    uint32_t dir_fisica_result = 0, dir_log_num;
+    dir_log_num = strtol(dir_logica, NULL, 10);
+    uint32_t nro_pag = floor(dir_log_num / tam_pag);
+    uint32_t desplazamiento = dir_log_num % tam_pag;
     int pos_pag_en_cache = -1;
     char* contenido_leido;
     uint32_t marco_a_usar = -1;
@@ -152,9 +153,10 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
 }
 
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion){
-    uint32_t dir_fisica_result = 0;
-    uint32_t nro_pag = floor(*dir_logica / tam_pag);
-    uint32_t desplazamiento = *dir_logica % tam_pag;
+    uint32_t dir_fisica_result = 0, dir_log_num;
+    dir_log_num = strtol(dir_logica, NULL, 10);
+    uint32_t nro_pag = floor(dir_log_num / tam_pag);
+    uint32_t desplazamiento = dir_log_num % tam_pag;
     int pos_pag_en_cache;
     uint32_t marco_a_usar = -1;
     
@@ -393,7 +395,7 @@ void mmu_calcular_marco(uint32_t* nro_pag){
     uint32_t entrada_nivel_x, i = 1;
     while(i <= cantidad_niveles_tp){
         entrada_nivel_x = ((uint32_t)floor(*nro_pag/pow(entradas_por_tabla, cantidad_niveles_tp - i)))%entradas_por_tabla;
-        log_trace(logger_cpu, "Pido entrada número %d a memoria", entrada_nivel_x);
+        log_trace(logger_cpu, "Pido entrada número %d a memoria, nivel: %d", entrada_nivel_x, i);
         pedir_entrada_a_memoria(&entrada_nivel_x, &i);
         sem_wait(&sem_entrada_tp);
         if (error_entrada_tp_memoria) return;
