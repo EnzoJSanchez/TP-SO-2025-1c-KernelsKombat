@@ -8,7 +8,15 @@ void* evaluar_suspension(void* arg) {
     // Si después de ese tiempo sigue bloqueado → lo paso a SUSP. BLOCKED
     if (pcb->estado == BLOCKED) {
         log_info(logger_kernel, "## (%d) Excedió tiempo en BLOCKED, pasa a SUSP. BLOCKED", pcb->pid);
+
+        sem_wait(&(semaforos->mutex_lista_blocked));
+        list_remove_element(lista_blocked, pcb);
+        list_add_in_index(lista_blocked, 0, pcb);
+        sem_post(&(semaforos->mutex_lista_blocked));
+
         pasar_blocked_a_suspblocked();
+
+        
 
         notificar_suspension_memoria(pcb);
     }

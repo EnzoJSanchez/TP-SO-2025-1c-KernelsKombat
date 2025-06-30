@@ -52,6 +52,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->sem_procesos_new), 0, 0);
     sem_init(&(semaforos->mutex_lista_susblocked), 0, 1);
     sem_init(&(semaforos->mutex_lista_susready), 0, 1);
+    sem_init(&(semaforos->mutex_lista_io), 0, 1);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
     sem_init(&(semaforos->espacio_en_cpu), 0, 1);
     sem_init(&(semaforos->disponibles_cpu), 0, 0);
@@ -350,7 +351,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
 
     // Buscar la IO por su socket
     t_io* io_encontrada = NULL;
-    //TODO: semaforo lista_io
+    sem_wait(&semaforos->mutex_lista_io);
     for (int i = 0; i < list_size(lista_io); i++) {
         t_io* io = list_get(lista_io, i);
         if (io->socket == socket_io) {
@@ -358,6 +359,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             break;
         }
     }
+    sem_post(&semaforos->mutex_lista_espera_io);
 
     if (io_encontrada == NULL) {
         log_warning(logger_kernel, "No se encontró una IO con socket %d", socket_io);
@@ -372,8 +374,12 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             list_remove(io_encontrada->lista_procesos_bloqueados, i);
             log_info(logger_kernel, "## (<%d>) finalizó IO y pasa a READY", pid);
             sem_post(&semaforos->mutex_lista_espera_io);
-
+            if(pcb->estado ==BLOCKED){
             pasar_blocked_a_ready();
+            }
+            else if(pcb->estado == SUSPBLOCKED){
+                pasar_suspblocked_a_suspready();
+            }
 
             return;
         }

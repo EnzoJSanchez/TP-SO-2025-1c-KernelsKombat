@@ -97,6 +97,7 @@ typedef struct{
     sem_t mutex_lista_susready;
     sem_t mutex_lista_susblocked;
     sem_t mutex_lista_espera_io;
+    sem_t mutex_lista_io;
     
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
@@ -169,6 +170,8 @@ void pasar_blocked_a_suspready();
 void pasar_blocked_a_exit();
 void pasar_blocked_a_ready();
 void pasar_execute_a_exit();
+void pasar_suspready_a_ready();
+void pasar_suspblocked_a_suspready();
 void pasar_execute_a_blocked();
 void* planificar_procesos();
 void inicializar_listas();
@@ -185,6 +188,7 @@ void *manejar_bloqueados();
 bool handshake_cpu(int socket);
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket);
 void desbloquear_pcb_io(uint32_t pid, int socket_io);
+bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)());
 
 void mutex_lock(char* recurso);
 void mutex_create(char* nombre_mutex,int pid_mutex);

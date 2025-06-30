@@ -196,3 +196,10 @@ void pasar_blocked_a_suspblocked(){
 void pasar_blocked_a_suspready(){
     mover_procesos(lista_blocked, lista_suspready, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_susready), SUSPREADY);
 }
+void pasar_suspblocked_a_suspready(){
+    mover_procesos(lista_suspblocked, lista_suspready, &(semaforos->mutex_lista_susblocked), &(semaforos->mutex_lista_susready), SUSPREADY);
+}
+
+void pasar_suspready_a_ready(){
+    mover_procesos(lista_suspready, lista_ready, &(semaforos->mutex_lista_susready), &(semaforos->mutex_lista_ready), READY);
+}
