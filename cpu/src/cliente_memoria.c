@@ -18,7 +18,6 @@ void* atender_memoria(void *socket_mr) {
             apagar_cpu = true;
             sem_post(&sem_inicio_ejecucion);
             return NULL;
-            break;
         }
         switch (cop) {
             case SOLICITUD_INSTRUCCION_RTA:
