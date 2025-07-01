@@ -71,12 +71,13 @@ void memoria_atender_cpu(void *socket)
 		{
 			uint32_t pid, entrada_nivel, nivel_actual;
 
-			recv(fd_cpu, &pid, sizeof(uint32_t), MSG_WAITALL);
-			recv(fd_cpu, &entrada_nivel, sizeof(uint32_t), MSG_WAITALL);
-			recv(fd_cpu, &nivel_actual, sizeof(uint32_t), MSG_WAITALL);
-
+			t_list* lista_paquete_solicitud_entrada = recibir_paquete(socket_cpu);
+			pid = (uint32_t) list_get(lista_paquete_solicitud_entrada, 0);
+			entrada_nivel = (uint32_t) list_get(lista_paquete_solicitud_entrada, 1);
+			nivel_actual = (uint32_t) list_get(lista_paquete_solicitud_entrada, 2);
+			
 			uint32_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
-
+						
 			t_paquete *paquete_entrada_tp = crear_paquete(SOLICITUD_ENTRADA_TP_RTA_OK);
 			agregar_a_paquete(paquete_entrada_tp, &resultado, sizeof(uint32_t));
 			enviar_paquete(paquete_entrada_tp, fd_cpu);
