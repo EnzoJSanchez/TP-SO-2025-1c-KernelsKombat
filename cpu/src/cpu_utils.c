@@ -121,9 +121,10 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
 //////////////////////////////////////// INSTRUCCIONES //////////////////////////////////////////
 
 void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion){ 
-    uint32_t dir_fisica_result = 0;
-    uint32_t nro_pag = floor(*dir_logica / tam_pag);
-    uint32_t desplazamiento = *dir_logica % tam_pag;
+    uint32_t dir_fisica_result = 0, dir_log_num;
+    dir_log_num = strtol(dir_logica, NULL, 10);
+    uint32_t nro_pag = floor(dir_log_num / tam_pag);
+    uint32_t desplazamiento = dir_log_num % tam_pag;
     int pos_pag_en_cache = -1;
     char* contenido_leido;
     uint32_t marco_a_usar = -1;
@@ -147,14 +148,15 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     }
     // Calcular dirección física
     mmu_calcular_dir_fisica(&nro_pag, &desplazamiento, &marco_a_usar);
-    log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %d", proceso_actual->pid,dir_fisica_result, *contenido_leido); //LOG OBLIGATORIO
+    log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %s", proceso_actual->pid,dir_fisica_result, contenido_leido); //LOG OBLIGATORIO
     free(contenido_leido);
 }
 
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion){
-    uint32_t dir_fisica_result = 0;
-    uint32_t nro_pag = floor(*dir_logica / tam_pag);
-    uint32_t desplazamiento = *dir_logica % tam_pag;
+    uint32_t dir_fisica_result = 0, dir_log_num;
+    dir_log_num = strtol(dir_logica, NULL, 10);
+    uint32_t nro_pag = floor(dir_log_num / tam_pag);
+    uint32_t desplazamiento = dir_log_num % tam_pag;
     int pos_pag_en_cache;
     uint32_t marco_a_usar = -1;
     
@@ -393,13 +395,13 @@ void mmu_calcular_marco(uint32_t* nro_pag){
     uint32_t entrada_nivel_x, i = 1;
     while(i <= cantidad_niveles_tp){
         entrada_nivel_x = ((uint32_t)floor(*nro_pag/pow(entradas_por_tabla, cantidad_niveles_tp - i)))%entradas_por_tabla;
-        log_trace(logger_cpu, "Pido entrada número %d a memoria", entrada_nivel_x);
+        log_info(logger_cpu, "Pido entrada número %d a memoria, nivel: %d", entrada_nivel_x, i);
         pedir_entrada_a_memoria(&entrada_nivel_x, &i);
         sem_wait(&sem_entrada_tp);
         if (error_entrada_tp_memoria) return;
         i++;
     }
-    log_trace(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, *marco_pedido_a_mem);
+    log_info(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, *marco_pedido_a_mem);
     return;
 }
 
@@ -420,15 +422,15 @@ void iniciar_tlb(void){
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb){
     for (int i = 0; i < cfg_cpu->ENTRADAS_TLB; i++){
         if (tlb[i].validez == 1 && tlb[i].pagina == *nro_pag) {
-            log_trace(logger_cpu, "## PID: %d - TLB HIT - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
+            log_info(logger_cpu, "## PID: %d - TLB HIT - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
             *marco_tlb = tlb[i].marco;
-            log_trace(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, *marco_tlb);
+            log_info(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, *marco_tlb);
             // Si el algoritmo de reemplazo es LRU, guardo la referencia a la página
             if (strcmp(cfg_cpu->REEMPLAZO_TLB, "LRU") == 0) tlb[i].instante = time(NULL);
             return true;
         }
     }
-    log_trace(logger_cpu, "## PID: %d - TLB MISS - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
+    log_info(logger_cpu, "## PID: %d - TLB MISS - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
     return false;
 }
 
@@ -507,21 +509,15 @@ void iniciar_cache(void){
     log_trace(logger_cpu, "Puntero apuntando a la cima de la cache");
 }
 
-void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada){
-    cache[*entrada].pagina = *pag_a_cachear;
-    strcpy(cache[*entrada].contenido, contenido);
-    cache[*entrada].modificado = 0;
-    cache[*entrada].validez = 1;
-    cache[*entrada].uso = 1;
-}
-
 bool is_cache_hit(uint32_t* nro_pag, int* pos){
     for (int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
         if (cache[i].validez == 1 && cache[i].pagina == *nro_pag){
             *pos = i;
+            log_info(logger_cpu, "“PID: %u - Cache Hit - Pagina: %u", proceso_actual->pid, *nro_pag);
             return true;
         }
     }
+    log_info(logger_cpu, "“PID: %u - Cache Miss - Pagina: %u", proceso_actual->pid, *nro_pag);
     return false;
 }
 
@@ -547,12 +543,13 @@ void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int
     log_warning(logger_cpu, "Algoritmo de reemplazo desconocido");
 }
 
-void reemplazar_contenido(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
+void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
         cache[*pos_pag_en_cache].pagina = *pag_a_guardar;
         cache[*pos_pag_en_cache].uso = 1;
         cache[*pos_pag_en_cache].validez = 1;
         cache[*pos_pag_en_cache].modificado = 0;
         strcpy(cache[*pos_pag_en_cache].contenido, contenido_a_guardar);
+        log_info(logger_cpu, "“PID: %u - Cache Add - Pagina: %u", proceso_actual->pid, *pag_a_guardar);
 }
 
 void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
@@ -567,7 +564,7 @@ void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar
         
         actualizar_puntero_cache();
     }
-    reemplazar_contenido(pag_a_guardar, contenido_a_guardar, pos_pag_en_cache);
+    agregar_a_cache(pag_a_guardar, contenido_a_guardar, pos_pag_en_cache);
 }
 
 void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
@@ -577,7 +574,7 @@ void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guard
         for(int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
             if (cache[puntero_cache].uso == 0 && cache[puntero_cache].modificado == 0 && cache[puntero_cache].validez == 1){
                 *pos_pag_en_cache = puntero_cache;
-                reemplazar_contenido(pag_a_guardar, contenido_a_guardar, pos_pag_en_cache);
+                agregar_a_cache(pag_a_guardar, contenido_a_guardar, pos_pag_en_cache);
                 victima_encontrada = true;
 
             actualizar_puntero_cache();
@@ -589,7 +586,7 @@ void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guard
             if (cache[puntero_cache].uso == 0 && cache[puntero_cache].modificado == 1 && cache[puntero_cache].validez == 1){
                 volcar_contenido_cache(&victima_encontrada);
                 *pos_pag_en_cache = puntero_cache;
-                reemplazar_contenido(pag_a_guardar, contenido_a_guardar, pos_pag_en_cache);
+                agregar_a_cache(pag_a_guardar, contenido_a_guardar, pos_pag_en_cache);
                 victima_encontrada = true;
             }
             if (cache[puntero_cache].uso == 1) cache[puntero_cache].uso = 0;
@@ -665,6 +662,7 @@ void volcar_contenido_cache(bool* victima_encontrada){
         sem_wait(&sem_entrada_tp);
     }
     escribir_en_memoria(0, cache[puntero_cache].contenido, marco_pedido_a_mem );
+    log_info(logger_cpu, "PID: %u - Memory Update - Página: %u - Frame: %u", proceso_actual->pid, cache[puntero_cache].pagina, *marco_pedido_a_mem);
     sem_wait(&sem_escribir_en_memoria);
 }
 

@@ -46,7 +46,7 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
         switch (cop){   
             case REPLANIFICACION:
             {
-                log_trace(logger_cpu,"## Llega interrupción al puerto Interrupt");
+                log_info(logger_cpu,"## Llega interrupción al puerto Interrupt");
                 // Recibo PID
                 uint32_t pid_interrupcion;
                 recv(socket_kernel_interrupt, &pid_interrupcion, sizeof(uint32_t), MSG_WAITALL);
