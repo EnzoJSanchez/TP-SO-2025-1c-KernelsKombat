@@ -193,8 +193,15 @@ void memoria_atender_kernel(void *socket)
 		{
 			log_error(logger_memoria, "Error al enviar espacio libre a Kernel");
 		}
-
 		break;
+	case SUSPENDER_PROCESO:
+	{
+		uint32_t pid;
+		recv(fd_kernel, &pid, sizeof(uint32_t), MSG_WAITALL);
+		log_info(logger_memoria, "Solicitud de suspensión de PID %d recibida del Kernel", pid);
+		suspender_proceso(pid);
+		break;
+	}
 	case FINALIZAR_CONEXION:
 		log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
 		pthread_exit(NULL);
