@@ -177,10 +177,13 @@ void procesar_conexion_dispatch()
         switch (operacion)
         {
 
-        case INIT_PROC:
+        case PROCESO_CREAR:
+            log_info(logger_kernel,"## - Solicitó syscall: INIT_PROC");
+
             t_list *param_creacion = recibir_paquete(fd_conexion_cpu);
             char *ruta_codigo = list_get(param_creacion, 0);
-            int tamanio_proceso = *((int *)list_get(param_creacion, 1));
+            uint32_t tamanio_proceso = *((uint32_t *)list_get(param_creacion, 1));
+            uint32_t pid_proceso_ejecutando = *((uint32_t *)list_get(param_creacion, 1));
 
             process_create(ruta_codigo, tamanio_proceso);
 
@@ -188,13 +191,13 @@ void procesar_conexion_dispatch()
             t_pcb* sigue_ejecutando=(t_pcb*)list_get(lista_exec,0);
             sem_post(&(semaforos->mutex_lista_exec));
 
-            enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
+            //enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
             list_destroy_and_destroy_elements(param_creacion, free);
             log_info(logger_kernel,"## (%d) - Solicitó syscall: INIT_PROC", sigue_ejecutando->pid);
 
             break;
         case PROCESO_SALIR:
-         t_list *params_proceso_salir = recibir_paquete(fd_conexion_cpu);
+            t_list *params_proceso_salir = recibir_paquete(fd_conexion_cpu);
                 sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
 
                 sem_wait(&(semaforos->mutex_lista_exec));

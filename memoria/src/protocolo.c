@@ -199,6 +199,25 @@ void memoria_atender_kernel(void *socket)
 		log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
 		pthread_exit(NULL);
 		break;
+	case PEDIDO_MEMORY_DUMP: //TODO: Hacer logica correcta
+			log_trace(logger_memoria, "Recibí PEDIDO_MEMORY_DUMP \n");
+			t_list* valores_ped_dump = recibir_paquete(fd_kernel);
+			if (valores_ped_dump == NULL) {
+                log_error(logger_memoria, "Error al recibir paquete");
+                break;
+            }
+			uint32_t pid = *(uint32_t*)list_get(valores_ped_dump, 0);
+
+			t_paquete* paquete_confirmacion_memory_dump;
+		
+			paquete_confirmacion_memory_dump = crear_paquete(PEDIDO_MEMORY_DUMP_RTA_OK);
+			int respuesta=PEDIDO_MEMORY_DUMP_RTA_OK;
+			agregar_a_paquete(paquete_confirmacion_memory_dump,&respuesta,sizeof(int));
+			enviar_paquete(paquete_confirmacion_memory_dump, fd_kernel);   
+			log_trace(logger_memoria,"Peticion confirmacion memory dump enviada \n"); 
+			eliminar_paquete(paquete_confirmacion_memory_dump); 
+
+			break;
 	case -1:
 		log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
 		pthread_exit(NULL);

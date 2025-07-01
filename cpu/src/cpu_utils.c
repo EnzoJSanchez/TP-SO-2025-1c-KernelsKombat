@@ -361,12 +361,12 @@ void init_proc_syscall(char* nombre_pseudocodigo, char* tamanio_proceso, int soc
     char *endptr;
     paquete_create_process = crear_paquete(PROCESO_CREAR);
     int tamanio_nombre_pseudocodigo = string_length(nombre_pseudocodigo)+1;
-    pthread_mutex_lock(&mutex_proceso_actual);
-    agregar_a_paquete(paquete_create_process,  &proceso_actual->pid,  sizeof(uint32_t)); 
-    pthread_mutex_unlock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_create_process, nombre_pseudocodigo, tamanio_nombre_pseudocodigo);
     uint32_t tamanio_proceso_num = (uint32_t)strtoul(tamanio_proceso, &endptr, 10);// Convertir la cadena a uint32_t
     agregar_a_paquete(paquete_create_process, &tamanio_proceso_num,  sizeof(uint32_t));
+    pthread_mutex_lock(&mutex_proceso_actual);
+    agregar_a_paquete(paquete_create_process,  &proceso_actual->pid,  sizeof(uint32_t)); 
+    pthread_mutex_unlock(&mutex_proceso_actual);
     enviar_paquete(paquete_create_process, socket_dispatch); 
     eliminar_paquete(paquete_create_process);
 }

@@ -39,7 +39,7 @@ void* atender_dump_memory(){
     sem_post(&(semaforos->conexion_memoria_dump));
 
     int pid_actual = thread_dump->pid;
-
+log_trace(logger_kernel,"Entro en atender_dump_memory");
     int socket_conexion_memoria = conectar_a_memoria();
     enviar_a_memoria_memory_dump(pid_actual, socket_conexion_memoria);
 
