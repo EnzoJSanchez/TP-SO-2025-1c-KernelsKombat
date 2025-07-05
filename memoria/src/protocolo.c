@@ -3,6 +3,8 @@
 #include "../include/utils_memoria.h"
 #include "../include/memoria_sistema.h"
 #include "../include/memoria_usuario.h"
+#include "../include/swap.h"
+#include "../include/memory_dump.h"
 
 void memoria_atender_cpu(void *socket)
 {
@@ -222,26 +224,46 @@ void memoria_atender_kernel(void *socket)
 		log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
 		pthread_exit(NULL);
 		break;
-	case PEDIDO_MEMORY_DUMP: // TODO: Hacer logica correcta
-		log_trace(logger_memoria, "Recibí PEDIDO_MEMORY_DUMP \n");
+	case PEDIDO_MEMORY_DUMP:
+	{
+		log_trace(logger_memoria, "Recibido: PEDIDO_MEMORY_DUMP \n");
+
 		t_list *valores_ped_dump = recibir_paquete(fd_kernel);
 		if (valores_ped_dump == NULL)
 		{
 			log_error(logger_memoria, "Error al recibir paquete");
 			break;
 		}
+
 		uint32_t pid = *(uint32_t *)list_get(valores_ped_dump, 0);
+		list_destroy_and_destroy_elements(valores_ped_dump, free);
+
+		bool exito_dump = realizar_memory_dump(pid);
 
 		t_paquete *paquete_confirmacion_memory_dump;
+		int respuesta;
+		if (exito_dump)
+		{
+			respuesta = PEDIDO_MEMORY_DUMP_RTA_OK;
+		}
+		else
+		{
+			respuesta = PEDIDO_MEMORY_DUMP_RTA_ERROR;
+		}
 
-		paquete_confirmacion_memory_dump = crear_paquete(PEDIDO_MEMORY_DUMP_RTA_OK);
-		int respuesta = PEDIDO_MEMORY_DUMP_RTA_OK;
+		paquete_confirmacion_memory_dump = crear_paquete(respuesta);
 		agregar_a_paquete(paquete_confirmacion_memory_dump, &respuesta, sizeof(int));
 		enviar_paquete(paquete_confirmacion_memory_dump, fd_kernel);
-		log_trace(logger_memoria, "Peticion confirmacion memory dump enviada \n");
 		eliminar_paquete(paquete_confirmacion_memory_dump);
 
+		if (exito_dump)
+			log_trace(logger_memoria, "Memory dump realizado con éxito para PID %d", pid);
+		else
+			log_error(logger_memoria, "Falló el memory dump para PID %d", pid);
+
 		break;
+	}
+
 	case -1:
 		log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
 		pthread_exit(NULL);
