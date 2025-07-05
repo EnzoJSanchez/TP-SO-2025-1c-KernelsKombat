@@ -394,6 +394,49 @@ void recorrer_y_guardar_paginas_en_swap(t_tabla_paginas* tabla, int nivel_actual
     }
 }
 
+void recorrer_y_cargar_paginas_de_swap(t_tabla_paginas* tabla, int nivel_actual, uint32_t pid) {
+    if (!tabla) return;
+
+    for (int i = 0; i < cfg_memoria->ENTRADAS_POR_TABLA; i++) {
+        if (!tabla->entrada[i]) continue;
+
+        if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
+            t_pagina* pagina = (t_pagina*) tabla->entrada[i];
+
+            if (!pagina->presencia) {
+                void* contenido = cargar_pagina_desde_swap(pid, pagina->numero_pagina);
+                if (!contenido) {
+                    log_error(logger_memoria, "No se encontró la página %d del PID %d en swap", pagina->numero_pagina, pid);
+                    continue;
+                }
+
+                uint32_t marco = asignar_marco(pagina);
+
+                if (marco == (uint32_t)-1) {
+                    log_error(logger_memoria, "No hay marcos disponibles para cargar la página %d del PID %d", pagina->numero_pagina, pid);
+                    free(contenido);
+                    continue;
+                }
+
+                pthread_mutex_lock(&mutex_memoria);
+                memcpy(memoria_usuario + marco * cfg_memoria->TAM_PAGINA, contenido, cfg_memoria->TAM_PAGINA);
+                pthread_mutex_unlock(&mutex_memoria);
+
+                pagina->marco = marco;
+                pagina->presencia = 1;
+
+                free(contenido);
+                log_trace(logger_memoria, "PID %d: Página %d cargada desde SWAP al marco %d", pid, pagina->numero_pagina, marco);
+            }
+
+        } else {
+            recorrer_y_cargar_paginas_de_swap((t_tabla_paginas*)tabla->entrada[i], nivel_actual + 1, pid);
+        }
+    }
+}
+
+
+
 
 bool inicializar_proceso(t_m_crear_proceso *valores_proceso)
 {
@@ -444,6 +487,22 @@ void suspender_proceso(uint32_t pid) {
     log_info(logger_memoria, "PID %d: Se suspendieron las páginas y se movieron a SWAP", pid);
 }
 
+void desuspender_proceso(uint32_t pid) {
+    t_tabla_paginas* tabla_raiz = obtener_tabla_raiz(pid);
+    if (!tabla_raiz) {
+        log_error(logger_memoria, "No se encontró tabla de páginas para desuspender el PID %d", pid);
+        return;
+    }
+
+    recorrer_y_cargar_paginas_de_swap(tabla_raiz, 1, pid);
+
+    
+
+    log_info(logger_memoria, "PID %d: Se cargaron las páginas desde SWAP", pid);
+
+    liberar_paginas_swap(pid);
+
+}
 
 void finalizar_proceso(t_m_crear_proceso *valores_proceso)
 {
