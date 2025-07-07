@@ -193,7 +193,7 @@ void memoria_atender_kernel(void *socket)
 
 	case SOLICITUD_ESPACIO_LIBRE:
 		log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
-		uint32_t espacio_libre = 2048; // lo pongo de ejemplo, el checkpoint pide que sea un mock nomás.
+		uint32_t espacio_libre = marcos_disponibles() * cfg_memoria->TAM_PAGINA;
 		if (send(fd_kernel, &espacio_libre, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
 		{
 			log_error(logger_memoria, "Error al enviar espacio libre a Kernel");
