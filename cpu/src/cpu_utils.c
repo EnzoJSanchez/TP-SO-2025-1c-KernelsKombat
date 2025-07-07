@@ -128,7 +128,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     int pos_pag_en_cache = -1;
     char* contenido_leido;
     uint32_t marco_a_usar = -1;
-
+    uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
     // Realizo todas las traducciones y comunicaciones con memoria necesarias
     realizar_traduccion(&nro_pag, &pos_pag_en_cache, &marco_a_usar);
     
@@ -137,7 +137,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
 
     // Realizo operación leer
     if (!cache_habilitada){
-        leer_en_memoria(&desplazamiento, tamanio, &marco_a_usar);
+        leer_en_memoria(&desplazamiento, &tamanio_num, &marco_a_usar);
         contenido_leido = valor_leido_en_memoria;
         // Chequeo si hubo error al leer en memoria
         if (error_leer_en_memoria) return;
@@ -687,7 +687,7 @@ void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* mar
 
     // Chequeo que si el marco esta en la tlb
     if (tlb_habilitada && is_tlb_hit(nro_pag, marco_hit_tlb)){
-        pedir_contenido_a_memoria(marco_hit_tlb);
+        leer_en_memoria(0, &tam_pag, marco_hit_tlb);
         sem_wait(&sem_contenido_pag);
         // TODO: tratar el error
         if (error_contenido_pag_memoria || !cache_habilitada) return; 
@@ -704,7 +704,7 @@ void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* mar
     }
     // Guardo contenido en Cache
     if (!cache_habilitada) return;
-    pedir_contenido_a_memoria(marco_pedido_a_mem);
+    leer_en_memoria(0, &tam_pag, marco_pedido_a_mem);
     sem_wait(&sem_contenido_pag);
     // TODO: tratar el error
     if (error_contenido_pag_memoria) return;
@@ -726,18 +726,6 @@ void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel){
     eliminar_paquete(paquete_pedido_entrada_memoria);
 }
 
-void pedir_contenido_a_memoria(uint32_t* marco_a_enviar){
-        
-    t_paquete* paquete_pedido_contenido_memoria;
-    paquete_pedido_contenido_memoria = crear_paquete(SOLICITUD_CONTENIDO_PAGINA);
-    pthread_mutex_lock(&mutex_proceso_actual); 
-    agregar_a_paquete(paquete_pedido_contenido_memoria, &proceso_actual->pid, sizeof(uint32_t));
-    pthread_mutex_unlock(&mutex_proceso_actual);
-    agregar_a_paquete(paquete_pedido_contenido_memoria, marco_a_enviar, sizeof(uint32_t));  
-    enviar_paquete(paquete_pedido_contenido_memoria, socket_memoria); 
-    eliminar_paquete(paquete_pedido_contenido_memoria);
-}
-
 void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar){
     uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
     t_paquete* paquete_escribir_en_memoria = crear_paquete(ESCRIBIR_EN_MEMORIA);
@@ -747,21 +735,20 @@ void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_
     agregar_a_paquete(paquete_escribir_en_memoria, &dir_fi,  sizeof(uint32_t));
     uint32_t tam_datos = strlen(datos);
     agregar_a_paquete(paquete_escribir_en_memoria, &tam_datos,  sizeof(uint32_t));
-    agregar_a_paquete(paquete_escribir_en_memoria, datos,  sizeof(uint32_t));    
+    agregar_a_paquete(paquete_escribir_en_memoria, datos,  tam_datos);    
     enviar_paquete(paquete_escribir_en_memoria, socket_memoria);
     sem_wait(&sem_escribir_en_memoria);
     eliminar_paquete(paquete_escribir_en_memoria);
 }
 
-void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_usar){
+void leer_en_memoria(uint32_t* desplazamiento, uint32_t* tamanio, uint32_t* marco_a_usar){
     uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
     // agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_leer_en_memoria, &dir_fi,  sizeof(uint32_t));
-    uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
-    agregar_a_paquete(paquete_leer_en_memoria, &tamanio_num, sizeof(uint32_t));    
+    agregar_a_paquete(paquete_leer_en_memoria, tamanio, sizeof(uint32_t));    
     enviar_paquete(paquete_leer_en_memoria, socket_memoria);
     sem_wait(&sem_leer_en_memoria);
     eliminar_paquete(paquete_leer_en_memoria);

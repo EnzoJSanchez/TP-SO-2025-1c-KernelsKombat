@@ -76,9 +76,8 @@ bool es_syscall_bloqueante(op_code tipo_instr);
 
 // Comunicación Memoria
 void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel);
-void pedir_contenido_a_memoria(uint32_t* marco_a_enviar);
 void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar);
-void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_usar);
+void leer_en_memoria(uint32_t* desplazamiento, uint32_t* tamanio, uint32_t* marco_a_usar);
 // MMU
 void mmu_calcular_marco(uint32_t* nro_pag);
 uint32_t mmu_calcular_dir_fisica(uint32_t* nro_pag, uint32_t* desplazamiento, uint32_t* marco_a_usar);
