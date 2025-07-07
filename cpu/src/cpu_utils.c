@@ -347,13 +347,12 @@ void io_syscall(char* dispositivo, char* tiempo, int socket_dispatch) {
     char* endptr;
     uint32_t tiempo_num = (uint32_t)strtoul(tiempo, &endptr, 10);
     pthread_mutex_lock(&mutex_proceso_actual);
-    uint32_t pid = proceso_actual->pid;
-    agregar_a_paquete(paquete_io, &pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete_io, &proceso_actual->pid, sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_io, &tiempo_num, sizeof(uint32_t));
     uint32_t len_dispositivo = strlen(dispositivo) + 1;
     agregar_a_paquete(paquete_io, dispositivo, len_dispositivo);
-
+    agregar_a_paquete(paquete_io, &proceso_actual->pc, sizeof(uint32_t));
     enviar_paquete(paquete_io, socket_dispatch);
     eliminar_paquete(paquete_io);
 }
