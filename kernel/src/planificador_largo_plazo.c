@@ -4,6 +4,7 @@
 t_list* lista_new;
 t_list* lista_ready;
 t_list* lista_exec;
+t_list* lista_aux;
 t_list* lista_blocked;
 t_list* lista_exit;
 t_list* lista_suspblocked;
@@ -16,6 +17,7 @@ void inicializar_listas() {
     lista_new = list_create();
     lista_ready = list_create();
     lista_exec = list_create();
+    lista_aux = list_create();
     lista_exit = list_create();
     lista_blocked = list_create();
     lista_suspblocked = list_create();
@@ -30,7 +32,6 @@ void inicializar_hilos_largo_plazo(){
 
 void* planificar_procesos() {
     while (1) {
-        // TODO: agregar semaforo suspready
         sem_wait(&(semaforos->sem_procesos_new));
 
         if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSP_READY", pasar_suspready_a_ready))
@@ -150,6 +151,7 @@ char* estado_to_string(t_estado estado) {
     switch (estado) {
         case NEW: return "NEW";
         case READY: return "READY";
+        case AUX: return "AUX";
         case EXEC: return "EXEC";
         case BLOCKED: return "BLOCKED";
         case EXITT: return "EXITT";

@@ -22,16 +22,23 @@ void *atender_kernel(void *arg)
         {
         case SOLICITUD_IO:
         {
-            uint32_t pid;
-            uint32_t tiempo;
+            t_list* params = recibir_paquete(socket_kernel);
 
-            recv(socket_kernel, &pid, sizeof(uint32_t), MSG_WAITALL);
-            recv(socket_kernel, &tiempo, sizeof(uint32_t), MSG_WAITALL);
+            if (!params || list_size(params) < 2) {
+                log_error(logger_io, "Error: paquete incompleto o nulo al recibir SOLICITUD_IO");
+                break;
+            }
+
+            uint32_t pid = *(uint32_t*) list_get(params, 0);
+            uint32_t tiempo = *(uint32_t*) list_get(params, 1);
 
             log_info(logger_io, "Recibida solicitud IO para PID %d por %d ms", pid, tiempo);
-            usleep(tiempo * 1000); // usleep recibe microsegundos, entonces multiplico para pasar a milisegundos
 
-           enviar_rta_solicitud(pid,socket_kernel);
+            usleep(tiempo * 1000); // usleep recibe microsegundos
+
+            enviar_rta_solicitud(pid, socket_kernel);
+            list_destroy(params); 
+            enviar_rta_solicitud(pid,socket_kernel);
             
             break;
         }

@@ -30,17 +30,25 @@ void enviar_respuesta_iniciar_proceso(t_m_crear_proceso* crear_proceso ,int sock
 
 /*---------------------------- CPU-------------------------*/
 
-uint32_t deserializar_lectura_memoria(t_paquete* lista_paquete) {
-    uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 0));
+t_mem_lectura* deserializar_lectura_memoria(t_paquete* lista_paquete) {
 
-	return direccion_leida;
+	t_mem_lectura* t_lectura = malloc(sizeof(t_mem_lectura));
+
+    uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 0));
+    uint32_t tamanio_leido = *((uint32_t*) list_get(lista_paquete, 1));
+
+	t_lectura->dir_fisica = direccion_leida;
+	t_lectura->tamanio = tamanio_leido;
+
+	return t_lectura;
 }
 
 t_mem_escritura* deserializar_escritura_memoria(t_paquete* lista_paquete) {
     t_mem_escritura* t_escritura = malloc(sizeof(t_mem_escritura));
 
 	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 0));
-	t_escritura->contenido = *((uint32_t*) list_get(lista_paquete, 1));
+	t_escritura->tamanio = *((uint32_t*) list_get(lista_paquete, 1));
+	t_escritura->contenido = *((char*) list_get(lista_paquete, 2));
 
 	return t_escritura;
 }
@@ -58,12 +66,12 @@ void enviar_respuesta_escribir_memoria(int socket_cpu) {
 	return;
 }
 
-void enviar_contenido_memoria(int fd_cpu,uint32_t contenido_leido) {
+void enviar_contenido_memoria(int fd_cpu,char* contenido_leido) {
 	t_paquete* paquete;
  
     paquete = crear_paquete(SOLICITUD_CONTENIDO_PAGINA_RTA_OK);
 
-	agregar_a_paquete(paquete,&contenido_leido,sizeof(uint32_t));
+	agregar_a_paquete(paquete,contenido_leido,strlen(contenido_leido));
      
     enviar_paquete(paquete,fd_cpu);
 

@@ -35,7 +35,7 @@ instr_t* fetch(int conexion, t_proceso* proceso){
 }
 
 op_code decode(instr_t* instr){
-    log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
+    // log_trace(logger_cpu, "EL código de instrucción es %d ",instr->id);
     return instr->id;
 }
 
@@ -92,7 +92,7 @@ void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion, 
 
 }
 void check_interrupt(int conexion_kernel){
-    log_trace(logger_cpu,"Verifico si hubo interrupción");    
+    // log_trace(logger_cpu,"Verifico si hubo interrupción");    
   
     pthread_mutex_lock(&mutex_interrupcion_kernel);
     
@@ -128,7 +128,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     int pos_pag_en_cache = -1;
     char* contenido_leido;
     uint32_t marco_a_usar = -1;
-
+    uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
     // Realizo todas las traducciones y comunicaciones con memoria necesarias
     realizar_traduccion(&nro_pag, &pos_pag_en_cache, &marco_a_usar);
     
@@ -137,7 +137,7 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
 
     // Realizo operación leer
     if (!cache_habilitada){
-        leer_en_memoria(&desplazamiento, tamanio, &marco_a_usar);
+        leer_en_memoria(&desplazamiento, &tamanio_num, &marco_a_usar);
         contenido_leido = valor_leido_en_memoria;
         // Chequeo si hubo error al leer en memoria
         if (error_leer_en_memoria) return;
@@ -183,15 +183,15 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
 
 void goto_inst(char *valor, t_proceso* proceso, int conexion){
     uint32_t valor_num = (uint32_t) strtoul(valor, NULL, 10);
-    log_trace(logger_cpu, "Muevo el PC de %d a %d", proceso->pc, valor_num);
+    // log_trace(logger_cpu, "Muevo el PC de %d a %d", proceso->pc, valor_num);
     proceso_actual->pc = valor_num;
     return;
 }
 
 instr_t* instruccion_deserializar(t_list* lista_paquete_inst, int* code_num){
-    log_trace(logger_cpu, "Paquete recibido, entró en %s", __func__);
+    // log_trace(logger_cpu, "Paquete recibido, entró en %s", __func__);
     instr_t* instr_nueva = malloc(sizeof(instr_t));
-    log_trace(logger_cpu, "Instrucción recibida: %d", *code_num);
+    // log_trace(logger_cpu, "Instrucción recibida: %d", *code_num);
     armar_instr(instr_nueva, code_num, lista_paquete_inst);
 	return instr_nueva;
 }
@@ -213,7 +213,7 @@ void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst){
     int contador = 0;
     // Asignamos parámetros
     if (tam_lista == 0) {
-        log_trace(logger_cpu, "La instrucción no tiene parámetros");
+        // log_trace(logger_cpu, "La instrucción no tiene parámetros");
         return;
     }
     while (contador < tam_lista) {
@@ -260,7 +260,7 @@ void* recibir_buffer_instruccion(int* size, int socket_cliente, int* code_num)
     void* buffer;
 
     recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-    log_trace(logger_cpu, "EL size es: %d", *size);
+    // log_trace(logger_cpu, "EL size es: %d", *size);
 
     // El código de instrucción está al inicio del buffer
     int tam_buffer_real = *size - sizeof(int);
@@ -318,12 +318,12 @@ t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num)
 void free_instr(instr_t *instr) {
     if (instr == NULL) return;
 
-    log_trace(logger_cpu, "Liberando memoria de instr_t...");
+    // log_trace(logger_cpu, "Liberando memoria de instr_t...");
     if (instr->param1) { free(instr->param1); instr->param1 = NULL; }
     if (instr->param2) { free(instr->param2); instr->param2 = NULL; }
 
     free(instr);
-    log_trace(logger_cpu, "instr_t liberado correctamente.");
+    // log_trace(logger_cpu, "instr_t liberado correctamente.");
 }
 
 
@@ -335,7 +335,8 @@ void dump_memory_syscall(int socket_dispatch){
     t_paquete* paquete_dump_memory;   
     paquete_dump_memory = crear_paquete(PEDIDO_MEMORY_DUMP);
     pthread_mutex_lock(&mutex_proceso_actual);
-    agregar_a_paquete(paquete_dump_memory, &proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_dump_memory, &proceso_actual->pid, sizeof(uint32_t));
+    agregar_a_paquete(paquete_dump_memory, &proceso_actual->pc, sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
     enviar_paquete(paquete_dump_memory, socket_dispatch); 
     eliminar_paquete(paquete_dump_memory);  
@@ -395,7 +396,7 @@ void mmu_calcular_marco(uint32_t* nro_pag){
     uint32_t entrada_nivel_x, i = 1;
     while(i <= cantidad_niveles_tp){
         entrada_nivel_x = ((uint32_t)floor(*nro_pag/pow(entradas_por_tabla, cantidad_niveles_tp - i)))%entradas_por_tabla;
-        log_info(logger_cpu, "Pido entrada número %d a memoria, nivel: %d", entrada_nivel_x, i);
+        // log_info(logger_cpu, "Pido entrada número %d a memoria, nivel: %d", entrada_nivel_x, i);
         pedir_entrada_a_memoria(&entrada_nivel_x, &i);
         sem_wait(&sem_entrada_tp);
         if (error_entrada_tp_memoria) return;
@@ -416,7 +417,7 @@ void iniciar_tlb(void){
         tlb[i].validez = 0;
     }
     tlb_habilitada = true;
-    log_trace(logger_cpu, "TLB habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_TLB);
+    // log_trace(logger_cpu, "TLB habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_TLB);
 }
 
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb){
@@ -477,7 +478,7 @@ void vaciar_tlb(void){
     for(int i = 0; i < cfg_cpu->ENTRADAS_TLB; i++){
         tlb[i].validez = 0;
     }
-    log_trace(logger_cpu, "TLB vaciada con éxito");
+    // log_trace(logger_cpu, "TLB vaciada con éxito");
 }
 
 t_tlb busqueda_lineal_tlb(int* pos_pag){
@@ -504,9 +505,9 @@ void iniciar_cache(void){
         cache[i].uso = 0;
     }
     cache_habilitada = true;
-    log_trace(logger_cpu, "CACHE habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_CACHE);
+    // log_trace(logger_cpu, "CACHE habilitada e inicializada con %d entradas", cfg_cpu->ENTRADAS_CACHE);
     puntero_cache = 0;
-    log_trace(logger_cpu, "Puntero apuntando a la cima de la cache");
+    // log_trace(logger_cpu, "Puntero apuntando a la cima de la cache");
 }
 
 bool is_cache_hit(uint32_t* nro_pag, int* pos){
@@ -649,7 +650,7 @@ void vaciar_cache(void){
         cache[i].validez = 0;
         cache[i].uso = 0;
     }
-    log_trace(logger_cpu, "Cache vaciada con éxito");
+    // log_trace(logger_cpu, "Cache vaciada con éxito");
 }
 
 void volcar_contenido_cache(bool* victima_encontrada){
@@ -687,7 +688,7 @@ void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* mar
 
     // Chequeo que si el marco esta en la tlb
     if (tlb_habilitada && is_tlb_hit(nro_pag, marco_hit_tlb)){
-        pedir_contenido_a_memoria(marco_hit_tlb);
+        leer_en_memoria(0, &tam_pag, marco_hit_tlb);
         sem_wait(&sem_contenido_pag);
         // TODO: tratar el error
         if (error_contenido_pag_memoria || !cache_habilitada) return; 
@@ -704,7 +705,7 @@ void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* mar
     }
     // Guardo contenido en Cache
     if (!cache_habilitada) return;
-    pedir_contenido_a_memoria(marco_pedido_a_mem);
+    leer_en_memoria(0, &tam_pag, marco_pedido_a_mem);
     sem_wait(&sem_contenido_pag);
     // TODO: tratar el error
     if (error_contenido_pag_memoria) return;
@@ -726,18 +727,6 @@ void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel){
     eliminar_paquete(paquete_pedido_entrada_memoria);
 }
 
-void pedir_contenido_a_memoria(uint32_t* marco_a_enviar){
-    
-    t_paquete* paquete_pedido_contenido_memoria;
-    paquete_pedido_contenido_memoria = crear_paquete(SOLICITUD_CONTENIDO_PAGINA);
-    pthread_mutex_lock(&mutex_proceso_actual); 
-    agregar_a_paquete(paquete_pedido_contenido_memoria, &proceso_actual->pid, sizeof(uint32_t));
-    pthread_mutex_unlock(&mutex_proceso_actual);
-    agregar_a_paquete(paquete_pedido_contenido_memoria, marco_a_enviar, sizeof(uint32_t));  
-    enviar_paquete(paquete_pedido_contenido_memoria, socket_memoria); 
-    eliminar_paquete(paquete_pedido_contenido_memoria);
-}
-
 void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar){
     uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
     t_paquete* paquete_escribir_en_memoria = crear_paquete(ESCRIBIR_EN_MEMORIA);
@@ -747,21 +736,20 @@ void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_
     agregar_a_paquete(paquete_escribir_en_memoria, &dir_fi,  sizeof(uint32_t));
     uint32_t tam_datos = strlen(datos);
     agregar_a_paquete(paquete_escribir_en_memoria, &tam_datos,  sizeof(uint32_t));
-    agregar_a_paquete(paquete_escribir_en_memoria, datos,  sizeof(uint32_t));    
+    agregar_a_paquete(paquete_escribir_en_memoria, datos,  tam_datos);    
     enviar_paquete(paquete_escribir_en_memoria, socket_memoria);
     sem_wait(&sem_escribir_en_memoria);
     eliminar_paquete(paquete_escribir_en_memoria);
 }
 
-void leer_en_memoria(uint32_t* desplazamiento, char* tamanio, uint32_t* marco_a_usar){
+void leer_en_memoria(uint32_t* desplazamiento, uint32_t* tamanio, uint32_t* marco_a_usar){
     uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
     // agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_leer_en_memoria, &dir_fi,  sizeof(uint32_t));
-    uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
-    agregar_a_paquete(paquete_leer_en_memoria, &tamanio_num, sizeof(uint32_t));    
+    agregar_a_paquete(paquete_leer_en_memoria, tamanio, sizeof(uint32_t));    
     enviar_paquete(paquete_leer_en_memoria, socket_memoria);
     sem_wait(&sem_leer_en_memoria);
     eliminar_paquete(paquete_leer_en_memoria);
@@ -840,7 +828,6 @@ void cortar_ciclo(void){
 void liberar_cpu(void){
     if (cache_habilitada) vaciar_cache();
     if (tlb_habilitada) vaciar_tlb();
-    devolver_proceso_a_kernel();
 }
 
 
@@ -893,7 +880,7 @@ bool realizar_handshake_con_memoria (int socket_cliente){
     entradas_por_tabla = *(uint32_t*)list_get(paquete_handshake_memoria, 1);
     cantidad_niveles_tp = *(uint32_t*)list_get(paquete_handshake_memoria, 2);
 
-    log_trace(logger_cpu, "Los valores recibidos en handshake-memoria tam_pag: %d, cantidad_niveles_pag: %d y cantidad_niveles_tp: %d", tam_pag, entradas_por_tabla, cantidad_niveles_tp);
+    // log_trace(logger_cpu, "Los valores recibidos en handshake-memoria tam_pag: %d, cantidad_niveles_pag: %d y cantidad_niveles_tp: %d", tam_pag, entradas_por_tabla, cantidad_niveles_tp);
     list_destroy_and_destroy_elements(paquete_handshake_memoria, free);
     return true;
 }

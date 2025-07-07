@@ -50,6 +50,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_new), 0, 1);
     sem_init(&(semaforos->mutex_lista_ready), 0, 1);
     sem_init(&(semaforos->mutex_lista_exit), 0, 1);
+    sem_init(&(semaforos->mutex_lista_aux), 0, 1);
     sem_init(&(semaforos->mutex_lista_exec), 0, 1);
     sem_init(&(semaforos->mutex_lista_blocked), 0, 1);
     sem_init(&(semaforos->inicializar_planificador), 0, 0);
@@ -362,11 +363,11 @@ void* procesar_conexion_interrupt(void* arg){
 void* procesar_conexion_io(void* arg)
 {
     // TODO: operaciones a ejecutar
+    int fd_conexion_io =*((int*)arg);
+        free(arg);
     while (1)
     {
         
-        int fd_conexion_io =*((int*)arg);
-        free(arg);
         int operacion = recibir_operacion(fd_conexion_io);
         log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
@@ -377,19 +378,30 @@ void* procesar_conexion_io(void* arg)
             agregar_io(nombre_io,fd_conexion_io);
         break;
         case IO_FINALIZADA:
-            t_list *params_para_creacion2 = recibir_paquete(fd_conexion_io);
-            uint32_t pid = list_get(params_para_creacion2, 0);
+            t_list *params = recibir_paquete(fd_conexion_io);
+            if (!params || list_size(params) < 1) {
+                log_error(logger_kernel, "Error: paquete vacío o nulo en IO_FINALIZADA");
+                break;
+            }
+
+            uint32_t pid = *(uint32_t*) list_get(params, 0);
+
+            log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
+
             desbloquear_pcb_io(pid, fd_conexion_io);
+
+           // list_destroy_and_destroy_
           // TODO: agregar IO_Desconexion 
 
         break;
         default:
             log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE IO ");
-            
-            return EXIT_FAILURE;
+            close(fd_conexion_io);
+            pthread_exit(NULL);
          break;
         }
     }
+    return NULL;
 }
 
 void agregar_io(char* nombre_io, int socket_io){
@@ -429,12 +441,14 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             log_info(logger_kernel, "## (<%d>) finalizó IO y pasa a READY", pid);
             sem_post(&semaforos->mutex_lista_espera_io);
             if(pcb->estado ==BLOCKED){
-            pasar_blocked_a_ready();
+                pasar_blocked_a_ready();
             }
             else if(pcb->estado == SUSPBLOCKED){
                 pasar_suspblocked_a_suspready();
-            }
 
+                sem_post(&(semaforos->sem_procesos_new));
+            }
+            
             return;
         }
     }

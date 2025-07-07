@@ -354,6 +354,89 @@ uint32_t responder_entrada_tp(uint32_t pid, uint32_t entrada_nivel, uint32_t niv
     }
 }
 
+void recorrer_y_guardar_paginas_en_swap(t_tabla_paginas* tabla, int nivel_actual, uint32_t pid) {
+    if (!tabla) return;
+
+    for (int i = 0; i < cfg_memoria->ENTRADAS_POR_TABLA; i++) {
+        if (!tabla->entrada[i]) continue;
+
+        if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
+            // si es el ultimo nivel, es una pagina
+            t_pagina* pagina = (t_pagina*) tabla->entrada[i];
+
+            if (pagina->presencia && pagina->marco != -1) {
+                uint32_t offset = pagina->marco * cfg_memoria->TAM_PAGINA;
+                void* contenido = malloc(cfg_memoria->TAM_PAGINA);
+
+                pthread_mutex_lock(&mutex_memoria);
+                memcpy(contenido, memoria_usuario + offset, cfg_memoria->TAM_PAGINA);
+                pthread_mutex_unlock(&mutex_memoria);
+
+                guardar_pagina_en_swap(pid, pagina->numero_pagina, contenido);
+
+                // libero marco
+                t_marco* marco = list_get(bitmap_marcos, pagina->marco);
+                marco->libre = 1;
+                marco->pid = 0;
+
+                pagina->presencia = 0;
+                pagina->marco = -1;
+
+                free(contenido);
+
+                log_trace(logger_memoria, "Página %d del PID %d movida a swap", pagina->numero_pagina, pid);
+            }
+
+        } else {
+            // Sino, es una tabla de páginas intermedia, llamo recursivamente
+            recorrer_y_guardar_paginas_en_swap((t_tabla_paginas*)tabla->entrada[i], nivel_actual + 1, pid);
+        }
+    }
+}
+
+void recorrer_y_cargar_paginas_de_swap(t_tabla_paginas* tabla, int nivel_actual, uint32_t pid) {
+    if (!tabla) return;
+
+    for (int i = 0; i < cfg_memoria->ENTRADAS_POR_TABLA; i++) {
+        if (!tabla->entrada[i]) continue;
+
+        if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
+            t_pagina* pagina = (t_pagina*) tabla->entrada[i];
+
+            if (!pagina->presencia) {
+                void* contenido = cargar_pagina_desde_swap(pid, pagina->numero_pagina);
+                if (!contenido) {
+                    log_error(logger_memoria, "No se encontró la página %d del PID %d en swap", pagina->numero_pagina, pid);
+                    continue;
+                }
+
+                uint32_t marco = asignar_marco(pagina);
+
+                if (marco == (uint32_t)-1) {
+                    log_error(logger_memoria, "No hay marcos disponibles para cargar la página %d del PID %d", pagina->numero_pagina, pid);
+                    free(contenido);
+                    continue;
+                }
+
+                pthread_mutex_lock(&mutex_memoria);
+                memcpy(memoria_usuario + marco * cfg_memoria->TAM_PAGINA, contenido, cfg_memoria->TAM_PAGINA);
+                pthread_mutex_unlock(&mutex_memoria);
+
+                pagina->marco = marco;
+                pagina->presencia = 1;
+
+                free(contenido);
+                log_trace(logger_memoria, "PID %d: Página %d cargada desde SWAP al marco %d", pid, pagina->numero_pagina, marco);
+            }
+
+        } else {
+            recorrer_y_cargar_paginas_de_swap((t_tabla_paginas*)tabla->entrada[i], nivel_actual + 1, pid);
+        }
+    }
+}
+
+
+
 
 bool inicializar_proceso(t_m_crear_proceso *valores_proceso)
 {
@@ -390,6 +473,37 @@ bool inicializar_proceso(t_m_crear_proceso *valores_proceso)
 
     return true;
 }
+
+
+void suspender_proceso(uint32_t pid) {
+    t_tabla_paginas* tabla_raiz = obtener_tabla_raiz(pid);
+    if (!tabla_raiz) {
+        log_error(logger_memoria, "No se encontró tabla de páginas para suspender el PID %d", pid);
+        return;
+    }
+
+    recorrer_y_guardar_paginas_en_swap(tabla_raiz, 1, pid);
+
+    log_info(logger_memoria, "PID %d: Se suspendieron las páginas y se movieron a SWAP", pid);
+}
+
+void desuspender_proceso(uint32_t pid) {
+    t_tabla_paginas* tabla_raiz = obtener_tabla_raiz(pid);
+    if (!tabla_raiz) {
+        log_error(logger_memoria, "No se encontró tabla de páginas para desuspender el PID %d", pid);
+        return;
+    }
+
+    recorrer_y_cargar_paginas_de_swap(tabla_raiz, 1, pid);
+
+    
+
+    log_info(logger_memoria, "PID %d: Se cargaron las páginas desde SWAP", pid);
+
+    liberar_paginas_swap(pid);
+
+}
+
 void finalizar_proceso(t_m_crear_proceso *valores_proceso)
 {
 
@@ -403,11 +517,11 @@ void finalizar_proceso(t_m_crear_proceso *valores_proceso)
     log_info(logger_memoria, "Proceso con PID %d finalizado y recursos liberados", pid);
 }
 
-uint32_t leer_contenido_memoria(uint32_t dir_fisica) {
-    uint32_t contenido_leido;
+char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
+    char* contenido_leido;
 
     pthread_mutex_lock(&mutex_memoria);
-	memcpy(&contenido_leido,memoria_usuario + dir_fisica, sizeof(uint32_t));
+	memcpy(contenido_leido,memoria_usuario + dir_fisica, tamanio);
 	pthread_mutex_unlock(&mutex_memoria);
 
     return contenido_leido;
@@ -416,7 +530,7 @@ uint32_t leer_contenido_memoria(uint32_t dir_fisica) {
 void escribir_contenido_memoria(t_mem_escritura* t_escritura) {
 
     pthread_mutex_lock(&mutex_memoria);
-	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, sizeof(uint32_t));
+	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, t_escritura->tamanio);
 	pthread_mutex_unlock(&mutex_memoria);
 
    return;

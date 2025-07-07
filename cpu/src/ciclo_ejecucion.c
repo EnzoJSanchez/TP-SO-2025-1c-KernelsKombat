@@ -12,10 +12,10 @@ void* ejecutar_ciclo_de_instrucciones(void)
             instr_t *inst = fetch(socket_memoria, proceso_actual);
 
             op_code tipo_inst;
-            log_trace(logger_cpu, "Inicio etapa Decode");
+            // log_trace(logger_cpu, "Inicio etapa Decode");
             tipo_inst = decode(inst);
 
-            log_trace(logger_cpu, "Inicio etapa Execute");
+            // log_trace(logger_cpu, "Inicio etapa Execute");
             execute(inst, tipo_inst, proceso_actual, socket_memoria, socket_kernel_dispatch, socket_kernel_interrupt);
 
             if (tipo_inst != EXIT && tipo_inst != GOTO) {
@@ -24,8 +24,6 @@ void* ejecutar_ciclo_de_instrucciones(void)
 
             if (es_syscall_bloqueante(tipo_inst) || tipo_inst == EXIT){
                 log_trace(logger_cpu, "Desalojando proceso");
-                pthread_mutex_lock(&mutex_proceso_actual);
-                pthread_mutex_unlock(&mutex_proceso_actual);
                 liberar_cpu();
                 pthread_mutex_lock(&mutex_interrupcion_kernel);
                 cortar_ciclo();
@@ -37,6 +35,7 @@ void* ejecutar_ciclo_de_instrucciones(void)
             if (interrupcion_kernel){
                 log_trace(logger_cpu,"Hubo una interrupción");
                 liberar_cpu();
+                devolver_proceso_a_kernel();
                 cortar_ciclo();
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);            

@@ -42,7 +42,8 @@ typedef enum estado{
     SUSREADY,
     SUSPBLOCKED,
     SUSPREADY,
-    EXITT
+    EXITT,
+    AUX
 } t_estado;
 
 typedef enum {
@@ -105,6 +106,7 @@ typedef struct{
     sem_t mutex_lista_new;
     sem_t mutex_lista_ready;
     sem_t mutex_lista_exit;
+    sem_t mutex_lista_aux;
     sem_t mutex_lista_exec;
     sem_t mutex_lista_blocked;
     sem_t mutex_lista_susready;
@@ -136,6 +138,7 @@ extern t_semaforos* semaforos;
 //------------------------------LISTAS-------------------------
 extern t_list* lista_ready; 
 extern t_list* lista_exec;
+extern t_list* lista_aux;
 extern t_list* lista_blocked;
 extern t_list* lista_exit;
 extern t_list* lista_new;
@@ -186,6 +189,7 @@ void pasar_blocked_a_suspready();
 void pasar_blocked_a_exit();
 void pasar_blocked_a_ready();
 void pasar_execute_a_exit();
+void pasar_aux_a_exit();
 void pasar_suspready_a_ready();
 void pasar_suspblocked_a_suspready();
 void pasar_execute_a_blocked();

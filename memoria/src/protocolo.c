@@ -3,6 +3,8 @@
 #include "../include/utils_memoria.h"
 #include "../include/memoria_sistema.h"
 #include "../include/memoria_usuario.h"
+#include "../include/swap.h"
+#include "../include/memory_dump.h"
 
 void memoria_atender_cpu(void *socket)
 {
@@ -71,9 +73,10 @@ void memoria_atender_cpu(void *socket)
 		{
 			uint32_t pid, entrada_nivel, nivel_actual;
 
-			recv(fd_cpu, &pid, sizeof(uint32_t), MSG_WAITALL);
-			recv(fd_cpu, &entrada_nivel, sizeof(uint32_t), MSG_WAITALL);
-			recv(fd_cpu, &nivel_actual, sizeof(uint32_t), MSG_WAITALL);
+			t_list *lista_paquete_solicitud_entrada = recibir_paquete(socket_cpu);
+			pid = (uint32_t)list_get(lista_paquete_solicitud_entrada, 0);
+			entrada_nivel = (uint32_t)list_get(lista_paquete_solicitud_entrada, 1);
+			nivel_actual = (uint32_t)list_get(lista_paquete_solicitud_entrada, 2);
 
 			uint32_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
 
@@ -84,12 +87,12 @@ void memoria_atender_cpu(void *socket)
 			break;
 		}
 		case SOLICITUD_CONTENIDO_PAGINA:
-			uint32_t dir_fisica = deserializar_lectura_memoria(paquete);
-			uint32_t contenido_leido;
+		    char* contenido_leido = "";
+			t_mem_lectura* t_mem_lectura = deserializar_lectura_memoria(paquete);
 
-			log_info(logger_memoria, "Direccion fisica recibida: %d", dir_fisica);
+			log_info(logger_memoria, "Direccion fisica recibida: %d", t_mem_lectura->dir_fisica);
 
-			contenido_leido = leer_contenido_memoria(dir_fisica);
+			contenido_leido = leer_contenido_memoria(t_mem_lectura->dir_fisica,t_mem_lectura->tamanio);
 
 			enviar_contenido_memoria(fd_cpu, contenido_leido);
 
@@ -97,9 +100,11 @@ void memoria_atender_cpu(void *socket)
 		case ESCRIBIR_EN_MEMORIA:
 			t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
 
-			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido :%u", contenido->dir_fisica, contenido->contenido);
+			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s", contenido->dir_fisica, contenido->contenido);
 
 			escribir_contenido_memoria(contenido);
+			
+			enviar_respuesta_escribir_memoria(socket_cpu);
 
 			break;
 		case -1:
@@ -193,31 +198,74 @@ void memoria_atender_kernel(void *socket)
 		{
 			log_error(logger_memoria, "Error al enviar espacio libre a Kernel");
 		}
-
 		break;
+	case SUSPENDER_PROCESO:
+	{
+		uint32_t pid;
+		recv(fd_kernel, &pid, sizeof(uint32_t), MSG_WAITALL);
+		log_info(logger_memoria, "Solicitud de suspensión para PID %d", pid);
+
+		suspender_proceso(pid);
+		response = SUSPENSION_OK;
+		send(fd_kernel, &response, sizeof(op_code), 0);
+		break;
+	}
+
+	case DESUSPENDER_PROCESO:
+	{
+		uint32_t pid;
+		recv(fd_kernel, &pid, sizeof(uint32_t), MSG_WAITALL);
+		log_info(logger_memoria, "Solicitud de desuspensión para PID %d", pid);
+
+		desuspender_proceso(pid);
+		response = SUSPENSION_OK;
+		send(fd_kernel, &response, sizeof(op_code), 0);
+		break;
+	}
 	case FINALIZAR_CONEXION:
 		log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
 		pthread_exit(NULL);
 		break;
-	case PEDIDO_MEMORY_DUMP: //TODO: Hacer logica correcta
-			log_trace(logger_memoria, "Recibí PEDIDO_MEMORY_DUMP \n");
-			t_list* valores_ped_dump = recibir_paquete(fd_kernel);
-			if (valores_ped_dump == NULL) {
-                log_error(logger_memoria, "Error al recibir paquete");
-                break;
-            }
-			uint32_t pid = *(uint32_t*)list_get(valores_ped_dump, 0);
+	case PEDIDO_MEMORY_DUMP:
+	{
+		log_trace(logger_memoria, "Recibido: PEDIDO_MEMORY_DUMP \n");
 
-			t_paquete* paquete_confirmacion_memory_dump;
-		
-			paquete_confirmacion_memory_dump = crear_paquete(PEDIDO_MEMORY_DUMP_RTA_OK);
-			int respuesta=PEDIDO_MEMORY_DUMP_RTA_OK;
-			agregar_a_paquete(paquete_confirmacion_memory_dump,&respuesta,sizeof(int));
-			enviar_paquete(paquete_confirmacion_memory_dump, fd_kernel);   
-			log_trace(logger_memoria,"Peticion confirmacion memory dump enviada \n"); 
-			eliminar_paquete(paquete_confirmacion_memory_dump); 
-
+		t_list *valores_ped_dump = recibir_paquete(fd_kernel);
+		if (valores_ped_dump == NULL)
+		{
+			log_error(logger_memoria, "Error al recibir paquete");
 			break;
+		}
+
+		uint32_t pid = *(uint32_t *)list_get(valores_ped_dump, 0);
+		list_destroy_and_destroy_elements(valores_ped_dump, free);
+
+		bool exito_dump = realizar_memory_dump(pid);
+
+		t_paquete *paquete_confirmacion_memory_dump;
+		int respuesta;
+		if (exito_dump)
+		{
+			respuesta = PEDIDO_MEMORY_DUMP_RTA_OK;
+		}
+		else
+		{
+			respuesta = PEDIDO_MEMORY_DUMP_RTA_ERROR;
+		}
+
+		paquete_confirmacion_memory_dump = crear_paquete(respuesta);
+		agregar_a_paquete(paquete_confirmacion_memory_dump, &respuesta, sizeof(int));
+		enviar_paquete(paquete_confirmacion_memory_dump, fd_kernel);
+		eliminar_paquete(paquete_confirmacion_memory_dump);
+
+		if (exito_dump)
+			log_trace(logger_memoria, "Memory dump realizado con éxito para PID %d", pid);
+		else
+			log_error(logger_memoria, "Falló el memory dump para PID %d", pid);
+
+		break;
+	}
+
 	case -1:
 		log_error(logger_memoria, "Kernel se desconecto. Terminando servidor.\n");
 		pthread_exit(NULL);

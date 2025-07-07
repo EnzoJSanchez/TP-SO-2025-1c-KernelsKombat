@@ -3,6 +3,16 @@
 
 #include "../include/init_memoria.h"
 
+typedef struct {
+    uint32_t dir_fisica;
+    uint32_t tamanio;
+    uint32_t contenido;
+} t_mem_escritura;
+
+typedef struct {
+    uint32_t dir_fisica;
+    uint32_t tamanio;
+} t_mem_lectura;
 
 t_m_crear_proceso *deserializar_iniciar_proceso(t_list *);
 void enviar_respuesta_iniciar_proceso(t_m_crear_proceso*,int,op_code);
@@ -10,11 +20,8 @@ void enviar_respuesta_finalizar_proceso(uint32_t,int,op_code);
 t_proceso_memoria* deserializar_solicitud_instruccion(t_list*);
 void enviar_instruccion(t_instruccion*,int);
 uint32_t deserializar_finalizar_proceso(t_list*);
-uint32_t deserializar_lectura_memoria(t_paquete*);
-
-typedef struct {
-    uint32_t dir_fisica;
-    uint32_t contenido;
-} t_mem_escritura;
+t_mem_lectura* deserializar_lectura_memoria(t_paquete*);
+t_mem_escritura* deserializar_escritura_memoria(t_paquete*);
+void enviar_contenido_memoria(int,char*);
 
 #endif 
