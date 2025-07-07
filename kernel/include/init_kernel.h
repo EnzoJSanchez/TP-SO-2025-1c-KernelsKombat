@@ -137,6 +137,7 @@ extern t_list* lista_suspblocked;
 
 char* estado_to_string(t_estado estado);
 int conectar_a_memoria();
+void* esperar_enter_para_inicio(void* args);
 void generar_conexiones_a_cpu();
 void generar_conexiones_a_io();
 void procesar_conexion_interrupt();
