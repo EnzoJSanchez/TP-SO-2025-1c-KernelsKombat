@@ -39,7 +39,7 @@ void* atender_dump_memory(){
     sem_post(&(semaforos->conexion_memoria_dump));
 
     int pid_actual = thread_dump->pid;
-log_trace(logger_kernel,"Entro en atender_dump_memory");
+    log_trace(logger_kernel,"Entro en atender_dump_memory");
     int socket_conexion_memoria = conectar_a_memoria();
     enviar_a_memoria_memory_dump(pid_actual, socket_conexion_memoria);
 
@@ -48,10 +48,15 @@ log_trace(logger_kernel,"Entro en atender_dump_memory");
         log_trace(logger_kernel,"Se recibio respuesta ERROR de dump para pid: %d",pid_actual);
         //Paso a exit el hilo en blocked en caso de error del dump
         t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
- 
-        pthread_t hilo_manejo_exit;
-        pthread_create(&hilo_manejo_exit,NULL,enviar_a_memoria_proceso_saliente,(void*)pcb);
-        pthread_detach(hilo_manejo_exit);
+
+        sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
+
+        sem_wait(&(semaforos->mutex_lista_aux));
+        list_add(lista_aux, pcb);
+        sem_post(&(semaforos->mutex_lista_aux));
+
+        pasar_aux_a_exit();
+        sem_post(&(semaforos->espacio_en_cpu));
 
     }
     else if (respuesta == PEDIDO_MEMORY_DUMP_RTA_OK){
@@ -100,7 +105,6 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
         sem_wait(&(semaforos->mutex_lista_espera_io));
         t_pcb* pcb_io=list_get(io->lista_procesos_bloqueados,0);
         sem_post(&(semaforos->mutex_lista_espera_io));
-
         enviar_solicitud_io(pcb->pid,tiempo,io->socket);
 
         //sem_post(&(semaforos->sem_io_solicitud));
@@ -109,7 +113,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
 }
 
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
-    log_trace(logger_kernel,"enviar solicitud io");
+    log_trace(logger_kernel,"enviar solicitud io (<%d>)",pid);
     t_paquete *paquete=crear_paquete(SOLICITUD_IO);
     agregar_a_paquete(paquete, &pid,sizeof(uint32_t) );
     agregar_a_paquete(paquete,&tiempo,sizeof(int));

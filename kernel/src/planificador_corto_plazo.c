@@ -184,6 +184,10 @@ void pasar_execute_a_exit()
 {
     mover_procesos(lista_exec, lista_exit, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_exit), EXITT);
 }
+void pasar_aux_a_exit()
+{
+    mover_procesos(lista_aux, lista_exit, &(semaforos->mutex_lista_aux), &(semaforos->mutex_lista_exit), EXITT);
+}
 void pasar_execute_a_blocked()
 {
     mover_procesos(lista_exec, lista_blocked, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_blocked), BLOCKED);

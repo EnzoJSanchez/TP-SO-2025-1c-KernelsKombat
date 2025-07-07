@@ -517,11 +517,11 @@ void finalizar_proceso(t_m_crear_proceso *valores_proceso)
     log_info(logger_memoria, "Proceso con PID %d finalizado y recursos liberados", pid);
 }
 
-uint32_t leer_contenido_memoria(uint32_t dir_fisica) {
+uint32_t leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
     uint32_t contenido_leido;
 
     pthread_mutex_lock(&mutex_memoria);
-	memcpy(&contenido_leido,memoria_usuario + dir_fisica, sizeof(uint32_t));
+	memcpy(&contenido_leido,memoria_usuario + dir_fisica, tamanio);
 	pthread_mutex_unlock(&mutex_memoria);
 
     return contenido_leido;
@@ -530,7 +530,7 @@ uint32_t leer_contenido_memoria(uint32_t dir_fisica) {
 void escribir_contenido_memoria(t_mem_escritura* t_escritura) {
 
     pthread_mutex_lock(&mutex_memoria);
-	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, sizeof(uint32_t));
+	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, t_escritura->tamanio);
 	pthread_mutex_unlock(&mutex_memoria);
 
    return;

@@ -30,17 +30,25 @@ void enviar_respuesta_iniciar_proceso(t_m_crear_proceso* crear_proceso ,int sock
 
 /*---------------------------- CPU-------------------------*/
 
-uint32_t deserializar_lectura_memoria(t_paquete* lista_paquete) {
-    uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 0));
+t_mem_escritura* deserializar_lectura_memoria(t_paquete* lista_paquete) {
 
-	return direccion_leida;
+	t_mem_escritura* t_escritura = malloc(sizeof(t_mem_escritura));
+
+    uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 0));
+    uint32_t tamanio_leida = *((uint32_t*) list_get(lista_paquete, 1));
+
+	t_escritura->dir_fisica = direccion_leida;
+	t_escritura->tamanio = tamanio_leida;
+
+	return t_escritura;
 }
 
 t_mem_escritura* deserializar_escritura_memoria(t_paquete* lista_paquete) {
     t_mem_escritura* t_escritura = malloc(sizeof(t_mem_escritura));
 
 	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 0));
-	t_escritura->contenido = *((uint32_t*) list_get(lista_paquete, 1));
+	t_escritura->tamanio = *((uint32_t*) list_get(lista_paquete, 1));
+	t_escritura->contenido = *((uint32_t*) list_get(lista_paquete, 2));
 
 	return t_escritura;
 }

@@ -87,12 +87,15 @@ void memoria_atender_cpu(void *socket)
 			break;
 		}
 		case SOLICITUD_CONTENIDO_PAGINA:
-			uint32_t dir_fisica = deserializar_lectura_memoria(paquete);
+		    t_mem_escritura* deserealizacion = deserializar_lectura_memoria(paquete);
+
+			uint32_t dir_fisica = deserealizacion->dir_fisica;
+			uint32_t tamanio = deserealizacion->tamanio;
 			uint32_t contenido_leido;
 
 			log_info(logger_memoria, "Direccion fisica recibida: %d", dir_fisica);
 
-			contenido_leido = leer_contenido_memoria(dir_fisica);
+			contenido_leido = leer_contenido_memoria(dir_fisica,tamanio);
 
 			enviar_contenido_memoria(fd_cpu, contenido_leido);
 
