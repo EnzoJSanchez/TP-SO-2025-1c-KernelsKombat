@@ -49,17 +49,20 @@ int recibir_resp_de_memoria_a_solicitud(int socket_memoria){
     return cod;
 }
 
-void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar,int socket_dispatch){
+void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar){
+    t_cpu* cpu_a_usar = conseguir_cpu_libre();
+    if (cpu_a_usar == NULL) return;
+    asignar_proceso_a_cpu(cpu_a_usar, &pcb_a_ejecutar->pid);
+
     t_paquete * paquete=crear_paquete(PROCESO_EJECUTAR);
-   
     uint32_t valor_pid=(uint32_t)(pcb_a_ejecutar->pid);
     uint32_t pc=(uint32_t)(pcb_a_ejecutar->pc);
     agregar_a_paquete(paquete,&valor_pid,sizeof(uint32_t));
     agregar_a_paquete(paquete,&pc,sizeof(uint32_t));
     sem_wait(&(semaforos->mutex_conexion_dispatch));
-    enviar_paquete(paquete,socket_dispatch);
+    enviar_paquete(paquete,cpu_a_usar->socket_dispatch);
     sem_post(&(semaforos->mutex_conexion_dispatch));
-    log_warning(logger_kernel,"envio hilo a cpu pid:%d,socket:%d",pcb_a_ejecutar->pid,socket_dispatch);
+    log_warning(logger_kernel,"envio hilo a cpu pid:%d,socket:%d",pcb_a_ejecutar->pid,cpu_a_usar->socket_dispatch);
     eliminar_paquete(paquete);
 }
 

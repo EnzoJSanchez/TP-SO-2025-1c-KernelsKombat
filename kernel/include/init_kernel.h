@@ -31,8 +31,8 @@ extern t_log *logger_kernel;
 extern int contador_pid;//contador de pids de procesos
 extern int socket_cpu;
 extern char* nombre_cpu;
-extern int cantidad_cpus_conectadas;
-// extern t_sockets_cpu* cpus;
+extern t_list* cpus_conectadas;
+
 typedef enum estado{
     NEW,
     READY,
@@ -54,7 +54,9 @@ typedef struct{
     char* nombre_cpu;
     uint32_t pid_ejecutando;
     t_estado_cpu estado;
-}t_sockets_cpu;
+}t_cpu;
+extern t_cpu* nueva_cpu;
+
 typedef struct{
     uint32_t pid;
     uint32_t pc;
@@ -123,10 +125,11 @@ typedef struct{
     sem_t sem_io_solicitud;
     sem_t sem_sleep_io;
     sem_t sem_finalizacion_ejecucion_cpu;
-
+    sem_t creacion_de_estructura_cpu;
 
     sem_t mutex_conexion_dispatch;
     sem_t conexion_memoria_dump;
+    pthread_mutex_t mutex_lista_cpus;
 }t_semaforos;
 extern t_semaforos* semaforos;
 
@@ -190,7 +193,7 @@ void* planificar_procesos();
 void inicializar_listas();
 t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
-void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
+void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar);
 void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io);
 int comparar_por_tamanio(void* pcb1, void* pcb2);
 void proceso_mas_chico(t_list* procesos);
@@ -219,4 +222,10 @@ void cancelar_hilos_asociados(int pid);
 void inicializar_hilo_verificacion_fin_de_ejecucion();
 void verificar_fin_ejecucion_prev_quantum();
 void* enviar_a_memoria_proceso_saliente(void* t);
+void agregar_socket_interrupt_a_estructura_cpu(const char* nombre_buscado, int* fd_interrupt);
+t_cpu* crear_estructura_cpu(char* nombre_cpu_dispatch, int* conexion_cpu);
+bool es_cpu_libre(void* cpu_sin_cast);
+void asignar_proceso_a_cpu(t_cpu* cpu_a_actualizar, uint32_t* pid);
+void* conseguir_cpu_libre(void);
+void liberar_cpu(uint32_t* pid_param);
 #endif /* KERNEL_H_ */

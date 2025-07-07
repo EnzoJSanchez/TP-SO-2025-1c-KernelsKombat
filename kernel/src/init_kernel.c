@@ -9,9 +9,10 @@ int contador_pid;
 int socket_cpu;
 int servidor_kernel;
 t_list* lista_io;
-int cantidad_cpus_conectadas = 0;
 int fd_server_interrupt;
 int fd_server_dispatch;
+t_list* cpus_conectadas;
+
 void iniciar_modulo(char *ruta_config)
 {   
     ip_cpu = "127.0.0.1";
@@ -24,6 +25,7 @@ void iniciar_modulo(char *ruta_config)
     inicializar_semaforos();
     inicializar_hilos_largo_plazo();
     inicializar_hilos_planificador(); // corto_plazo
+    cpus_conectadas = list_create();
 }
 void cargar_config_kernel(char *ruta_config)
 {
@@ -64,10 +66,10 @@ void inicializar_semaforos()
     sem_init(&(semaforos->sem_sleep_io),0,0);
     sem_init(&(semaforos->sem_finalizacion_ejecucion_cpu),0,0);
     sem_init(&(semaforos->mutex_lista_espera_io),0,1);
-
-
+    sem_init(&(semaforos->creacion_de_estructura_cpu),0,0);
     sem_init(&(semaforos->mutex_conexion_dispatch),0,1);
     sem_init(&(semaforos->conexion_memoria_dump),0,0);
+    pthread_mutex_init(&(semaforos)->mutex_lista_cpus, NULL);
 }
 
 int conectar_a_memoria()
@@ -119,7 +121,7 @@ void generar_conexiones_a_cpu()
         logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
     if (fd_server_dispatch == 0){
         log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
-        return NULL;
+        return;
     }
     
     pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)generar_conexion_dispatch, NULL);
@@ -129,7 +131,7 @@ void generar_conexiones_a_cpu()
     fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
     if (fd_server_interrupt == 0){
         log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
-        return NULL;
+        return;
     }
     pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) generar_conexion_interrupt, NULL);
     pthread_detach(conexion_cpu_interrupt_hilo);
@@ -184,8 +186,18 @@ void *procesar_conexion_dispatch(void* arg){
         return NULL;
     }
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu_dispatch);
-    sem_post(&(semaforos->disponibles_cpu));
 
+    // Asigno datos a estructura de cpu
+    t_cpu* cpu = crear_estructura_cpu(nombre_cpu_dispatch, conexion_cpu);
+
+    // Agrego estructura cpu a la lista
+    pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
+    list_add(cpus_conectadas, cpu);
+    pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
+
+    // Dejo que ejecute interrupt
+    sem_post(&(semaforos->creacion_de_estructura_cpu));
+    sem_post(&(semaforos->disponibles_cpu));
     // TODO: operaciones a ejecutar
     while (1)
     {
@@ -241,6 +253,9 @@ void *procesar_conexion_dispatch(void* arg){
                 pcb->pc = nuevo_pc;
                 log_info(logger_kernel, "## (<%d>) - Recibo proceso de CPU:", pcb->pid);
             }
+
+            // Libero cpu
+            liberar_cpu(&pid_proceso_devuelto);
             
             list_destroy_and_destroy_elements(datos, free);
         break;
@@ -275,6 +290,10 @@ void *procesar_conexion_dispatch(void* arg){
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", el_que_solicito_un_tiempo->pid);
 
             ejecutar_io(dispositivo,tiempo_io,lista_io);
+
+            // Libero cpu
+            liberar_cpu(&pid);
+
             //la respuesta a la syscall es enviar otro hilo a cpu-->replanificar
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             list_destroy_and_destroy_elements(params_io,free);
@@ -325,11 +344,17 @@ void* generar_conexion_interrupt(){
 void* procesar_conexion_interrupt(void* arg){
     int* conexion_cpu = (int *)arg;
     char* nombre_cpu_interrupt = NULL;
+
     // Inicio handshake
     if (!handshake_cpu(*conexion_cpu, &nombre_cpu_interrupt)){
          log_trace(logger_kernel, "Error handshake en conexión interrupt");
         return NULL;
     }
+
+    // Espero que este lista la estructura cpu
+    sem_wait(&(semaforos->creacion_de_estructura_cpu));
+
+    agregar_socket_interrupt_a_estructura_cpu(nombre_cpu_interrupt, conexion_cpu);
 
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu_interrupt);
 }
@@ -418,5 +443,80 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
     sem_post(&semaforos->mutex_lista_espera_io);
 }
 
+t_cpu* crear_estructura_cpu(char* nombre_cpu_dispatch, int* conexion_cpu){
+    t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
+    nueva_cpu->nombre_cpu = nombre_cpu_dispatch;
+    nueva_cpu->estado = FREE;
+    nueva_cpu->socket_dispatch = *conexion_cpu;
+    nueva_cpu->pid_ejecutando = -1;
 
+    return nueva_cpu;
+}
 
+void agregar_socket_interrupt_a_estructura_cpu(const char* nombre_buscado, int* fd_interrupt) {
+    pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
+    t_list_iterator* list_iterator = list_iterator_create(cpus_conectadas);
+
+    while (list_iterator_has_next(list_iterator)) {
+        t_cpu* cpu = (t_cpu*) list_iterator_next(list_iterator);
+
+        if (strcmp(cpu->nombre_cpu, nombre_buscado) == 0) {
+            cpu->socket_interrupt = *fd_interrupt;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
+
+    list_iterator_destroy(list_iterator);
+}
+
+void* conseguir_cpu_libre(void){
+    pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
+    void* resultado = list_find(cpus_conectadas, es_cpu_libre);
+    pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
+
+    return resultado;
+}
+
+bool es_cpu_libre(void* cpu_sin_cast){
+    t_cpu* cpu = (t_cpu*) cpu_sin_cast;
+
+    return cpu->estado == FREE;
+}
+
+void asignar_proceso_a_cpu(t_cpu* cpu_a_actualizar, uint32_t* pid){
+    pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
+    t_list_iterator* list_iterator = list_iterator_create(cpus_conectadas);
+
+    while (list_iterator_has_next(list_iterator)) {
+        t_cpu* cpu = (t_cpu*) list_iterator_next(list_iterator);
+
+        if (strcmp(cpu->nombre_cpu, cpu_a_actualizar->nombre_cpu) == 0) {
+            cpu->pid_ejecutando = *pid;
+            cpu->estado = EXECUTE;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
+
+    list_iterator_destroy(list_iterator);
+}
+
+void liberar_cpu(uint32_t* pid_param){
+    pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
+    t_list_iterator* list_iterator = list_iterator_create(cpus_conectadas);
+
+    while (list_iterator_has_next(list_iterator)) {
+        t_cpu* cpu = (t_cpu*) list_iterator_next(list_iterator);
+
+        if (cpu->pid_ejecutando == *pid_param) {
+            cpu->estado = FREE;
+            cpu->pid_ejecutando = -1;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
+    sem_post(&(semaforos->disponibles_cpu));
+
+    list_iterator_destroy(list_iterator);
+}
