@@ -9,7 +9,9 @@ int contador_pid;
 int socket_cpu;
 int servidor_kernel;
 t_list* lista_io;
-char* nombre_cpu;
+int cantidad_cpus_conectadas = 0;
+int fd_server_interrupt;
+int fd_server_dispatch;
 void iniciar_modulo(char *ruta_config)
 {   
     ip_cpu = "127.0.0.1";
@@ -111,11 +113,25 @@ void generar_conexiones_a_cpu()
     log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
 
     log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
+
+    // Incio servidor dispatch
+    fd_server_dispatch = iniciar_servidor(
+        logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
+    if (fd_server_dispatch == 0){
+        log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
+        return NULL;
+    }
     
-    pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, NULL);
+    pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)generar_conexion_dispatch, NULL);
     pthread_detach(conexion_cpu_dispatch_hilo);
 
-    pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) procesar_conexion_interrupt, NULL);
+    // Inicio servidor interrupt
+    fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
+    if (fd_server_interrupt == 0){
+        log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
+        return NULL;
+    }
+    pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) generar_conexion_interrupt, NULL);
     pthread_detach(conexion_cpu_interrupt_hilo);
 }
 
@@ -148,30 +164,33 @@ void enviar_respuesta_syscall_a_cpu(int respuesta){
     enviar_paquete(paquete,config_kernel->conexion_cpu_interrupt);
     eliminar_paquete(paquete);
 }
-void procesar_conexion_dispatch()
+void* generar_conexion_dispatch()
 {
-    // Incio servidor dispatch
-    int fd_server_dispatch = iniciar_servidor(
-        logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
-        if(fd_server_dispatch == 0){
-            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
-            return NULL;
-        }
-    config_kernel->conexion_cpu_dispatch = esperar_cliente(logger_kernel, "SERVER CPU DISPATCH", fd_server_dispatch);
+    while(1){
+        int* conexion_cpu = malloc(sizeof(int));
+        *conexion_cpu = esperar_cliente(logger_kernel, "SERVER CPU DISPATCH", fd_server_dispatch);
+        pthread_t thread_cpu_dispatch;
+        pthread_create(&thread_cpu_dispatch, NULL, (void*) procesar_conexion_dispatch, conexion_cpu);
+        pthread_detach(thread_cpu_dispatch);
+    }
+}
 
+void *procesar_conexion_dispatch(void* arg){
+    int* conexion_cpu = (int *)arg;
+    char* nombre_cpu_dispatch = NULL;
     // Inicio handshake 
-    if (!handshake_cpu(config_kernel->conexion_cpu_dispatch)){
+    if (!handshake_cpu(*conexion_cpu, &nombre_cpu_dispatch)){
         log_trace(logger_kernel, "Error handshake en conexión dispatch");
         return NULL;
     }
-    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu);
+    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu_dispatch);
     sem_post(&(semaforos->disponibles_cpu));
 
     // TODO: operaciones a ejecutar
     while (1)
     {
 
-        int fd_conexion_cpu = config_kernel->conexion_cpu_dispatch;
+        int fd_conexion_cpu = *conexion_cpu;
         int operacion = recibir_operacion(fd_conexion_cpu);
         log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
@@ -272,7 +291,7 @@ void procesar_conexion_dispatch()
     }
 }
 
-bool handshake_cpu(int socket){
+bool handshake_cpu(int socket, char** nombre_cpu){
 
     int cod = recibir_operacion(socket);
     if (cod != HANDSHAKE){
@@ -280,7 +299,9 @@ bool handshake_cpu(int socket){
         return false;
     }
     t_list *params_para_creacion = recibir_paquete(socket);
-    nombre_cpu = list_get(params_para_creacion, 0);
+    *nombre_cpu = (char*) list_get(params_para_creacion, 0);
+    // list_destroy_and_destroy_elements(params_para_creacion, free);
+    log_trace(logger_kernel, "------>>> El nombre de la CPU es: %s", *nombre_cpu);
 
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
@@ -288,24 +309,29 @@ bool handshake_cpu(int socket){
     return true;
 }
 
-void procesar_conexion_interrupt(){
-        // Inicio servidor interrupt
-    int fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
-    if(fd_server_interrupt == 0){
-            log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
-            return NULL;
-        }
-    config_kernel->conexion_cpu_interrupt = esperar_cliente(logger_kernel, "SERVER CPU INTERRUPT", fd_server_interrupt);
+void* generar_conexion_interrupt(){
 
+    
+    log_trace(logger_kernel, "EL valor de server interrupt es: %d", fd_server_interrupt);
+    while(1){
+        int* conexion_cpu = malloc(sizeof(int));
+        *conexion_cpu = esperar_cliente(logger_kernel, "SERVER CPU INTERRUPT", fd_server_interrupt);
+        pthread_t thread_cpu_interrupt;
+        pthread_create(&thread_cpu_interrupt, NULL, (void*) procesar_conexion_dispatch, conexion_cpu);
+        pthread_detach(thread_cpu_interrupt);
+    }
+}
+
+void* procesar_conexion_interrupt(void* arg){
+    int* conexion_cpu = (int *)arg;
+    char* nombre_cpu_interrupt = NULL;
     // Inicio handshake
-    if (!handshake_cpu(config_kernel->conexion_cpu_interrupt)){
+    if (!handshake_cpu(*conexion_cpu, &nombre_cpu_interrupt)){
          log_trace(logger_kernel, "Error handshake en conexión interrupt");
         return NULL;
     }
 
-    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu);
-
-
+    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu_interrupt);
 }
 
 void* procesar_conexion_io(void* arg)

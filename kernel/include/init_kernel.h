@@ -31,6 +31,8 @@ extern t_log *logger_kernel;
 extern int contador_pid;//contador de pids de procesos
 extern int socket_cpu;
 extern char* nombre_cpu;
+extern int cantidad_cpus_conectadas;
+// extern t_sockets_cpu* cpus;
 typedef enum estado{
     NEW,
     READY,
@@ -43,7 +45,16 @@ typedef enum estado{
     EXITT
 } t_estado;
 
-
+typedef enum {
+    EXECUTE,
+    FREE
+}t_estado_cpu;
+typedef struct{
+    int socket_dispatch, socket_interrupt;
+    char* nombre_cpu;
+    uint32_t pid_ejecutando;
+    t_estado_cpu estado;
+}t_sockets_cpu;
 typedef struct{
     uint32_t pid;
     uint32_t pc;
@@ -136,8 +147,10 @@ char* estado_to_string(t_estado estado);
 int conectar_a_memoria();
 void generar_conexiones_a_cpu();
 void generar_conexiones_a_io();
-void procesar_conexion_interrupt();
-void procesar_conexion_dispatch();
+void* procesar_conexion_dispatch(void* arg);
+void* procesar_conexion_interrupt(void* arg);
+void* generar_conexion_interrupt();
+void* generar_conexion_dispatch();
 void* procesar_conexion_io(void* arg);
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
@@ -185,7 +198,7 @@ void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_m
 void actualizar_metrica_estado(t_list* lista, t_estado estado);
 char* estado_to_string(t_estado estado);
 void *manejar_bloqueados();
-bool handshake_cpu(int socket);
+bool handshake_cpu(int socket, char** nombre_cpu);
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket);
 void desbloquear_pcb_io(uint32_t pid, int socket_io);
 bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)());

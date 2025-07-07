@@ -15,7 +15,7 @@ void* atender_cliente_dispatch(void* arg){
 
     // HANDSHAKE
     if (!realizar_handshake_con_kernel(socket_kernel_dispatch, "Kernel dispatch")) return NULL;
-
+    
     log_trace(logger_cpu, "Handshake con kernel dispatch exitoso");
 
     // Aviso de conexión hecha
@@ -28,6 +28,8 @@ void* atender_cliente_dispatch(void* arg){
 int procesar_conexion_dispatch(t_log *logger, char *server_name){
     log_trace(logger_cpu, "Esperando proceso para ejecutar");
 
+    // Iniciar la conexión interrupt
+    sem_post(&sem_esperar_conexion_dispatch);
     op_code cop;
  
     while (1) {

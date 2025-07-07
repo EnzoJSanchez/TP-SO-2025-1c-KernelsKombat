@@ -727,7 +727,7 @@ void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel){
 }
 
 void pedir_contenido_a_memoria(uint32_t* marco_a_enviar){
-        
+    
     t_paquete* paquete_pedido_contenido_memoria;
     paquete_pedido_contenido_memoria = crear_paquete(SOLICITUD_CONTENIDO_PAGINA);
     pthread_mutex_lock(&mutex_proceso_actual); 

@@ -2,6 +2,9 @@
 
 void* atender_cliente_interrupt(void* arg){
     char *ip_kernel = (char *)arg;
+    
+    // Esperar que se haga la conexión dispatch
+    sem_wait(&sem_esperar_conexion_dispatch);
     log_trace(logger_cpu, "Empieza atender_client_interrupt");
     log_trace(logger_cpu, "Valor de PUERTO_KERNEL_INTERRUPT: %s", cfg_cpu->PUERTO_KERNEL_INTERRUPT);
     

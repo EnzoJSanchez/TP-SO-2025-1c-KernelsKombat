@@ -132,6 +132,7 @@ extern sem_t sem_contenido_pag;
 extern sem_t sem_entrada_tp;
 extern sem_t sem_escribir_en_memoria;
 extern sem_t sem_leer_en_memoria;
+extern sem_t sem_esperar_conexion_dispatch;
 
 // Variables globales
 extern char* cpu_nombre;
