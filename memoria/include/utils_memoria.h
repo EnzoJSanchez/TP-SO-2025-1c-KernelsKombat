@@ -6,7 +6,7 @@
 typedef struct {
     uint32_t dir_fisica;
     uint32_t tamanio;
-    uint32_t contenido;
+    char* contenido;
 } t_mem_escritura;
 
 typedef struct {
