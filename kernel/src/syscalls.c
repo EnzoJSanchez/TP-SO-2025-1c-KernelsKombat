@@ -77,7 +77,7 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
     eliminar_paquete(paquete_dump);
 }
 
-void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
+void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid){
 
     t_io* io= NULL;
     for(int i = 0; i < list_size(lista_io); i++) {
@@ -89,7 +89,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
     }
 
     if(io==NULL){
-        pasar_execute_a_exit();
+        pasar_execute_a_exit(pid);
     }
     else{
         sem_wait(&(semaforos->mutex_lista_exec));

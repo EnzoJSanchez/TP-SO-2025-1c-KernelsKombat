@@ -230,15 +230,12 @@ void *procesar_conexion_dispatch(void* arg){
             break;
         case PROCESO_SALIR:
             t_list *params_proceso_salir = recibir_paquete(fd_conexion_cpu);
+            uint32_t pid_proceso_salir= *((uint32_t*) list_get(params_proceso_salir, 0));
                 sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
 
-                sem_wait(&(semaforos->mutex_lista_exec));
-                t_pcb *proceso_a_finalizar =(t_pcb*) list_get(lista_exec, 0);
-                sem_post(&(semaforos->mutex_lista_exec));
-
-                log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", proceso_a_finalizar->pid);
+                log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", pid_proceso_salir);
             
-                pasar_execute_a_exit();
+                pasar_execute_a_exit(pid_proceso_salir);
                 //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
                 // TODO: agregar logica de planificador mediano plazo
                 sem_post(&(semaforos->espacio_en_cpu));
@@ -284,13 +281,10 @@ void *procesar_conexion_dispatch(void* arg){
             uint32_t tiempo_io = *((uint32_t *)list_get(params_io, 1));
             uint32_t pid = *((uint32_t *)list_get(params_io, 0));
             char* dispositivo = strdup((char*) list_get(params_io, 2));
-            sem_wait(&(semaforos->mutex_lista_exec));
-            t_pcb *el_que_solicito_un_tiempo = list_get(lista_exec,0);
-            sem_post(&(semaforos->mutex_lista_exec));
 
-            log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", el_que_solicito_un_tiempo->pid);
+            log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", pid);
 
-            ejecutar_io(dispositivo,tiempo_io,lista_io);
+            ejecutar_io(dispositivo,tiempo_io,lista_io,pid);
 
             // Libero cpu
             liberar_cpu(&pid);

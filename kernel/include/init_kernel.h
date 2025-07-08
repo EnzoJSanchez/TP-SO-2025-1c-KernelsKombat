@@ -7,6 +7,8 @@
 #define SIN_ASIGNAR -1
 #define ASIGNADO 1
 #include <commons/temporal.h>
+#include <stdint.h>
+#define PID_NO_ESPECIFICADO UINT32_MAX
 
 typedef struct
 {
@@ -188,7 +190,7 @@ void pasar_blocked_a_suspblocked();
 void pasar_blocked_a_suspready();
 void pasar_blocked_a_exit();
 void pasar_blocked_a_ready();
-void pasar_execute_a_exit();
+void pasar_execute_a_exit(uint32_t pid);
 void pasar_aux_a_exit();
 void pasar_suspready_a_ready();
 void pasar_suspblocked_a_suspready();
@@ -198,7 +200,7 @@ void inicializar_listas();
 t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar);
-void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io);
+void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io,uint32_t pid);
 int comparar_por_tamanio(void* pcb1, void* pcb2);
 void proceso_mas_chico(t_list* procesos);
 void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_ms);
