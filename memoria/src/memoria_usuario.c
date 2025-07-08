@@ -324,12 +324,9 @@ uint32_t responder_entrada_tp(uint32_t pid, uint32_t entrada_nivel, uint32_t niv
 
     for (int nivel = 1; nivel < nivel_actual; nivel++)
     {
-        tabla_actual = (t_tabla_paginas *)tabla_actual->entrada[entrada_nivel];
-        if (!tabla_actual)
-        {
-            log_error(logger_memoria, "Tabla intermedia nula en nivel %d para PID %d", nivel, pid);
-            return UINT32_MAX;
-        }
+       
+        log_error(logger_memoria, "Tabla intermedia nula en nivel %d para PID %d", nivel, pid);
+        return UINT32_MAX;
     }
 
     void *entrada = tabla_actual->entrada[entrada_nivel];
