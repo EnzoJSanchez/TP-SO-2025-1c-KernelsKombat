@@ -518,7 +518,7 @@ void finalizar_proceso(t_m_crear_proceso *valores_proceso)
 }
 
 char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
-    char* contenido_leido;
+    char* contenido_leido = malloc(tamanio);
 
     pthread_mutex_lock(&mutex_memoria);
 	memcpy(contenido_leido,memoria_usuario + dir_fisica, tamanio);
