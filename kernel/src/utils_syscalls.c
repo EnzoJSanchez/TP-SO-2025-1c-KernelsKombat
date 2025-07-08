@@ -44,7 +44,6 @@ int recibir_resp_de_memoria_a_solicitud(int socket_memoria){
     int cod=-1;
     cod=recibir_operacion(socket_memoria);
     recibir_paquete(socket_memoria);
-    log_trace(logger_kernel,"recibi paquete de memoria");
     //list_destroy_and_destroy_elements(paquete_respuesta_memoria,free);
     return cod;
 }
@@ -59,13 +58,11 @@ void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar,int socket_dispatch){
     sem_wait(&(semaforos->mutex_conexion_dispatch));
     enviar_paquete(paquete,socket_dispatch);
     sem_post(&(semaforos->mutex_conexion_dispatch));
-    log_warning(logger_kernel,"envio hilo a cpu pid:%d,socket:%d",pcb_a_ejecutar->pid,socket_dispatch);
     eliminar_paquete(paquete);
 }
 
 t_pcb* buscar_en_lista_y_cancelar(t_list* lista,int pid,sem_t* sem){
     sem_wait(sem);
-    log_trace(logger_kernel,"Entre en buscar lista y cancelar para pid: %d",pid);
     for(int i=0;i<list_size(lista);i++){
         t_pcb* pcb=(t_pcb*)list_get(lista,i);
         if(pcb->pid==pid){
@@ -87,10 +84,10 @@ void* enviar_a_memoria_proceso_saliente(void* t){
    
    
     //espero respuesta de memoria;
-    log_trace(logger_kernel, "## Espero rta de solicitud a memoria para finalizar proceso con PID %d",pcb->pid);
+    //log_trace(logger_kernel, "## Espero rta de solicitud a memoria para finalizar proceso con PID %d",pcb->pid);
     int rta=recibir_resp_de_memoria_a_solicitud(fd_memoria);
     if(rta==FINALIZAR_PROCESO_RTA_OK){
-        log_info(logger_kernel, "## Rta: FINALIZAR_PROCESO_RTA_OK de parte de memoria  %d",pcb->pid);
+        //log_trace(logger_kernel, "## Rta: FINALIZAR_PROCESO_RTA_OK de parte de memoria  %d",pcb->pid);
         sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
     }
     else{

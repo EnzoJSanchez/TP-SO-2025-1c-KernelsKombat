@@ -38,8 +38,6 @@ void cargar_config_kernel(char *ruta_config)
     config_kernel->puerto_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
     config_kernel->alfa = config_get_double_value(config, "ALFA");
     config_kernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
-
-    log_trace(logger_kernel, "configuracion cargada");
 }
 void inicializar_semaforos()
 {
@@ -84,7 +82,7 @@ int conectar_a_memoria()
     
     if (recibir_operacion(conexion_memoria) == HANDSHAKE_OK)
     {
-        log_trace(logger_kernel, "Handshake correcto con Memoria");
+        //log_trace(logger_kernel, "Handshake correcto con Memoria");
     }
     else
     {
@@ -100,6 +98,10 @@ int conectar_a_memoria()
 void iniciar_conexiones(){
     servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel","127.0.0.1","8003");
 
+    pthread_t hilo_esperar_enter;
+    pthread_create(&hilo_esperar_enter, NULL, esperar_enter_para_inicio, NULL);
+    pthread_detach(hilo_esperar_enter);
+
     generar_conexiones_a_cpu();
     pthread_t hilo_io_conexiones;
     pthread_create(&hilo_io_conexiones, NULL, (void*) generar_conexiones_a_io, NULL);
@@ -109,15 +111,21 @@ void generar_conexiones_a_cpu()
 {
     pthread_t conexion_cpu_dispatch_hilo;
     pthread_t conexion_cpu_interrupt_hilo;
-    log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
+    //log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
 
-    log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
+    //log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
     
     pthread_create(&conexion_cpu_dispatch_hilo, NULL, (void *)procesar_conexion_dispatch, NULL);
     pthread_detach(conexion_cpu_dispatch_hilo);
 
     pthread_create(&conexion_cpu_interrupt_hilo, NULL, (void*) procesar_conexion_interrupt, NULL);
     pthread_detach(conexion_cpu_interrupt_hilo);
+}
+
+void* esperar_enter_para_inicio(void* args) {
+    getchar(); // espera que el usuario presione Enter
+    sem_post(&(semaforos->inicializar_planificador));
+    return NULL;
 }
 
 void generar_conexiones_a_io(){
@@ -143,7 +151,7 @@ void generar_conexiones_a_io(){
 //     interfaz_io->threads_en_espera = list_create();
 // }
 void enviar_respuesta_syscall_a_cpu(int respuesta){
-    log_trace(logger_kernel,"enviada respuesta de syscall");
+    //log_trace(logger_kernel,"enviada respuesta de syscall");
     t_paquete *paquete=crear_paquete(RESPUESTA_SYSCALL);
     agregar_a_paquete(paquete, &respuesta,sizeof(int) );
     enviar_paquete(paquete,config_kernel->conexion_cpu_interrupt);
@@ -165,7 +173,7 @@ void procesar_conexion_dispatch()
         log_trace(logger_kernel, "Error handshake en conexión dispatch");
         return NULL;
     }
-    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu);
+    //log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu);
     sem_post(&(semaforos->disponibles_cpu));
 
     // TODO: operaciones a ejecutar
@@ -174,7 +182,7 @@ void procesar_conexion_dispatch()
 
         int fd_conexion_cpu = config_kernel->conexion_cpu_dispatch;
         int operacion = recibir_operacion(fd_conexion_cpu);
-        log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
+        //log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
         {
 
@@ -304,7 +312,7 @@ void procesar_conexion_interrupt(){
         return NULL;
     }
 
-    log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu);
+    //log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu);
 
 
 }
@@ -318,7 +326,7 @@ void* procesar_conexion_io(void* arg)
     {
         
         int operacion = recibir_operacion(fd_conexion_io);
-        log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
+        //log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
         {
         case HANDSHAKE:
@@ -335,7 +343,7 @@ void* procesar_conexion_io(void* arg)
 
             uint32_t pid = *(uint32_t*) list_get(params, 0);
 
-            log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
+            //log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
 
             desbloquear_pcb_io(pid, fd_conexion_io);
 
@@ -377,7 +385,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
     sem_post(&semaforos->mutex_lista_espera_io);
 
     if (io_encontrada == NULL) {
-        log_warning(logger_kernel, "No se encontró una IO con socket %d", socket_io);
+        log_info(logger_kernel, "No se encontró una IO con socket %d", socket_io);
         return;
     }
 
@@ -402,7 +410,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
         }
     }
 
-    log_warning(logger_kernel, "No se encontró el PID %d en la cola de IO '%s'", pid, io_encontrada->nombre);
+    log_info(logger_kernel, "No se encontró el PID %d en la cola de IO '%s'", pid, io_encontrada->nombre);
     sem_post(&semaforos->mutex_lista_espera_io);
 }
 

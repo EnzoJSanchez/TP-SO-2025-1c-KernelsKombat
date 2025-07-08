@@ -16,18 +16,13 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
     log_info(logger_kernel,"## (<PID>:%d) Se crea el proceso - Estado: NEW",pcb_nuevo->pid);
 
     sem_post(&(semaforos->sem_procesos_new));
-    
-    log_trace(logger_kernel, "Crear proceso: %s",ruta_instrucciones);
-    
 }
 
 void memory_dump()
-{   log_trace(logger_kernel,"Entro en memory_dump");
+{   
     pthread_t hilo_dump; 
     int resultado = pthread_create(&hilo_dump,NULL,atender_dump_memory,NULL);
-    
-     log_trace(logger_kernel,"Cree hilo %d",resultado);
-     pthread_detach(hilo_dump);
+    pthread_detach(hilo_dump);
 }
 
 void* atender_dump_memory(){
@@ -39,7 +34,6 @@ void* atender_dump_memory(){
     sem_post(&(semaforos->conexion_memoria_dump));
 
     int pid_actual = thread_dump->pid;
-    log_trace(logger_kernel,"Entro en atender_dump_memory");
     int socket_conexion_memoria = conectar_a_memoria();
     enviar_a_memoria_memory_dump(pid_actual, socket_conexion_memoria);
 
@@ -73,7 +67,7 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
     t_paquete *paquete_dump = crear_paquete(PEDIDO_MEMORY_DUMP);
     agregar_a_paquete(paquete_dump,&(pid),sizeof(uint32_t));
     enviar_paquete(paquete_dump,socket_conexion_memoria);
-    log_trace(logger_kernel,"Se envio el pedido de dump a memoria");
+    //log_trace(logger_kernel,"Se envio el pedido de dump a memoria");
     eliminar_paquete(paquete_dump);
 }
 
@@ -113,7 +107,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
 }
 
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
-    log_trace(logger_kernel,"enviar solicitud io (<%d>)",pid);
+    //log_trace(logger_kernel,"enviar solicitud io (<%d>)",pid);
     t_paquete *paquete=crear_paquete(SOLICITUD_IO);
     agregar_a_paquete(paquete, &pid,sizeof(uint32_t) );
     agregar_a_paquete(paquete,&tiempo,sizeof(int));
