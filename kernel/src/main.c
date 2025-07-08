@@ -16,7 +16,7 @@ int main(int argc, char* argv[]) {
     iniciar_conexiones();
     
     process_create(path_instrucciones,tamanio_proceso);
-    log_trace(logger_kernel,"main envio a crear procesos y espera a que se termine el planificador largo plazo(while 1)");
+    //log_trace(logger_kernel,"main envio a crear procesos y espera a que se termine el planificador largo plazo(while 1)");
     pthread_join(hilos->hilo_planif_largo_plazo, NULL);
     return 0;
 }

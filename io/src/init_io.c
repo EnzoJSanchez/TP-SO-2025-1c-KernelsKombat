@@ -26,7 +26,6 @@ bool inicializar_io(char *path_config)
         return false;
     }
 
-    log_trace(logger_io, "Logger y configuración inicializados correctamente");
     return true;
 }
 

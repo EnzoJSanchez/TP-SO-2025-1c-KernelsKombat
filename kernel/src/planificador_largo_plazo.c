@@ -31,6 +31,11 @@ void inicializar_hilos_largo_plazo(){
 }
 
 void* planificar_procesos() {
+    log_info(logger_kernel, "Planificador de largo plazo detenido. Presioná ENTER para iniciar...");
+    sem_wait(&(semaforos->inicializar_planificador));
+
+    log_info(logger_kernel, "Planificador de largo plazo iniciado.");
+
     while (1) {
         sem_wait(&(semaforos->sem_procesos_new));
 
@@ -66,7 +71,7 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
     close(socket_memoria);
 
     if (respuesta == INICIAR_PROCESO_RTA_OK) {
-        log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
+        //log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
         mover_funcion();
         sem_post(&(semaforos->contador_procesos_en_ready));
         return true;
