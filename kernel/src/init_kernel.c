@@ -215,31 +215,28 @@ void *procesar_conexion_dispatch(void* arg){
             t_list *param_creacion = recibir_paquete(fd_conexion_cpu);
             char *ruta_codigo = list_get(param_creacion, 0);
             uint32_t tamanio_proceso = *((uint32_t *)list_get(param_creacion, 1));
-            uint32_t pid_proceso_ejecutando = *((uint32_t *)list_get(param_creacion, 1));
+            uint32_t pid_proceso_ejecutando = *((uint32_t *)list_get(param_creacion, 2));
 
             process_create(ruta_codigo, tamanio_proceso);
 
-            sem_wait(&(semaforos->mutex_lista_exec));
-            t_pcb* sigue_ejecutando=(t_pcb*)list_get(lista_exec,0);
-            sem_post(&(semaforos->mutex_lista_exec));
-
             //enviar_respuesta_syscall_a_cpu(CONTINUA_EJECUTANDO_HILO);
             list_destroy_and_destroy_elements(param_creacion, free);
-            log_info(logger_kernel,"## (%d) - Solicitó syscall: INIT_PROC", sigue_ejecutando->pid);
+            log_info(logger_kernel,"## (%d) - Solicitó syscall: INIT_PROC", pid_proceso_ejecutando);
 
             break;
         case PROCESO_SALIR:
             t_list *params_proceso_salir = recibir_paquete(fd_conexion_cpu);
             uint32_t pid_proceso_salir= *((uint32_t*) list_get(params_proceso_salir, 0));
-                sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
+            sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
 
-                log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", pid_proceso_salir);
+            log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", pid_proceso_salir);
             
-                pasar_execute_a_exit(pid_proceso_salir);
-                //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
-                // TODO: agregar logica de planificador mediano plazo
-                sem_post(&(semaforos->espacio_en_cpu));
-                list_destroy_and_destroy_elements(params_proceso_salir, free);
+            pasar_execute_a_exit(pid_proceso_salir);
+            liberar_cpu(&pid_proceso_salir);
+            //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
+            // TODO: agregar logica de planificador mediano plazo
+            sem_post(&(semaforos->espacio_en_cpu));
+            list_destroy_and_destroy_elements(params_proceso_salir, free);
         break;
         case PROCESO_DEVUELTO:
             t_list* datos = recibir_paquete(fd_conexion_cpu);
@@ -259,7 +256,7 @@ void *procesar_conexion_dispatch(void* arg){
         break;
         case PEDIDO_MEMORY_DUMP:
             t_list* dump_args=recibir_paquete(fd_conexion_cpu);
-
+//TODO: ARREGLAR MULTI CPU
             sem_wait(&(semaforos->mutex_lista_exec));
             t_pcb *thread_dump = (t_pcb *)list_get(lista_exec, 0);
             sem_post(&(semaforos->mutex_lista_exec));
@@ -281,15 +278,15 @@ void *procesar_conexion_dispatch(void* arg){
             uint32_t tiempo_io = *((uint32_t *)list_get(params_io, 1));
             uint32_t pid = *((uint32_t *)list_get(params_io, 0));
             char* dispositivo = strdup((char*) list_get(params_io, 2));
+            uint32_t pc = *((uint32_t *)list_get(params_io, 3));
 
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", pid);
 
-            ejecutar_io(dispositivo,tiempo_io,lista_io,pid);
+            ejecutar_io(dispositivo,tiempo_io,lista_io,pid, pc);
 
             // Libero cpu
             liberar_cpu(&pid);
 
-            //la respuesta a la syscall es enviar otro hilo a cpu-->replanificar
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             list_destroy_and_destroy_elements(params_io,free);
  
@@ -331,7 +328,7 @@ void* generar_conexion_interrupt(){
         int* conexion_cpu = malloc(sizeof(int));
         *conexion_cpu = esperar_cliente(logger_kernel, "SERVER CPU INTERRUPT", fd_server_interrupt);
         pthread_t thread_cpu_interrupt;
-        pthread_create(&thread_cpu_interrupt, NULL, (void*) procesar_conexion_dispatch, conexion_cpu);
+        pthread_create(&thread_cpu_interrupt, NULL, (void*) procesar_conexion_interrupt, conexion_cpu);
         pthread_detach(thread_cpu_interrupt);
     }
 }
@@ -372,6 +369,7 @@ void* procesar_conexion_io(void* arg)
             agregar_io(nombre_io,fd_conexion_io);
         break;
         case IO_FINALIZADA:
+            log_trace(logger_kernel, "IO FINALIZADA");
             t_list *params = recibir_paquete(fd_conexion_io);
             if (!params || list_size(params) < 1) {
                 log_error(logger_kernel, "Error: paquete vacío o nulo en IO_FINALIZADA");
@@ -419,13 +417,14 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             break;
         }
     }
-    sem_post(&semaforos->mutex_lista_espera_io);
+    sem_post(&semaforos->mutex_lista_io);
+    log_trace(logger_kernel, "io_encontrada con socket %d", socket_io);
 
     if (io_encontrada == NULL) {
         log_warning(logger_kernel, "No se encontró una IO con socket %d", socket_io);
         return;
     }
-
+    log_trace(logger_kernel, "se encontró una IO con socket %d", socket_io);
     // Buscar y remover el proceso por PID en la lista de bloqueados
     sem_wait(&semaforos->mutex_lista_espera_io);
     for (int i = 0; i < list_size(io_encontrada->lista_procesos_bloqueados); i++) {
@@ -435,10 +434,10 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             log_info(logger_kernel, "## (<%d>) finalizó IO y pasa a READY", pid);
             sem_post(&semaforos->mutex_lista_espera_io);
             if(pcb->estado ==BLOCKED){
-                pasar_blocked_a_ready();
+                pasar_blocked_a_ready(pcb->pid);
             }
             else if(pcb->estado == SUSPBLOCKED){
-                pasar_suspblocked_a_suspready();
+                pasar_suspblocked_a_suspready(pcb->pid);
 
                 sem_post(&(semaforos->sem_procesos_new));
             }

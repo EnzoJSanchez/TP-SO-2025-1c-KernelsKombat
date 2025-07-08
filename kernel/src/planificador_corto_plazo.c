@@ -173,9 +173,9 @@ void pasar_blocked_a_exit()
 {
     mover_procesos(lista_blocked, lista_exit, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_exit), EXITT,PID_NO_ESPECIFICADO);
 }
-void pasar_blocked_a_ready()
+void pasar_blocked_a_ready(uint32_t pid)
 {
-    mover_procesos(lista_blocked, lista_ready, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_ready), READY,PID_NO_ESPECIFICADO);
+    mover_procesos(lista_blocked, lista_ready, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_ready), READY,pid);
 }
 void pasar_execute_a_exit(uint32_t pid)
 {
@@ -185,9 +185,9 @@ void pasar_aux_a_exit()
 {
     mover_procesos(lista_aux, lista_exit, &(semaforos->mutex_lista_aux), &(semaforos->mutex_lista_exit), EXITT,PID_NO_ESPECIFICADO);
 }
-void pasar_execute_a_blocked()
+void pasar_execute_a_blocked(uint32_t pid)
 {
-    mover_procesos(lista_exec, lista_blocked, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_blocked), BLOCKED,PID_NO_ESPECIFICADO);
+    mover_procesos(lista_exec, lista_blocked, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_blocked), BLOCKED,pid);
 }
 
 void pasar_blocked_a_suspblocked(){
@@ -197,8 +197,8 @@ void pasar_blocked_a_suspblocked(){
 void pasar_blocked_a_suspready(){
     mover_procesos(lista_blocked, lista_suspready, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_susready), SUSPREADY,PID_NO_ESPECIFICADO);
 }
-void pasar_suspblocked_a_suspready(){
-    mover_procesos(lista_suspblocked, lista_suspready, &(semaforos->mutex_lista_susblocked), &(semaforos->mutex_lista_susready), SUSPREADY,PID_NO_ESPECIFICADO);
+void pasar_suspblocked_a_suspready(uint32_t pid){
+    mover_procesos(lista_suspblocked, lista_suspready, &(semaforos->mutex_lista_susblocked), &(semaforos->mutex_lista_susready), SUSPREADY,pid);
 }
 
 void pasar_suspready_a_ready(){

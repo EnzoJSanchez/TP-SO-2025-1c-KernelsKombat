@@ -81,6 +81,20 @@ t_pcb* buscar_en_lista_y_cancelar(t_list* lista,int pid,sem_t* sem){
     return NULL;
 }
 
+t_pcb* buscar_en_lista(t_list* lista,int pid,sem_t* sem){
+    sem_wait(sem);
+    log_trace(logger_kernel,"Entre en buscar lista para pid: %d",pid);
+    for(int i=0;i<list_size(lista);i++){
+        t_pcb* pcb=(t_pcb*)list_get(lista,i);
+        if(pcb->pid==pid){
+            sem_post(sem);
+            return pcb;
+        }
+    }
+    sem_post(sem);
+    return NULL;
+}
+
 void* enviar_a_memoria_proceso_saliente(void* t){
     t_pcb* pcb=(t_pcb*)t;
     t_paquete *paquete=crear_paquete(FINALIZAR_PROCESO);
