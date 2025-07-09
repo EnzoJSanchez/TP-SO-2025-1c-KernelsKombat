@@ -513,11 +513,11 @@ bool is_cache_hit(uint32_t* nro_pag, int* pos){
     for (int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
         if (cache[i].validez == 1 && cache[i].pagina == *nro_pag){
             *pos = i;
-            log_info(logger_cpu, "“PID: %u - Cache Hit - Pagina: %u", proceso_actual->pid, *nro_pag);
+            log_info(logger_cpu, "## PID: %u - Cache Hit - Pagina: %u", proceso_actual->pid, *nro_pag);
             return true;
         }
     }
-    log_info(logger_cpu, "“PID: %u - Cache Miss - Pagina: %u", proceso_actual->pid, *nro_pag);
+    log_info(logger_cpu, "## PID: %u - Cache Miss - Pagina: %u", proceso_actual->pid, *nro_pag);
     return false;
 }
 
@@ -687,7 +687,8 @@ void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* mar
 
     // Chequeo que si el marco esta en la tlb
     if (tlb_habilitada && is_tlb_hit(nro_pag, marco_hit_tlb)){
-        leer_en_memoria(0, &tam_pag, marco_hit_tlb);
+        uint32_t desp = 0;
+        leer_en_memoria(&desp, &tam_pag, marco_hit_tlb);
         sem_wait(&sem_contenido_pag);
         // TODO: tratar el error
         if (error_contenido_pag_memoria || !cache_habilitada) return; 
@@ -704,7 +705,8 @@ void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* mar
     }
     // Guardo contenido en Cache
     if (!cache_habilitada) return;
-    leer_en_memoria(0, &tam_pag, marco_pedido_a_mem);
+    uint32_t desp = 0;
+    leer_en_memoria(&desp, &tam_pag, marco_hit_tlb);
     sem_wait(&sem_contenido_pag);
     // TODO: tratar el error
     if (error_contenido_pag_memoria) return;
@@ -743,6 +745,7 @@ void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_
 
 void leer_en_memoria(uint32_t* desplazamiento, uint32_t* tamanio, uint32_t* marco_a_usar){
     uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
+    log_trace(logger_cpu, "Direccion fisica: %d", dir_fi);
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
     // agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));

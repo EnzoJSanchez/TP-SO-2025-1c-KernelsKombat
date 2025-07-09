@@ -27,20 +27,17 @@ void crear_hilo_planificador_fifo()
 {
     pthread_create(&(hilos->hilo_fifo), NULL, planificar_fifo, NULL);
     pthread_detach(hilos->hilo_fifo);
-    log_trace(logger_kernel, "Hilo de Planificador FIFO creado correctamente");
 }
 void crear_hilo_planificador_sjf()
 {
     pthread_create(&(hilos->hilo_sjf), NULL, planificar_sjf, NULL);
     pthread_detach(hilos->hilo_sjf);
-    log_trace(logger_kernel, "Hilo de Planificador por SJF creado correctamente");
 }
 
 void crear_hilo_planificador_srt()
 {
     pthread_create(&(hilos->hilo_srt), NULL, planificar_srt, NULL);
     pthread_detach(hilos->hilo_srt);
-    log_trace(logger_kernel, "Hilo de Planificador por SJF con desalojo creado correctamente");
 }
 
 void *planificar_fifo()
