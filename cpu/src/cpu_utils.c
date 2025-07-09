@@ -380,7 +380,9 @@ void io_syscall(char* dispositivo, char* tiempo, int socket_dispatch) {
     agregar_a_paquete(paquete_io, &tiempo_num, sizeof(uint32_t));
     uint32_t len_dispositivo = strlen(dispositivo) + 1;
     agregar_a_paquete(paquete_io, dispositivo, len_dispositivo);
+    pthread_mutex_lock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_io, &proceso_actual->pc, sizeof(uint32_t));
+    pthread_mutex_unlock(&mutex_proceso_actual);
     enviar_paquete(paquete_io, socket_dispatch);
     eliminar_paquete(paquete_io);
 }
@@ -726,9 +728,9 @@ void escribir_en_memoria(uint32_t* dir_fi, void* param){
     char* datos = (char*) param; 
     t_paquete* paquete_escribir_en_memoria = crear_paquete(ESCRIBIR_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
-    // agregar_a_paquete(paquete_escribir_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_escribir_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
-    agregar_a_paquete(paquete_escribir_en_memoria, &dir_fi,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_escribir_en_memoria, dir_fi,  sizeof(uint32_t));
     uint32_t tam_datos = strlen(datos);
     agregar_a_paquete(paquete_escribir_en_memoria, &tam_datos,  sizeof(uint32_t));
     agregar_a_paquete(paquete_escribir_en_memoria, datos,  tam_datos);    
@@ -739,11 +741,10 @@ void escribir_en_memoria(uint32_t* dir_fi, void* param){
 
 void leer_en_memoria(uint32_t* dir_fi, void* tamanio_num){
     uint32_t tamanio = *(uint32_t*) tamanio_num; 
-    // log_trace(logger_cpu, "VAlores: marco: %d, tam pag: %d, despla: %d, tamanio %d", *marco_a_usar, tam_pag, *desplazamiento, *tamanio);
     log_trace(logger_cpu, "Direccion fisica: %d", *dir_fi);
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
-    // agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
+    agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
     pthread_mutex_unlock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_leer_en_memoria, dir_fi,  sizeof(uint32_t));
     agregar_a_paquete(paquete_leer_en_memoria, &tamanio, sizeof(uint32_t));    
