@@ -187,19 +187,21 @@ void memoria_atender_kernel(void *socket)
 		// list_destroy_and_destroy_elements(valores_pcb, free); //TODO: Rompe esto
 		break;
 	case FINALIZAR_PROCESO:
-		log_trace(logger_memoria, "Recibí FINALIZAR_PROCESO \n");
+		log_trace(logger_memoria, "Se recibió solicitud para finalizar proceso \n");
 		t_list *valores_fin_proceso = recibir_paquete(fd_kernel);
 
-		if (valores_fin_proceso == NULL)
-		{
+		if (valores_fin_proceso == NULL) {
 			log_error(logger_memoria, "Error al recibir paquete");
 			break;
 		}
-		uint32_t pid_proceso_a_finalizar = deserializar_finalizar_proceso(valores_fin_proceso);
+		uint32_t pid_finalizar = deserializar_finalizar_proceso(valores_fin_proceso);
 
-		enviar_respuesta_finalizar_proceso(pid_proceso_a_finalizar, fd_kernel, FINALIZAR_PROCESO_RTA_OK);
+		finalizar_proceso(pid_finalizar);
 
-		log_trace(logger_memoria, "enviada respuesta de FINALIZAR_PROCESO_RTA \n");
+		informar_metricas_proceso(pid_finalizar);
+
+		enviar_respuesta_finalizar_proceso(pid_finalizar, fd_kernel, FINALIZAR_PROCESO_RTA_OK);
+
 		list_destroy_and_destroy_elements(valores_fin_proceso, free);
 		break;
 

@@ -89,7 +89,6 @@ uint32_t deserializar_finalizar_proceso(t_list*  lista_paquete){
     uint32_t proceso_a_finalizar;
     
     proceso_a_finalizar = *(uint32_t*)list_get(lista_paquete, 0);
-    log_trace(logger_memoria,"Pid recibido: %d \n", proceso_a_finalizar);
 
     return proceso_a_finalizar;
 }
@@ -98,11 +97,9 @@ void enviar_respuesta_finalizar_proceso(uint32_t pid_proceso_a_finalizar ,int so
     t_paquete* paquete_finalizar_proceso;
  
     paquete_finalizar_proceso = crear_paquete(cod_ope);
- 
-    agregar_a_paquete(paquete_finalizar_proceso, &pid_proceso_a_finalizar,  sizeof(uint32_t));
     
     enviar_paquete(paquete_finalizar_proceso, socket_kernel);   
-    log_trace(logger_memoria,"Proceso enviado \n"); 
+    
     eliminar_paquete(paquete_finalizar_proceso); 
 }
 

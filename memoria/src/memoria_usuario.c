@@ -501,17 +501,18 @@ void desuspender_proceso(uint32_t pid) {
 
 }
 
-void finalizar_proceso(t_m_crear_proceso *valores_proceso)
-{
-
-    uint32_t pid = valores_proceso->pid;
-    log_info(logger_memoria, "Finalizando proceso con PID %d", pid);
+void finalizar_proceso(uint32_t pid) {
 
     liberar_marcos_proceso(pid);
-    liberar_tablas_proceso(pid);
+    //liberar_tablas_proceso(pid); Rompe al finalizar un proceso. Arreglar.
     liberar_paginas_swap(pid);
 
-    log_info(logger_memoria, "Proceso con PID %d finalizado y recursos liberados", pid);
+    return;
+}
+
+void informar_metricas_proceso(uint32_t pid) {
+    log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Acc.T.Pag: <ATP>; Inst.Sol.: <Inst.Sol.>; SWAP: <SWAP>; Mem.Prin.: <Mem.Prin.>; Lec.Mem.: <Lec.Mem.>; Esc.Mem.: <Esc.Mem.>",pid);
+    return;
 }
 
 char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {

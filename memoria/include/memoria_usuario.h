@@ -23,9 +23,9 @@ uint32_t responder_entrada_tp(uint32_t,uint32_t,uint32_t);
 bool inicializar_proceso(t_m_crear_proceso*);
 void suspender_proceso(uint32_t pid);
 void desuspender_proceso(uint32_t pid);
-void finalizar_proceso(t_m_crear_proceso* valores_proceso);
+void finalizar_proceso(uint32_t);
 t_tabla_paginas *obtener_tabla_raiz(uint32_t pid);
-
+void informar_metricas_proceso(uint32_t);
 char* leer_contenido_memoria(uint32_t,uint32_t);
 bool escribir_contenido_memoria(t_mem_escritura*);
 
