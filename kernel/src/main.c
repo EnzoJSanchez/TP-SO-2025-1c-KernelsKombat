@@ -1,8 +1,8 @@
 #include "../include/main.h"
 int main(int argc, char* argv[]) {
     char* path_config = "config/kernel.config";
-    char* path_instrucciones = "pri_prueba";
-    int tamanio_proceso = 100;
+    char* path_instrucciones = "MEMORIA_BASE";
+    int tamanio_proceso = 256;
 
     if (argc >= 2) {
         path_instrucciones = argv[1];

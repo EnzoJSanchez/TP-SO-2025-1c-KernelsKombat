@@ -118,7 +118,8 @@ void memoria_atender_cpu(void *socket)
 			break;
 		case ESCRIBIR_EN_MEMORIA:
 			t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
-
+			log_trace(logger_memoria,"tamanio escribir: %d", contenido->tamanio);
+			contenido->contenido[contenido->tamanio] = '\0';
 			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s", contenido->dir_fisica, contenido->contenido);
 
 			bool respuesta = escribir_contenido_memoria(contenido);

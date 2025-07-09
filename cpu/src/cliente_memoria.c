@@ -105,6 +105,7 @@ void* atender_memoria(void *socket_mr) {
 
                 log_trace(logger_cpu, "Valor tamanio: %d", tam_valor);
                 if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
+                
                 valor_leido_en_memoria = malloc(tam_valor+1);
                 valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,1);
                 valor_leido_en_memoria[tam_valor] = '\0' ;

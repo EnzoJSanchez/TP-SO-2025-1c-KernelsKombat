@@ -51,8 +51,7 @@ t_mem_escritura* deserializar_escritura_memoria(t_paquete* lista_paquete) {
 	t_escritura->pid = *((uint32_t*) list_get(lista_paquete, 0));
 	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 1));
 	t_escritura->tamanio = *((uint32_t*) list_get(lista_paquete, 2));
-	t_escritura->contenido = *((char*) list_get(lista_paquete, 3));
-
+	t_escritura->contenido = (char*) list_get(lista_paquete, 3);
 	return t_escritura;
 }
 
