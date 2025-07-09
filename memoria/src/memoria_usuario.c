@@ -318,7 +318,7 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     }
 
     if (!contexto->tabla_actual)
-        return UINT64_MAX;
+        return UINT32_MAX;
 
     // si la CPU reinició la traducción, reseteo el contexto, ya que es una traduccion diferente
     if (nivel_actual == 1 && contexto->nivel_actual != 1) {
@@ -330,7 +330,7 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     while (contexto->nivel_actual < nivel_actual) {
         void *subtabla = contexto->tabla_actual->entrada[entrada_nivel];
         if (!subtabla)
-            return UINT64_MAX;
+            return UINT32_MAX;
 
         contexto->tabla_actual = (t_tabla_paginas *)subtabla;
         contexto->nivel_actual++;
@@ -339,7 +339,7 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     //leo la entrada actual, si es vacia devuelvo cualquier valor
     void *entrada = contexto->tabla_actual->entrada[entrada_nivel];
     if (!entrada)
-        return UINT64_MAX;
+        return UINT32_MAX;
 
     //si estoy en el último nivel, retorno el marco de la página, DIOS
     if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
@@ -351,7 +351,7 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     // y sino, avanzo al siguiente nivel, ya que es tabla intermedia.
     contexto->tabla_actual = (t_tabla_paginas *)entrada;       
     contexto->nivel_actual = nivel_actual + 1;
-    return (uint64_t)(uintptr_t)entrada;           
+    return 1;           
 }
 
 

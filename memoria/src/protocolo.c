@@ -72,31 +72,38 @@ void memoria_atender_cpu(void *socket)
 		case SOLICITUD_ENTRADA_TP:
 		{
 			uint32_t pid, entrada_nivel, nivel_actual;
-
-			// t_list *lista_paquete_solicitud_entrada = recibir_paquete(socket_cpu);
-			pid = *((uint32_t*) list_get(paquete, 0));
-			entrada_nivel = *((uint32_t*) list_get(paquete, 1));
-			nivel_actual = *((uint32_t*) list_get(paquete, 2));
+			pid = *((uint32_t *)list_get(paquete, 0));
+			entrada_nivel = *((uint32_t *)list_get(paquete, 1));
+			nivel_actual = *((uint32_t *)list_get(paquete, 2));
 
 			list_destroy_and_destroy_elements(paquete, free);
 
+			uint32_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
+			if (resultado == UINT32_MAX)
+			{
+				t_paquete *err = crear_paquete(SOLICITUD_ENTRADA_TP_RTA_ERROR);
+				enviar_paquete(err, fd_cpu);
+				eliminar_paquete(err);
 
-			uint64_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
-
-			t_paquete *paquete_entrada_tp = crear_paquete(SOLICITUD_ENTRADA_TP_RTA_OK);
-			agregar_a_paquete(paquete_entrada_tp, &resultado, sizeof(uint64_t));  // agrando el tipo de dato, probablemente sea necesario
-			enviar_paquete(paquete_entrada_tp, fd_cpu);
-			eliminar_paquete(paquete_entrada_tp);
-			log_info(logger_memoria, "Se envió a CPU resultado TP: %u (PID: %d, Nivel: %d, Entrada: %d)", resultado, pid, nivel_actual, entrada_nivel);
+				log_error(logger_memoria, "TABLA PAGINAS INVÁLIDA/VACÍA: PID=%u nivel=%u entrada=%u",pid, entrada_nivel, nivel_actual);
+			}
+			else
+			{
+				t_paquete *ok = crear_paquete(SOLICITUD_ENTRADA_TP_RTA_OK);
+				agregar_a_paquete(ok, &resultado, sizeof(uint32_t));
+				enviar_paquete(ok, fd_cpu);
+				eliminar_paquete(ok);
+				log_info(logger_memoria,"TABLA PAGINAS OK: PID=%u nivel=%u entrada=%u → valor=%u",pid, entrada_nivel, nivel_actual, resultado);
+			}
 			break;
 		}
 		case LEER_EN_MEMORIA:
-		    char* contenido_leido;
-			t_mem_lectura* t_mem_lectura = deserializar_lectura_memoria(paquete);
+			char *contenido_leido;
+			t_mem_lectura *t_mem_lectura = deserializar_lectura_memoria(paquete);
 
 			log_info(logger_memoria, "Direccion fisica recibida: %d", t_mem_lectura->dir_fisica);
 
-			contenido_leido = leer_contenido_memoria(t_mem_lectura->dir_fisica,t_mem_lectura->tamanio);
+			contenido_leido = leer_contenido_memoria(t_mem_lectura->dir_fisica, t_mem_lectura->tamanio);
 
 			enviar_contenido_memoria(fd_cpu, contenido_leido);
 
@@ -107,7 +114,7 @@ void memoria_atender_cpu(void *socket)
 			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s", contenido->dir_fisica, contenido->contenido);
 
 			escribir_contenido_memoria(contenido);
-			
+
 			enviar_respuesta_escribir_memoria(socket_cpu);
 
 			break;
