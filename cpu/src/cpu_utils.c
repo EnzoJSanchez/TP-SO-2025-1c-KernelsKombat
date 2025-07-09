@@ -18,7 +18,7 @@ bool cache_habilitada = false;
 bool tlb_habilitada = false;
 char* contenido_recibido = NULL;
 int puntero_cache = 0;
-uint32_t* marco_pedido_a_mem = NULL;
+uint32_t marco_pedido_a_mem = 0;
 char* valor_leido_en_memoria = NULL;
 bool apagar_cpu = false;
 
@@ -399,9 +399,10 @@ void mmu_calcular_marco(uint32_t* nro_pag){
         pedir_entrada_a_memoria(&entrada_nivel_x, &i);
         sem_wait(&sem_entrada_tp);
         if (error_entrada_tp_memoria) return;
+        // log_trace(logger_cpu, "VALOR DE MARCO DENTRO DE WHILE MMU: %"PRIu64, marco_pedido_a_mem);
         i++;
     }
-    log_info(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, *marco_pedido_a_mem);
+    log_info(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, marco_pedido_a_mem);
     return;
 }
 
@@ -434,13 +435,13 @@ bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb){
     return false;
 }
 
-bool is_tlb_full(uint32_t* pag_a_guardar, uint32_t* marco_pedido_a_mem){
+bool is_tlb_full(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar){
     bool entrada_encontrada = false;
     int entrada = 0;
     while (!entrada_encontrada) {
         if (tlb[entrada].validez == 0){
             log_trace(logger_cpu, "Agrego página %d a TLB", *pag_a_guardar);
-            agregar_a_tlb(pag_a_guardar, marco_pedido_a_mem, &entrada);
+            agregar_a_tlb(pag_a_guardar, marco_a_guardar, &entrada);
             entrada_encontrada = true;
             return false;
         }
@@ -450,26 +451,26 @@ bool is_tlb_full(uint32_t* pag_a_guardar, uint32_t* marco_pedido_a_mem){
     return true;
 }
 
-void agregar_a_tlb(uint32_t* pag_a_guardar, uint32_t* marco_pedido_a_mem, int* entrada){
+void agregar_a_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar, int* entrada){
     tlb[*entrada].pagina = *pag_a_guardar;
-    tlb[*entrada].marco = *marco_pedido_a_mem;
+    tlb[*entrada].marco = *marco_a_guardar;
     tlb[*entrada].validez = 1;
     tlb[*entrada].instante = time(NULL);
 }
 
 
 void guardar_marco_en_tlb(uint32_t* nro_pag){
-    if (is_tlb_full(nro_pag, marco_pedido_a_mem)){
-        reemplazar_en_tlb(nro_pag, marco_pedido_a_mem);
+    if (is_tlb_full(nro_pag, &marco_pedido_a_mem)){
+        reemplazar_en_tlb(nro_pag, &marco_pedido_a_mem);
     }
 }
 
-void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_pedido_a_mem){
+void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar){
     // Buscar página a reemplazar
     int pos_pag;
     t_tlb pag_a_reemplazar = busqueda_lineal_tlb(&pos_pag);
     log_trace(logger_cpu, "Remplazo de página %d por página %d en TLB", pag_a_reemplazar.pagina, *pag_a_guardar);
-    agregar_a_tlb(pag_a_guardar, marco_pedido_a_mem, &pos_pag);
+    agregar_a_tlb(pag_a_guardar, marco_a_guardar, &pos_pag);
     return;
 }
 
@@ -638,12 +639,12 @@ void vaciar_cache(void){
         if (cache[i].modificado == 1) {
             uint32_t marco;
             if (tlb_habilitada && is_tlb_hit(&cache[i].pagina, &marco)){
-                *marco_pedido_a_mem = marco;
+                marco_pedido_a_mem = marco;
             } else {
                 mmu_calcular_marco(&cache[i].pagina);
                 sem_wait(&sem_entrada_tp);
             }
-            escribir_en_memoria(0, cache[i].contenido, marco_pedido_a_mem );
+            escribir_en_memoria(0, cache[i].contenido, &marco_pedido_a_mem );
             sem_wait(&sem_escribir_en_memoria);
         }
         cache[i].validez = 0;
@@ -656,13 +657,13 @@ void volcar_contenido_cache(bool* victima_encontrada){
     *victima_encontrada = true;
     uint32_t marco;
     if (tlb_habilitada && is_tlb_hit(&cache[puntero_cache].pagina, &marco)){
-        *marco_pedido_a_mem = marco;
+        marco_pedido_a_mem = marco;
     } else {
         mmu_calcular_marco(&cache[puntero_cache].pagina);
         sem_wait(&sem_entrada_tp);
     }
-    escribir_en_memoria(0, cache[puntero_cache].contenido, marco_pedido_a_mem );
-    log_info(logger_cpu, "PID: %u - Memory Update - Página: %u - Frame: %u", proceso_actual->pid, cache[puntero_cache].pagina, *marco_pedido_a_mem);
+    escribir_en_memoria(0, cache[puntero_cache].contenido, &marco_pedido_a_mem );
+    log_info(logger_cpu, "PID: %u - Memory Update - Página: %u - Frame: %u", proceso_actual->pid, cache[puntero_cache].pagina, marco_pedido_a_mem);
     sem_wait(&sem_escribir_en_memoria);
 }
 
@@ -698,7 +699,7 @@ void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* mar
     
     // Utilizo MMU
     mmu_calcular_marco(nro_pag);
-    *marco_hit_tlb = *marco_pedido_a_mem;
+    *marco_hit_tlb = marco_pedido_a_mem;
     // Guardo marco en TLB
     if (tlb_habilitada) {
         guardar_marco_en_tlb(nro_pag);
@@ -744,6 +745,7 @@ void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_
 }
 
 void leer_en_memoria(uint32_t* desplazamiento, uint32_t* tamanio, uint32_t* marco_a_usar){
+    // log_trace(logger_cpu, "VAlores: marco: %d, tam pag: %d, despla: %d, tamanio %d", *marco_a_usar, tam_pag, *desplazamiento, *tamanio);
     uint32_t dir_fi = *marco_a_usar * tam_pag + *desplazamiento;
     log_trace(logger_cpu, "Direccion fisica: %d", dir_fi);
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA);

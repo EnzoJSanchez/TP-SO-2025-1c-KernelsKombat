@@ -70,7 +70,8 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_ENTRADA_TP_RTA_OK:
             {
                 t_list* lista_paquete_entrada_tp = recibir_paquete(socket_memoria_server);
-                marco_pedido_a_mem = (uint32_t*) list_get(lista_paquete_entrada_tp, 0);
+                marco_pedido_a_mem = *(uint32_t*) list_get(lista_paquete_entrada_tp, 0);
+                // log_trace(logger_cpu, "valor recibido de memoria: %d", *marco_pedido_a_mem);
                 sem_post(&sem_entrada_tp);
                 list_destroy_and_destroy_elements(lista_paquete_entrada_tp,free);
                 break;

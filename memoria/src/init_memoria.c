@@ -8,6 +8,7 @@ t_list* bitmap_marcos;
 t_list* procesos_con_tablas = NULL;
 pthread_mutex_t mutex_memoria;
 
+
 void crear_memoria_usuario(int tam_memoria) {
     memoria_usuario = malloc(tam_memoria);
     memset(memoria_usuario, 0, tam_memoria);
@@ -115,6 +116,7 @@ int inicializar_memoria() {
     
     instrucciones = list_create();
     procesos_con_tablas = list_create();
+    contexto_tp = dictionary_create();
 
 
     if(!instrucciones) return false;
