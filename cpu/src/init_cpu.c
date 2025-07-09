@@ -33,6 +33,7 @@ sem_t sem_contenido_pag;
 sem_t sem_entrada_tp;
 sem_t sem_escribir_en_memoria;
 sem_t sem_leer_en_memoria;
+sem_t sem_esperar_conexion_dispatch;
 pthread_mutex_t mutex_interrupcion_kernel;
 pthread_mutex_t mutex_proceso_interrumpido_actual;
 pthread_mutex_t mutex_proceso_actual;
@@ -52,6 +53,7 @@ void iniciar_semaforos(void){
     sem_init(&sem_entrada_tp, 0, 0);
     sem_init(&sem_escribir_en_memoria, 0, 0);
     sem_init(&sem_leer_en_memoria, 0, 0);
+    sem_init(&sem_esperar_conexion_dispatch, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
     pthread_mutex_init(&mutex_proceso_interrumpido_actual, NULL);
     pthread_mutex_init(&mutex_proceso_actual, NULL);

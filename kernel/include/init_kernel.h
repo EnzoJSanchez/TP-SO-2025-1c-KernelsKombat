@@ -7,6 +7,8 @@
 #define SIN_ASIGNAR -1
 #define ASIGNADO 1
 #include <commons/temporal.h>
+#include <stdint.h>
+#define PID_NO_ESPECIFICADO UINT32_MAX
 
 typedef struct
 {
@@ -31,6 +33,8 @@ extern t_log *logger_kernel;
 extern int contador_pid;//contador de pids de procesos
 extern int socket_cpu;
 extern char* nombre_cpu;
+extern t_list* cpus_conectadas;
+
 typedef enum estado{
     NEW,
     READY,
@@ -44,6 +48,17 @@ typedef enum estado{
     AUX
 } t_estado;
 
+typedef enum {
+    EXECUTE,
+    FREE
+}t_estado_cpu;
+typedef struct{
+    int socket_dispatch, socket_interrupt;
+    char* nombre_cpu;
+    uint32_t pid_ejecutando;
+    t_estado_cpu estado;
+}t_cpu;
+extern t_cpu* nueva_cpu;
 
 typedef struct{
     uint32_t pid;
@@ -114,10 +129,11 @@ typedef struct{
     sem_t sem_io_solicitud;
     sem_t sem_sleep_io;
     sem_t sem_finalizacion_ejecucion_cpu;
-
+    sem_t creacion_de_estructura_cpu;
 
     sem_t mutex_conexion_dispatch;
     sem_t conexion_memoria_dump;
+    pthread_mutex_t mutex_lista_cpus;
 }t_semaforos;
 extern t_semaforos* semaforos;
 
@@ -140,8 +156,10 @@ int conectar_a_memoria();
 void* esperar_enter_para_inicio(void* args);
 void generar_conexiones_a_cpu();
 void generar_conexiones_a_io();
-void procesar_conexion_interrupt();
-void procesar_conexion_dispatch();
+void* procesar_conexion_dispatch(void* arg);
+void* procesar_conexion_interrupt(void* arg);
+void* generar_conexion_interrupt();
+void* generar_conexion_dispatch();
 void* procesar_conexion_io(void* arg);
 void iniciar_modulo(char *ruta_config);
 void cargar_config_kernel(char *ruta_config);
@@ -172,25 +190,25 @@ void pasar_execute_a_ready();
 void pasar_blocked_a_suspblocked();
 void pasar_blocked_a_suspready();
 void pasar_blocked_a_exit();
-void pasar_blocked_a_ready();
-void pasar_execute_a_exit();
+void pasar_blocked_a_ready(uint32_t);
+void pasar_execute_a_exit(uint32_t pid);
 void pasar_aux_a_exit();
 void pasar_suspready_a_ready();
-void pasar_suspblocked_a_suspready();
-void pasar_execute_a_blocked();
+void pasar_suspblocked_a_suspready(uint32_t);
+void pasar_execute_a_blocked(uint32_t);
 void* planificar_procesos();
 void inicializar_listas();
 t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
-void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar,int socket_dispatch);
-void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io);
+void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar);
+void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io,uint32_t pid, uint32_t pc);
 int comparar_por_tamanio(void* pcb1, void* pcb2);
 void proceso_mas_chico(t_list* procesos);
 void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_ms);
 void actualizar_metrica_estado(t_list* lista, t_estado estado);
 char* estado_to_string(t_estado estado);
 void *manejar_bloqueados();
-bool handshake_cpu(int socket);
+bool handshake_cpu(int socket, char** nombre_cpu);
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket);
 void desbloquear_pcb_io(uint32_t pid, int socket_io);
 bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)());
@@ -206,9 +224,16 @@ void memory_dump();
 void* atender_dump_memory();
 void manejar_interrupcion_fin_quantum();
 t_pcb* buscar_en_lista_y_cancelar(t_list* lista,int pid,sem_t* sem);
+t_pcb* buscar_en_lista(t_list* lista,int pid,sem_t* sem);
 void enviar_respuesta_syscall_a_cpu(int respuesta);
 void cancelar_hilos_asociados(int pid);
 void inicializar_hilo_verificacion_fin_de_ejecucion();
 void verificar_fin_ejecucion_prev_quantum();
 void* enviar_a_memoria_proceso_saliente(void* t);
+void agregar_socket_interrupt_a_estructura_cpu(const char* nombre_buscado, int* fd_interrupt);
+t_cpu* crear_estructura_cpu(char* nombre_cpu_dispatch, int* conexion_cpu);
+bool es_cpu_libre(void* cpu_sin_cast);
+void asignar_proceso_a_cpu(t_cpu* cpu_a_actualizar, uint32_t* pid);
+void* conseguir_cpu_libre(void);
+void liberar_cpu(uint32_t* pid_param);
 #endif /* KERNEL_H_ */

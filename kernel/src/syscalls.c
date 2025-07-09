@@ -30,7 +30,7 @@ void* atender_dump_memory(){
     sem_wait(&(semaforos->mutex_lista_exec));
     t_pcb *thread_dump = list_get(lista_exec, 0);
     sem_post(&(semaforos->mutex_lista_exec));
-    pasar_execute_a_blocked();
+    pasar_execute_a_blocked(PID_NO_ESPECIFICADO);
     sem_post(&(semaforos->conexion_memoria_dump));
 
     int pid_actual = thread_dump->pid;
@@ -71,7 +71,7 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
     eliminar_paquete(paquete_dump);
 }
 
-void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
+void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32_t pc){
 
     t_io* io= NULL;
     for(int i = 0; i < list_size(lista_io); i++) {
@@ -83,27 +83,28 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io){
     }
 
     if(io==NULL){
-        pasar_execute_a_exit();
+        pasar_execute_a_exit(pid);
     }
     else{
-        sem_wait(&(semaforos->mutex_lista_exec));
-        t_pcb* pcb=list_get(lista_exec,0);
-        sem_post(&(semaforos->mutex_lista_exec));
+        t_pcb* pcb= buscar_en_lista(lista_exec,pid,&(semaforos->mutex_lista_exec));
+        pcb->pc = pc + 1;
+        log_trace(logger_kernel,"## (<%d>)- BUSQUEDA EN LISTA <%d>",pid,pc);
 
-        pasar_execute_a_blocked();
+        pasar_execute_a_blocked(pid);
         sem_post(&(semaforos->espacio_en_cpu));
- 
+        
         agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
-        log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pcb->pid,nombre_io);
+        log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
 
         sem_wait(&(semaforos->mutex_lista_espera_io));
-        t_pcb* pcb_io=list_get(io->lista_procesos_bloqueados,0);
+        t_pcb* pcb_io = list_get(io->lista_procesos_bloqueados,0);
         sem_post(&(semaforos->mutex_lista_espera_io));
-        enviar_solicitud_io(pcb->pid,tiempo,io->socket);
+
+        enviar_solicitud_io(pid,tiempo,io->socket);
 
         //sem_post(&(semaforos->sem_io_solicitud));
     }
-
+    log_info(logger_kernel,"## (<%d>)- Salio de IO <%s>",pid,nombre_io);
 }
 
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){

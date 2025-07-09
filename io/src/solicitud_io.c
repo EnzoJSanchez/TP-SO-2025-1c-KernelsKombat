@@ -38,8 +38,6 @@ void *atender_kernel(void *arg)
 
             enviar_rta_solicitud(pid, socket_kernel);
             list_destroy(params); 
-            enviar_rta_solicitud(pid,socket_kernel);
-            
             break;
         }
 
