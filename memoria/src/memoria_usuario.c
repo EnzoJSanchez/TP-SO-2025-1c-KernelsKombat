@@ -577,12 +577,12 @@ char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
     if((dir_fisica + tamanio) > cfg_memoria->TAM_MEMORIA)
         return NULL;
 
-    char* contenido_leido = malloc(tamanio);
+    char* contenido_leido = malloc(tamanio+1);
 
     pthread_mutex_lock(&mutex_memoria);
-	memcpy(contenido_leido,memoria_usuario + dir_fisica, tamanio);
+	memcpy(contenido_leido,((char*)memoria_usuario + dir_fisica), tamanio);
 	pthread_mutex_unlock(&mutex_memoria);
-
+    contenido_leido[tamanio] = '\0';
     return contenido_leido;
 }
 

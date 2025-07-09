@@ -74,8 +74,12 @@ void enviar_respuesta_memoria(int fd_cpu,char* contenido_leido,op_code op_code) 
  
     paquete = crear_paquete(op_code);
 
-	if(op_code == LEER_EN_MEMORIA_RTA_OK)
-		agregar_a_paquete(paquete,contenido_leido,strlen(contenido_leido));
+	if(op_code == LEER_EN_MEMORIA_RTA_OK){
+		uint32_t tam_leido = strlen(contenido_leido);
+		log_trace(logger_memoria, "tamanio enviado: %d", tam_leido);
+		agregar_a_paquete(paquete,&tam_leido, sizeof(uint32_t));
+		agregar_a_paquete(paquete,contenido_leido, tam_leido);
+	}
      
     enviar_paquete(paquete,fd_cpu);
 

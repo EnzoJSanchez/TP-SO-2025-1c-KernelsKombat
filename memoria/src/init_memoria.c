@@ -12,7 +12,7 @@ pthread_mutex_t mutex_memoria;
 
 void crear_memoria_usuario(int tam_memoria) {
     memoria_usuario = malloc(tam_memoria);
-    memset(memoria_usuario, 0, tam_memoria);
+    // memset(memoria_usuario, 0, tam_memoria);
 
     if(memoria_usuario)
         log_trace(logger_memoria,"Memoria de usuario inicializada correctamente. Tamanio asignado: %d Bytes",tam_memoria);

@@ -101,12 +101,12 @@ void memoria_atender_cpu(void *socket)
 		}
 		case LEER_EN_MEMORIA:
 			char *contenido_leido;
+
 			t_mem_lectura *t_mem_lectura = deserializar_lectura_memoria(paquete);
 
-			log_info(logger_memoria, "Direccion fisica recibida: %u", t_mem_lectura->dir_fisica);
+			log_info(logger_memoria, "Direccion fisica recibida: %u, tamnio: %u, piid %u", t_mem_lectura->dir_fisica, t_mem_lectura->tamanio, t_mem_lectura->pid);
 
 			contenido_leido = leer_contenido_memoria(t_mem_lectura->dir_fisica, t_mem_lectura->tamanio);
-
 			if(!contenido_leido)
 				enviar_respuesta_memoria(fd_cpu, contenido_leido,LEER_EN_MEMORIA_RTA_ERROR);
 			else {
