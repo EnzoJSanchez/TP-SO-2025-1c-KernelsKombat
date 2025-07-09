@@ -79,6 +79,23 @@ typedef struct {
     uint32_t escrituras;
 } t_metricas;
 
+typedef struct {
+    t_tabla_paginas *tabla_actual;
+    uint32_t nivel_actual;
+} t_contexto_tp;
+
+// Diccionario global: clave = PID (string),valor t_contexto_tp. Esto es para vez que recorro la tabla, el PID sepa el contxto de la tabla anterior.
+static t_dictionary *contexto_tp = NULL;
+
+// convierto el pid a string
+static char *pid_key(uint32_t pid)
+{
+    static __thread char buf[12];
+    sprintf(buf, "%u", pid);
+    return buf;
+}
+
+
 //----------------------------------Variables Externs-------------------------
 
 extern int socket_memoria;

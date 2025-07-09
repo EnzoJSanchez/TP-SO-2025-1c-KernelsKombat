@@ -93,6 +93,20 @@ int paginas_proceso(int tamanio_proceso)
         return (tamanio_proceso / cfg_memoria->TAM_PAGINA) + 1;
 }
 
+// Crea una pagina en el ultimo nivel de la tabla de paginas, y le asigna un marco fisico.
+t_pagina *nueva_pagina(uint32_t pid, int *contador_paginas)
+{
+    t_pagina *p = malloc(sizeof(t_pagina));
+    p->pid            = pid;
+    p->numero_pagina  = (*contador_paginas)++;
+    p->uso            = 0;
+    p->modificado     = 0;
+    p->marco     = asignar_marco(p);
+    p->presencia = (p->marco != (uint32_t)-1);
+
+    return p;
+}
+
 int paginas_tabla_paginas(int paginas_para_proceso)
 {
     int paginas_necesarias = 0;
@@ -181,43 +195,20 @@ uint32_t asignar_marco(t_pagina *pagina)
     return nro_marco;
 }
 
-t_tabla_paginas *crear_tabla_de_paginas(uint32_t pid, int tamanio_proceso)
-{
-    int contador_paginas = 0;
-    return crear_tabla_paginas_recursiva(pid, 1, &contador_paginas, tamanio_proceso);
-}
 
-// Por recursividad necesito recorrer n niveles de tablas de páginas
-t_tabla_paginas *crear_tabla_paginas_recursiva(uint32_t pid, int nivel_actual, int *contador_paginas, int tamanio_proceso)
+t_tabla_paginas *crear_tabla_paginas_recursiva(uint32_t pid,int nivel,int *contador_paginas,int tam_proceso)
 {
     t_tabla_paginas *tabla = malloc(sizeof(t_tabla_paginas));
-    tabla->nivel = nivel_actual;
-
-    int entradas = cfg_memoria->ENTRADAS_POR_TABLA;
-    tabla->entrada = malloc(sizeof(void *) * entradas);
-
-    for (int i = 0; i < entradas; i++)
+    tabla->nivel   = nivel;
+    tabla->entrada = calloc(cfg_memoria->ENTRADAS_POR_TABLA, sizeof(void*));
+    for (int i = 0;i < cfg_memoria->ENTRADAS_POR_TABLA && *contador_paginas < paginas_proceso(tam_proceso); i++)
     {
-        if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES)
-        {
-            // Último nivel: apunta a una página real
-            t_pagina *pagina = malloc(sizeof(t_pagina));
-            pagina->pid = pid;
-            pagina->numero_pagina = (*contador_paginas)++;
-            pagina->marco = -1;
-            pagina->presencia = 0;
-            pagina->uso = 0;
-            pagina->modificado = 0;
-
-            tabla->entrada[i] = pagina;
-
-            if (*contador_paginas >= paginas_proceso(tamanio_proceso))
-                break;
-        }
-        else
-        {
-            tabla->entrada[i] = crear_tabla_paginas_recursiva(pid, nivel_actual + 1, contador_paginas, tamanio_proceso);
-        }
+    if (nivel == cfg_memoria->CANTIDAD_NIVELES)
+    tabla->entrada[i] =
+    nueva_pagina(pid, contador_paginas);         
+    else
+    tabla->entrada[i] =
+    crear_tabla_paginas_recursiva(pid, nivel + 1,contador_paginas, tam_proceso);
     }
 
     return tabla;
@@ -309,47 +300,60 @@ t_tabla_paginas *obtener_tabla_raiz(uint32_t pid)
     return NULL;
 }
 
-// Devuelve el marco o puntero a siguiente tabla
-uint32_t responder_entrada_tp(uint32_t pid, uint32_t entrada_nivel, uint32_t nivel_actual)
+uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel_actual)
 {
-    log_trace(logger_memoria, "Solicitud de entrada TP: PID %d - Nivel %d - Entrada %d", pid, nivel_actual, entrada_nivel);
 
-    // Obtengo la tabla raíz
-    t_tabla_paginas *tabla_actual = obtener_tabla_raiz(pid);
-    if (!tabla_actual)
-    {
-        log_error(logger_memoria, "No se encontró tabla raíz del PID %d", pid);
-        return UINT32_MAX;
+    if (!contexto_tp)
+        contexto_tp = dictionary_create();
+
+    //inicializo el contexto para el PID.
+    char *key = pid_key(pid);
+    t_contexto_tp *contexto = dictionary_get(contexto_tp, key);
+
+    if (!contexto) {
+        contexto = malloc(sizeof(t_contexto_tp));
+        contexto->tabla_actual = obtener_tabla_raiz(pid);
+        contexto->nivel_actual = 1;
+        dictionary_put(contexto_tp, key, contexto);
     }
 
-    for (int nivel = 1; nivel < nivel_actual; nivel++)
-    {
-       
-        log_error(logger_memoria, "Tabla intermedia nula en nivel %d para PID %d", nivel, pid);
-        return UINT32_MAX;
+    if (!contexto->tabla_actual)
+        return UINT64_MAX;
+
+    // si la CPU reinició la traducción, reseteo el contexto, ya que es una traduccion diferente
+    if (nivel_actual == 1 && contexto->nivel_actual != 1) {
+        contexto->tabla_actual = obtener_tabla_raiz(pid);
+        contexto->nivel_actual = 1;
     }
 
-    void *entrada = tabla_actual->entrada[entrada_nivel];
+    // acá chequeo que el contexto de la tabla actual, sea la que la cpu pide
+    while (contexto->nivel_actual < nivel_actual) {
+        void *subtabla = contexto->tabla_actual->entrada[entrada_nivel];
+        if (!subtabla)
+            return UINT64_MAX;
+
+        contexto->tabla_actual = (t_tabla_paginas *)subtabla;
+        contexto->nivel_actual++;
+    }
+
+    //leo la entrada actual, si es vacia devuelvo cualquier valor
+    void *entrada = contexto->tabla_actual->entrada[entrada_nivel];
     if (!entrada)
-    {
-        log_error(logger_memoria, "Entrada vacía en nivel %d, entrada %d", nivel_actual, entrada_nivel);
-        return UINT32_MAX;
+        return UINT64_MAX;
+
+    //si estoy en el último nivel, retorno el marco de la página, DIOS
+    if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
+        t_pagina *pag = (t_pagina *)entrada;
+        dictionary_remove_and_destroy(contexto_tp, key, free);   //libero memoria del diccionario
+        return pag->marco;          /* cabe en 32 bits, se envía en 64 bits */
     }
 
-    // Devuelvo el marco si es última tabla, sino, devuelvo el puntero a la siguiente tabla
-    if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES)
-    {
-        t_pagina *pagina = (t_pagina *)entrada;
-        log_trace(logger_memoria, "PID %d: Página encontrada en marco %d", pid, pagina->marco);
-        return pagina->marco;
-    }
-    else
-    {
-        uint32_t dir_logica = (uint32_t)(uintptr_t)entrada;
-        log_trace(logger_memoria, "PID %d: Tabla de nivel %d enviada (dir %u)", pid, nivel_actual + 1, dir_logica);
-        return dir_logica;
-    }
+    // y sino, avanzo al siguiente nivel, ya que es tabla intermedia.
+    contexto->tabla_actual = (t_tabla_paginas *)entrada;       
+    contexto->nivel_actual = nivel_actual + 1;
+    return (uint64_t)(uintptr_t)entrada;           
 }
+
 
 void recorrer_y_guardar_paginas_en_swap(t_tabla_paginas* tabla, int nivel_actual, uint32_t pid) {
     if (!tabla) return;
@@ -447,44 +451,25 @@ void crear_metricas_al_proceso(uint32_t pid) {
     return;
 }
 
-bool inicializar_proceso(t_m_crear_proceso *valores_proceso)
+bool inicializar_proceso(t_m_crear_proceso *val)
 {
-    int cant_paginas = cant_paginas_necesarias(valores_proceso->tamanio_proceso);
-
-    bool lee_instrucciones = levantar_instrucciones(valores_proceso);
-    if (!lee_instrucciones)
+    if (!levantar_instrucciones(val))
         return false;
 
-    // Dado el proceso, creo su tabla de paginas raiz
-    t_tabla_paginas *tabla_raiz = crear_tabla_de_paginas(valores_proceso->pid, valores_proceso->tamanio_proceso);
+    //creo tabla raiz
+    int contador_paginas = 0;
+    t_tabla_paginas *tabla_raiz =crear_tabla_paginas_recursiva(val->pid, 1,&contador_paginas,val->tamanio_proceso);
 
-    // Ahora que tengo la tabla de páginas raiz, la agrego a la lista de procesos con tablas, para saber cuales procesos tienen tablas de páginas en memoria
-    t_proceso_memoria_tabla *entrada = malloc(sizeof(t_proceso_memoria_tabla));
-    entrada->pid = valores_proceso->pid;
+    //los agrego a la lista de procesos con tablas en memoria
+    t_proceso_memoria_tabla *entrada = malloc(sizeof(*entrada));
+    entrada->pid = val->pid;
     entrada->tabla_raiz = tabla_raiz;
     list_add(procesos_con_tablas, entrada);
 
-    for (int i = 0; i < cant_paginas; i++)
-    {
-        t_pagina *pagina = malloc(sizeof(t_pagina));
-        pagina->pid = valores_proceso->pid;
-        pagina->numero_pagina = i;
-        pagina->uso = 0;
-        pagina->modificado = 0;
-        pagina->presencia = 1;
-        pagina->marco = asignar_marco(pagina);
-    }
-
-    crear_metricas_al_proceso(valores_proceso->pid);
-
-    if (cant_paginas == 1)
-        log_info(logger_memoria, "Se creó %d página para el proceso %d", cant_paginas, valores_proceso->pid);
-    else
-        log_info(logger_memoria, "Se crearon %d páginas para el proceso %d", cant_paginas, valores_proceso->pid);
+    log_info(logger_memoria,"Se crearon %d páginas para el proceso %d", paginas_proceso(val->tamanio_proceso), val->pid);
 
     return true;
 }
-
 
 void suspender_proceso(uint32_t pid) {
     t_tabla_paginas* tabla_raiz = obtener_tabla_raiz(pid);

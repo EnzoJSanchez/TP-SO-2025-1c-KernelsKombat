@@ -70,7 +70,8 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_ENTRADA_TP_RTA_OK:
             {
                 t_list* lista_paquete_entrada_tp = recibir_paquete(socket_memoria_server);
-                marco_pedido_a_mem = (uint32_t*) list_get(lista_paquete_entrada_tp, 0);
+                marco_pedido_a_mem = *(uint32_t*) list_get(lista_paquete_entrada_tp, 0);
+                // log_trace(logger_cpu, "valor recibido de memoria: %d", *marco_pedido_a_mem);
                 sem_post(&sem_entrada_tp);
                 list_destroy_and_destroy_elements(lista_paquete_entrada_tp,free);
                 break;
@@ -99,11 +100,14 @@ void* atender_memoria(void *socket_mr) {
                 break;
             }
             case LEER_EN_MEMORIA_RTA_OK:{
+                log_trace(logger_cpu, "Aca llega?");
                 t_list* lista_paquete_leer_en_memoria = recibir_paquete(socket_memoria_server);
                 uint32_t tam_valor = *(uint32_t*) list_get(lista_paquete_leer_en_memoria,0);
+                log_trace(logger_cpu, "Valor tamanio: %d", tam_valor);
                 if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
                 valor_leido_en_memoria = malloc(tam_valor);
                 valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,1);
+                log_trace(logger_cpu, "Valor leido: %s", valor_leido_en_memoria);
                 sem_post(&sem_leer_en_memoria);
                 list_destroy_and_destroy_elements(lista_paquete_leer_en_memoria,free);
                 break;

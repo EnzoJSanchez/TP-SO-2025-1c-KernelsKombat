@@ -11,7 +11,6 @@
 #include <math.h>
 #include <semaphore.h>
 #include <time.h>
-
 //Externs y estructuras
 typedef struct {
     int fd;
@@ -61,7 +60,9 @@ instr_t* instruccion_deserializar(t_list* lista_paquete_inst, int* code_num);
 void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst);
 
 void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion);
+void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* contenido_leido, char* tamanio, int* pos_pag_en_cache);
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion);
+void write_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* datos);
 void goto_inst(char *valor, t_proceso* proceso, int conexion);
 
 void free_instr(instr_t *instr);
@@ -76,12 +77,13 @@ bool es_syscall_bloqueante(op_code tipo_instr);
 
 // Comunicación Memoria
 void pedir_entrada_a_memoria(uint32_t* entrada_nivel_x, uint32_t* nivel);
-void escribir_en_memoria(uint32_t* desplazamiento, char* datos, uint32_t* marco_a_usar);
-void leer_en_memoria(uint32_t* desplazamiento, uint32_t* tamanio, uint32_t* marco_a_usar);
+void escribir_en_memoria(uint32_t* dir_fi, void* datos);
+void leer_en_memoria(uint32_t* dir_fi, void* tamanio);
+void operar_en_memoria(uint32_t* dir_fisica_result, uint32_t* nro_pag, uint32_t* desplazamiento,  void* variable, void (*operacion)(uint32_t*, void*));
 // MMU
 void mmu_calcular_marco(uint32_t* nro_pag);
 uint32_t mmu_calcular_dir_fisica(uint32_t* nro_pag, uint32_t* desplazamiento, uint32_t* marco_a_usar);
-void realizar_traduccion(uint32_t* nro_pag, int* pos_pag_en_cache, uint32_t* marco_hit_tlb);
+void realizar_traduccion(uint32_t* nro_pag, uint32_t* marco_hit_tlb);
 // TLB
 void iniciar_tlb(void);
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb);
@@ -104,7 +106,7 @@ char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido
 void vaciar_cache(void);
 void reemplazar_contenido(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
 void volcar_contenido_cache(bool* victima_encontrada);
-
+void guardar_contenido_en_cache(uint32_t* nro_pag, int* pos_pag_en_cache, char* contenido);
 
 // Handshakes
 bool realizar_handshake_con_memoria(int socket_cliente);
@@ -155,9 +157,8 @@ extern t_tlb* tlb;
 extern t_cache* cache;
 extern bool cache_hit;
 extern char* contenido_recibido;
-extern uint32_t* entrada_tp_recibida;
 extern int puntero_cache;
-extern uint32_t* marco_pedido_a_mem;
+extern uint32_t marco_pedido_a_mem;
 extern char* valor_leido_en_memoria;
 extern bool apagar_cpu;
 // Utils

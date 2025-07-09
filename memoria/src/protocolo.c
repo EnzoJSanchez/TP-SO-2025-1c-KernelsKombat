@@ -82,10 +82,10 @@ void memoria_atender_cpu(void *socket)
 			list_destroy_and_destroy_elements(paquete, free);
 
 
-			uint32_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
+			uint64_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
 
 			t_paquete *paquete_entrada_tp = crear_paquete(SOLICITUD_ENTRADA_TP_RTA_OK);
-			agregar_a_paquete(paquete_entrada_tp, &resultado, sizeof(uint32_t));
+			agregar_a_paquete(paquete_entrada_tp, &resultado, sizeof(uint64_t));  // agrando el tipo de dato, probablemente sea necesario
 			enviar_paquete(paquete_entrada_tp, fd_cpu);
 			eliminar_paquete(paquete_entrada_tp);
 			actualizar_metricas_proceso(pid,0);
@@ -212,7 +212,7 @@ void memoria_atender_kernel(void *socket)
 
 	case SOLICITUD_ESPACIO_LIBRE:
 		log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
-		uint32_t espacio_libre = 2048; // lo pongo de ejemplo, el checkpoint pide que sea un mock nomás.
+		uint32_t espacio_libre = marcos_disponibles() * cfg_memoria->TAM_PAGINA;
 		if (send(fd_kernel, &espacio_libre, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
 		{
 			log_error(logger_memoria, "Error al enviar espacio libre a Kernel");
