@@ -18,7 +18,7 @@ bool cache_habilitada = false;
 bool tlb_habilitada = false;
 char* contenido_recibido = NULL;
 int puntero_cache = 0;
-uint32_t* marco_pedido_a_mem = NULL;
+uint64_t* marco_pedido_a_mem = NULL;
 char* valor_leido_en_memoria = NULL;
 bool apagar_cpu = false;
 

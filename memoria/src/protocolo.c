@@ -81,10 +81,10 @@ void memoria_atender_cpu(void *socket)
 			list_destroy_and_destroy_elements(paquete, free);
 
 
-			uint32_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
+			uint64_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
 
 			t_paquete *paquete_entrada_tp = crear_paquete(SOLICITUD_ENTRADA_TP_RTA_OK);
-			agregar_a_paquete(paquete_entrada_tp, &resultado, sizeof(uint32_t));
+			agregar_a_paquete(paquete_entrada_tp, &resultado, sizeof(uint64_t));  // agrando el tipo de dato, probablemente sea necesario
 			enviar_paquete(paquete_entrada_tp, fd_cpu);
 			eliminar_paquete(paquete_entrada_tp);
 			log_info(logger_memoria, "Se envió a CPU resultado TP: %u (PID: %d, Nivel: %d, Entrada: %d)", resultado, pid, nivel_actual, entrada_nivel);

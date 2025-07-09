@@ -156,7 +156,7 @@ extern bool cache_hit;
 extern char* contenido_recibido;
 extern uint32_t* entrada_tp_recibida;
 extern int puntero_cache;
-extern uint32_t* marco_pedido_a_mem;
+extern uint64_t* marco_pedido_a_mem;
 extern char* valor_leido_en_memoria;
 extern bool apagar_cpu;
 // Utils
