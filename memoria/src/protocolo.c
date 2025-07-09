@@ -67,6 +67,7 @@ void memoria_atender_cpu(void *socket)
 			}
 
 			enviar_instruccion(instruccion, fd_cpu);
+			actualizar_metricas_proceso(solicitud->pid,1);
 			free(instruccion);
 			break;
 		case SOLICITUD_ENTRADA_TP:
@@ -87,6 +88,7 @@ void memoria_atender_cpu(void *socket)
 			agregar_a_paquete(paquete_entrada_tp, &resultado, sizeof(uint32_t));
 			enviar_paquete(paquete_entrada_tp, fd_cpu);
 			eliminar_paquete(paquete_entrada_tp);
+			actualizar_metricas_proceso(pid,0);
 			log_info(logger_memoria, "Se envió a CPU resultado TP: %u (PID: %d, Nivel: %d, Entrada: %d)", resultado, pid, nivel_actual, entrada_nivel);
 			break;
 		}
@@ -102,6 +104,7 @@ void memoria_atender_cpu(void *socket)
 				enviar_respuesta_memoria(fd_cpu, contenido_leido,LEER_EN_MEMORIA_RTA_ERROR);
 			else {
 				log_info(logger_memoria, "Contenido leido: %s", contenido_leido);
+				// actualizar_metricas_proceso(t_mem_lectura->pid,4); HAY QUE AGREGAR QUE CPU MANDE EL PID
 				enviar_respuesta_memoria(fd_cpu, contenido_leido,LEER_EN_MEMORIA_RTA_OK);
 			}
 
@@ -115,8 +118,10 @@ void memoria_atender_cpu(void *socket)
 			
 			if(!respuesta)
 				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_ERROR);	
-			else
+			else {
+				// actualizar_metricas_proceso(t_mem_escritura->pid,5); HAY QUE AGREGAR QUE CPU MANDE EL PID
 				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_OK);
+			}
 
 			break;
 		case -1:
@@ -220,6 +225,8 @@ void memoria_atender_kernel(void *socket)
 		log_info(logger_memoria, "Solicitud de suspensión para PID %d", pid);
 
 		suspender_proceso(pid);
+		actualizar_metricas_proceso(pid,2);
+		
 		response = SUSPENSION_OK;
 		send(fd_kernel, &response, sizeof(op_code), 0);
 		break;

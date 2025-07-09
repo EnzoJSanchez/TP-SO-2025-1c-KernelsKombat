@@ -15,6 +15,7 @@
 extern t_list* instrucciones;
 extern t_list* bitmap_marcos;
 extern t_list* procesos_con_tablas;
+extern t_list* metricas_procesos;
 
 
 typedef struct{
@@ -68,7 +69,15 @@ typedef struct {
     t_tabla_paginas* tabla_raiz;
 } t_proceso_memoria_tabla;
 
-
+typedef struct {
+    uint32_t pid;
+    uint32_t accesos_tablas;
+    uint32_t instrucciones_solicitadas;
+    uint32_t bajadas_a_swap;
+    uint32_t subidas_a_memoria;
+    uint32_t lecturas;
+    uint32_t escrituras;
+} t_metricas;
 
 //----------------------------------Variables Externs-------------------------
 

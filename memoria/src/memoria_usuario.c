@@ -433,7 +433,19 @@ void recorrer_y_cargar_paginas_de_swap(t_tabla_paginas* tabla, int nivel_actual,
 }
 
 
+void crear_metricas_al_proceso(uint32_t pid) {
+    t_metricas* metricas = malloc(sizeof(t_metricas));
 
+    metricas->pid = 0;
+    metricas->accesos_tablas = 0;
+    metricas->bajadas_a_swap = 0;
+    metricas->escrituras = 0;
+    metricas->lecturas = 0;
+    metricas->instrucciones_solicitadas = 0;
+    metricas->subidas_a_memoria = 0;
+
+    return;
+}
 
 bool inicializar_proceso(t_m_crear_proceso *valores_proceso)
 {
@@ -462,6 +474,8 @@ bool inicializar_proceso(t_m_crear_proceso *valores_proceso)
         pagina->presencia = 1;
         pagina->marco = asignar_marco(pagina);
     }
+
+    crear_metricas_al_proceso(valores_proceso->pid);
 
     if (cant_paginas == 1)
         log_info(logger_memoria, "Se creó %d página para el proceso %d", cant_paginas, valores_proceso->pid);
@@ -510,8 +524,64 @@ void finalizar_proceso(uint32_t pid) {
     return;
 }
 
+void actualizar_metricas(int op,t_metricas* metricas) {
+    switch(op) {
+        case 0: // Cantidad accesos a T página
+            metricas->accesos_tablas++;
+            break;
+        case 1: // Cantidad de instrucciones solicitadas
+            metricas->instrucciones_solicitadas++;
+            break;
+        case 2: // Cantidad de bajadas a SWAP
+            metricas->bajadas_a_swap++;
+            break;
+        case 3: // Cantidad de subidas a Memoria Principal o al espacio contiguo de memoria
+            metricas->subidas_a_memoria++;
+            break;
+        case 4: // Cantidad de lecturas de memoria
+            metricas->lecturas++;
+            break;
+        case 5: // Cantidad de escrituras de memoria
+            metricas->escrituras++;
+            break;
+        default:
+            break;
+    }
+
+    return;
+}
+
+void actualizar_metricas_proceso(uint32_t pid,int operacion) {
+    t_list_iterator *i_metricas = list_iterator_create(metricas_procesos);
+
+    while (list_iterator_has_next(i_metricas)) {
+        t_metricas *metricas = list_iterator_next(i_metricas);
+
+        if (metricas->pid == pid) {
+            actualizar_metricas(operacion,metricas);
+            break;
+        }
+    }
+
+    list_iterator_destroy(i_metricas);
+    
+    return;
+}
+
 void informar_metricas_proceso(uint32_t pid) {
-    log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Acc.T.Pag: <ATP>; Inst.Sol.: <Inst.Sol.>; SWAP: <SWAP>; Mem.Prin.: <Mem.Prin.>; Lec.Mem.: <Lec.Mem.>; Esc.Mem.: <Esc.Mem.>",pid);
+    t_list_iterator *i_metricas = list_iterator_create(metricas_procesos);
+
+    while (list_iterator_has_next(i_metricas)) {
+        t_metricas *metricas = list_iterator_next(i_metricas);
+
+        if (metricas->pid == pid) {
+            log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Acc.T.Pag: <%u>; Inst.Sol.: <%u>; SWAP: <%u>; Mem.Prin.: <%u>; Lec.Mem.: <%u>; Esc.Mem.: <%u>",metricas->pid,metricas->accesos_tablas,metricas->instrucciones_solicitadas,metricas->bajadas_a_swap,metricas->subidas_a_memoria,metricas->lecturas,metricas->escrituras);
+            break;
+        }
+    }
+
+    list_iterator_destroy(i_metricas);
+
     return;
 }
 
