@@ -6,7 +6,7 @@ t_pcb* crear_pcb(int tam_proceso,char* archivo_instrucciones) {
     pcb->tamanio_proceso=tam_proceso;
     pcb->metricasDeEstado = list_create();
     pcb->metricasDeTiempo = list_create();
-    pcb->estimacion_rafaga = 200; //TODO: Asignar estamicacion correcta
+    pcb->estimacion_rafaga = config_kernel->estimacion_rafaga;
     pcb->tiempo_restante = 0.0;
     pcb->pid=contador_pid;
     pcb->pc = 0;
