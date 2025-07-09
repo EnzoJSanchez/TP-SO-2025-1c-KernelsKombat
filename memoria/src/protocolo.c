@@ -111,7 +111,7 @@ void memoria_atender_cpu(void *socket)
 				enviar_respuesta_memoria(fd_cpu, contenido_leido,LEER_EN_MEMORIA_RTA_ERROR);
 			else {
 				log_info(logger_memoria, "Contenido leido: %s", contenido_leido);
-				// actualizar_metricas_proceso(t_mem_lectura->pid,4); HAY QUE AGREGAR QUE CPU MANDE EL PID
+				actualizar_metricas_proceso(t_mem_lectura->pid,4);
 				enviar_respuesta_memoria(fd_cpu, contenido_leido,LEER_EN_MEMORIA_RTA_OK);
 			}
 
@@ -124,9 +124,9 @@ void memoria_atender_cpu(void *socket)
 			bool respuesta = escribir_contenido_memoria(contenido);
 			
 			if(!respuesta)
-				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_ERROR);	
+				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_ERROR);
 			else {
-				// actualizar_metricas_proceso(t_mem_escritura->pid,5); HAY QUE AGREGAR QUE CPU MANDE EL PID
+				actualizar_metricas_proceso(contenido->pid,5);
 				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_OK);
 			}
 

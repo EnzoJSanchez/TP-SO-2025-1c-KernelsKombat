@@ -561,6 +561,8 @@ void informar_metricas_proceso(uint32_t pid) {
 
         if (metricas->pid == pid) {
             log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Acc.T.Pag: <%u>; Inst.Sol.: <%u>; SWAP: <%u>; Mem.Prin.: <%u>; Lec.Mem.: <%u>; Esc.Mem.: <%u>",metricas->pid,metricas->accesos_tablas,metricas->instrucciones_solicitadas,metricas->bajadas_a_swap,metricas->subidas_a_memoria,metricas->lecturas,metricas->escrituras);
+            list_iterator_remove(metricas);
+            free(metricas);
             break;
         }
     }
