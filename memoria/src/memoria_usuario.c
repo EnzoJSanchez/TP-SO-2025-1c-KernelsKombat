@@ -515,6 +515,10 @@ void finalizar_proceso(t_m_crear_proceso *valores_proceso)
 }
 
 char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
+
+    if((dir_fisica + tamanio) > cfg_memoria->TAM_MEMORIA)
+        return NULL;
+
     char* contenido_leido = malloc(tamanio);
 
     pthread_mutex_lock(&mutex_memoria);
@@ -524,11 +528,16 @@ char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
     return contenido_leido;
 }
 
-void escribir_contenido_memoria(t_mem_escritura* t_escritura) {
+bool escribir_contenido_memoria(t_mem_escritura* t_escritura) {
 
+    if((t_escritura->dir_fisica + t_escritura->tamanio) > cfg_memoria->TAM_MEMORIA) {
+        log_error(logger_memoria,"Se trato de escribir en una dirección inválida.");
+        return 0;
+    }
+    
     pthread_mutex_lock(&mutex_memoria);
 	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, t_escritura->tamanio);
-	pthread_mutex_unlock(&mutex_memoria);
+    pthread_mutex_unlock(&mutex_memoria);
 
-   return;
+    return 1;
 }

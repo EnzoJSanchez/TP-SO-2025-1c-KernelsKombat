@@ -27,7 +27,7 @@ void finalizar_proceso(t_m_crear_proceso* valores_proceso);
 t_tabla_paginas *obtener_tabla_raiz(uint32_t pid);
 
 char* leer_contenido_memoria(uint32_t,uint32_t);
-void escribir_contenido_memoria(t_mem_escritura*);
+bool escribir_contenido_memoria(t_mem_escritura*);
 
 extern t_config_memoria* cfg_memoria;
 extern pthread_mutex_t mutex_memoria;

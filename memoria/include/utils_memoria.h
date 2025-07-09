@@ -22,6 +22,6 @@ void enviar_instruccion(t_instruccion*,int);
 uint32_t deserializar_finalizar_proceso(t_list*);
 t_mem_lectura* deserializar_lectura_memoria(t_paquete*);
 t_mem_escritura* deserializar_escritura_memoria(t_paquete*);
-void enviar_contenido_memoria(int,char*);
+void enviar_respuesta_memoria(int,char*,op_code);
 
 #endif 

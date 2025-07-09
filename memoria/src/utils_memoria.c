@@ -54,10 +54,10 @@ t_mem_escritura* deserializar_escritura_memoria(t_paquete* lista_paquete) {
 }
 
 
-void enviar_respuesta_escribir_memoria(int socket_cpu) {
+void enviar_respuesta_escribir_memoria(int socket_cpu,op_code op_code) {
     t_paquete* paquete;
  
-    paquete = crear_paquete(ESCRIBIR_EN_MEMORIA_RTA_OK);
+    paquete = crear_paquete(op_code);
     
     enviar_paquete(paquete,socket_cpu);   
     log_trace(logger_memoria,"Respuesta de escritura en memoria enviada a CPU correctamente. \n"); 
@@ -66,16 +66,18 @@ void enviar_respuesta_escribir_memoria(int socket_cpu) {
 	return;
 }
 
-void enviar_contenido_memoria(int fd_cpu,char* contenido_leido) {
+void enviar_respuesta_memoria(int fd_cpu,char* contenido_leido,op_code op_code) {
 	t_paquete* paquete;
  
-    paquete = crear_paquete(SOLICITUD_CONTENIDO_PAGINA_RTA_OK);
+    paquete = crear_paquete(op_code);
 
-	agregar_a_paquete(paquete,contenido_leido,strlen(contenido_leido));
+	if(op_code == LEER_EN_MEMORIA_RTA_OK)
+		agregar_a_paquete(paquete,contenido_leido,strlen(contenido_leido));
      
     enviar_paquete(paquete,fd_cpu);
 
     eliminar_paquete(paquete);
+	free(contenido_leido);
 
 	log_info(logger_memoria,"Contenido enviado a CPU correctamente");
 

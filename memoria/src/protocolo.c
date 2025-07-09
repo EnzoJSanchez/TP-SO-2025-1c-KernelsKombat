@@ -94,11 +94,16 @@ void memoria_atender_cpu(void *socket)
 		    char* contenido_leido;
 			t_mem_lectura* t_mem_lectura = deserializar_lectura_memoria(paquete);
 
-			log_info(logger_memoria, "Direccion fisica recibida: %d", t_mem_lectura->dir_fisica);
+			log_info(logger_memoria, "Direccion fisica recibida: %u", t_mem_lectura->dir_fisica);
 
 			contenido_leido = leer_contenido_memoria(t_mem_lectura->dir_fisica,t_mem_lectura->tamanio);
 
-			enviar_contenido_memoria(fd_cpu, contenido_leido);
+			if(!contenido_leido)
+				enviar_respuesta_memoria(fd_cpu, contenido_leido,LEER_EN_MEMORIA_RTA_ERROR);
+			else {
+				log_info(logger_memoria, "Contenido leido: %s", contenido_leido);
+				enviar_respuesta_memoria(fd_cpu, contenido_leido,LEER_EN_MEMORIA_RTA_OK);
+			}
 
 			break;
 		case ESCRIBIR_EN_MEMORIA:
@@ -106,9 +111,12 @@ void memoria_atender_cpu(void *socket)
 
 			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s", contenido->dir_fisica, contenido->contenido);
 
-			escribir_contenido_memoria(contenido);
+			bool respuesta = escribir_contenido_memoria(contenido);
 			
-			enviar_respuesta_escribir_memoria(socket_cpu);
+			if(!respuesta)
+				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_ERROR);	
+			else
+				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_OK);
 
 			break;
 		case -1:
