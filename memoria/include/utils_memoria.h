@@ -4,12 +4,14 @@
 #include "../include/init_memoria.h"
 
 typedef struct {
+    uint32_t pid;
     uint32_t dir_fisica;
     uint32_t tamanio;
     char* contenido;
 } t_mem_escritura;
 
 typedef struct {
+    uint32_t pid;
     uint32_t dir_fisica;
     uint32_t tamanio;
 } t_mem_lectura;

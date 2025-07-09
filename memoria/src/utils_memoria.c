@@ -34,9 +34,11 @@ t_mem_lectura* deserializar_lectura_memoria(t_paquete* lista_paquete) {
 
 	t_mem_lectura* t_lectura = malloc(sizeof(t_mem_lectura));
 
-    uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 0));
-    uint32_t tamanio_leido = *((uint32_t*) list_get(lista_paquete, 1));
+    uint32_t pid = *((uint32_t*) list_get(lista_paquete, 0));
+	uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 1));
+    uint32_t tamanio_leido = *((uint32_t*) list_get(lista_paquete, 2));
 
+	t_lectura->pid = pid;
 	t_lectura->dir_fisica = direccion_leida;
 	t_lectura->tamanio = tamanio_leido;
 
@@ -46,9 +48,10 @@ t_mem_lectura* deserializar_lectura_memoria(t_paquete* lista_paquete) {
 t_mem_escritura* deserializar_escritura_memoria(t_paquete* lista_paquete) {
     t_mem_escritura* t_escritura = malloc(sizeof(t_mem_escritura));
 
-	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 0));
-	t_escritura->tamanio = *((uint32_t*) list_get(lista_paquete, 1));
-	t_escritura->contenido = *((char*) list_get(lista_paquete, 2));
+	t_escritura->pid = *((uint32_t*) list_get(lista_paquete, 0));
+	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 1));
+	t_escritura->tamanio = *((uint32_t*) list_get(lista_paquete, 2));
+	t_escritura->contenido = *((char*) list_get(lista_paquete, 3));
 
 	return t_escritura;
 }
