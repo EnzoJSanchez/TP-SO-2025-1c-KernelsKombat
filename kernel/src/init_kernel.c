@@ -42,6 +42,7 @@ void cargar_config_kernel(char *ruta_config)
     config_kernel->puerto_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
     config_kernel->alfa = config_get_double_value(config, "ALFA");
     config_kernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
+    config_kernel->estimacion_rafaga = config_get_int_value(config,"ESTIMACION_INICIAL");
 }
 void inicializar_semaforos()
 {
@@ -443,6 +444,9 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             sem_post(&semaforos->mutex_lista_espera_io);
             if(pcb->estado ==BLOCKED){
                 pasar_blocked_a_ready(pcb->pid);
+                sem_post(&(semaforos->contador_procesos_en_ready));
+               // sem_post(&(semaforos->espacio_en_cpu));
+                
             }
             else if(pcb->estado == SUSPBLOCKED){
                 pasar_suspblocked_a_suspready(pcb->pid);

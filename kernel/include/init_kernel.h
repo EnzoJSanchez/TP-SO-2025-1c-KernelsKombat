@@ -23,6 +23,7 @@ typedef struct
     int tiempo_suspension; 
     double alfa;
     char *log_level;
+    int estimacion_rafaga;
     int conexion_cpu_dispatch;  //NO SE USA
     int conexion_cpu_interrupt;  //NO SE USA
 
