@@ -272,7 +272,7 @@ void *procesar_conexion_dispatch(void* arg){
             }
             actualizar_pc(pid_dump_args,pc_dump_args);
             sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
-            memory_dump();
+            memory_dump(pid_dump_args);
             sem_wait(&(semaforos->conexion_memoria_dump));
     
             // Libero cpu
