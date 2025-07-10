@@ -582,7 +582,7 @@ void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* po
         cache[*pos_pag_en_cache].validez = 1;
         cache[*pos_pag_en_cache].modificado = 0;
         strcpy(cache[*pos_pag_en_cache].contenido, contenido_a_guardar);
-        log_info(logger_cpu, "“PID: %u - Cache Add - Pagina: %u", proceso_actual->pid, *pag_a_guardar);
+        log_info(logger_cpu, "PID: %u - Cache Add - Pagina: %u", proceso_actual->pid, *pag_a_guardar);
 }
 
 void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache){
@@ -741,7 +741,6 @@ void escribir_en_memoria(uint32_t* dir_fi, void* param){
     enviar_paquete(paquete_escribir_en_memoria, socket_memoria);
     log_trace(logger_cpu, "Se envian los datos: pid: %d, direccion fisica: %d, tam_datos: %d, datos: %s", proceso_actual->pid, *dir_fi, tam_datos, datos);
     sem_wait(&sem_escribir_en_memoria);
-    log_trace(logger_cpu, "Respuesta de escribir 3");
 
     eliminar_paquete(paquete_escribir_en_memoria);
 }

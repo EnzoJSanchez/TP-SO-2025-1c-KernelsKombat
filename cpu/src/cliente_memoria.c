@@ -86,9 +86,7 @@ void* atender_memoria(void *socket_mr) {
                 break;
             }
             case ESCRIBIR_EN_MEMORIA_RTA_OK:{
-                log_trace(logger_cpu, "Respuesta de escribir");
                 sem_post(&sem_escribir_en_memoria);
-                log_trace(logger_cpu, "Respuesta de escribir 2");
                 break;
             }
             case ESCRIBIR_EN_MEMORIA_RTA_ERROR:{
