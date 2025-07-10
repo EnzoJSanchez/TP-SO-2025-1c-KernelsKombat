@@ -31,7 +31,7 @@ void notificar_suspension_memoria(t_pcb* un_pcb){
             int respuesta=recibir_resp_de_memoria_a_solicitud(socket_memoria);
             finalizar_conexion(socket_memoria);
             close(socket_memoria);
-            if(respuesta==PASAR_A_SWAP_RTA_OK){
+            if(respuesta==SUSPENSION_OK){
                 //TODO: REVISAR
             }
 

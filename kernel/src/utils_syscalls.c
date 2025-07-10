@@ -31,7 +31,7 @@ void enviar_solicitud_espacio_a_memoria(t_pcb* pcb,int socket){
 }
 
 void enviar_notificacion_cambio_swap_a_memoria(t_pcb* pcb, int socket){
-    t_paquete* paquete_a_enviar=crear_paquete(PASAR_A_SWAP);
+    t_paquete* paquete_a_enviar=crear_paquete(SUSPENDER_PROCESO);
     agregar_a_paquete(paquete_a_enviar,&(pcb->pid),sizeof(uint32_t));
 
     agregar_a_paquete(paquete_a_enviar,&(pcb->tamanio_proceso),sizeof(uint32_t));
