@@ -248,6 +248,7 @@ void memoria_atender_kernel(void *socket)
 		desuspender_proceso(pid);
 		response = SUSPENSION_OK;
 		send(fd_kernel, &response, sizeof(op_code), 0);
+		actualizar_metricas_proceso(pid,3);
 		break;
 	}
 	case FINALIZAR_CONEXION:

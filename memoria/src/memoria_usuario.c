@@ -440,13 +440,15 @@ void recorrer_y_cargar_paginas_de_swap(t_tabla_paginas* tabla, int nivel_actual,
 void crear_metricas_al_proceso(uint32_t pid) {
     t_metricas* metricas = malloc(sizeof(t_metricas));
 
-    metricas->pid = 0;
+    metricas->pid = pid;
     metricas->accesos_tablas = 0;
     metricas->bajadas_a_swap = 0;
     metricas->escrituras = 0;
     metricas->lecturas = 0;
     metricas->instrucciones_solicitadas = 0;
     metricas->subidas_a_memoria = 0;
+
+    list_add(metricas_procesos,metricas);
 
     return;
 }
@@ -465,6 +467,8 @@ bool inicializar_proceso(t_m_crear_proceso *val)
     entrada->pid = val->pid;
     entrada->tabla_raiz = tabla_raiz;
     list_add(procesos_con_tablas, entrada);
+
+    crear_metricas_al_proceso(val->pid);
 
     log_info(logger_memoria,"Se crearon %d páginas para el proceso %d", paginas_proceso(val->tamanio_proceso), val->pid);
 
@@ -560,8 +564,8 @@ void informar_metricas_proceso(uint32_t pid) {
         t_metricas *metricas = list_iterator_next(i_metricas);
 
         if (metricas->pid == pid) {
-            log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Acc.T.Pag: <%u>; Inst.Sol.: <%u>; SWAP: <%u>; Mem.Prin.: <%u>; Lec.Mem.: <%u>; Esc.Mem.: <%u>",metricas->pid,metricas->accesos_tablas,metricas->instrucciones_solicitadas,metricas->bajadas_a_swap,metricas->subidas_a_memoria,metricas->lecturas,metricas->escrituras);
-            list_iterator_remove(metricas);
+            log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Accesos TP: %u; Instrucciones solicitadas: %u; SWAP: %u; Memoria principal: %u; Lecturas en memoria: %u; Escrituras en memoria: %u",metricas->pid,metricas->accesos_tablas,metricas->instrucciones_solicitadas,metricas->bajadas_a_swap,metricas->subidas_a_memoria,metricas->lecturas,metricas->escrituras);
+            list_iterator_remove(i_metricas);
             free(metricas);
             break;
         }
