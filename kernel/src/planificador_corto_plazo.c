@@ -166,9 +166,13 @@ void pasar_execute_a_ready()
 {
     mover_procesos(lista_exec, lista_ready, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_ready), READY,PID_NO_ESPECIFICADO);
 }
-void pasar_blocked_a_exit()
+void pasar_blocked_a_exit(uint32_t pid)
 {
-    mover_procesos(lista_blocked, lista_exit, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_exit), EXITT,PID_NO_ESPECIFICADO);
+    mover_procesos(lista_blocked, lista_exit, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_exit), EXITT,pid);
+}
+void pasar_suspblocked_a_exit(uint32_t pid)
+{
+    mover_procesos(lista_suspblocked, lista_exit, &(semaforos->mutex_lista_susblocked), &(semaforos->mutex_lista_exit), EXITT,pid);
 }
 void pasar_blocked_a_ready(uint32_t pid)
 {
