@@ -60,6 +60,7 @@ void enviar_respuesta_escribir_memoria(int socket_cpu,op_code op_code) {
     t_paquete* paquete;
  
     paquete = crear_paquete(op_code);
+	agregar_a_paquete(paquete, &op_code, sizeof(op_code));
     
     enviar_paquete(paquete,socket_cpu);   
     log_trace(logger_memoria,"Respuesta de escritura en memoria enviada a CPU correctamente. \n"); 

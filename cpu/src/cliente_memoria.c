@@ -86,6 +86,8 @@ void* atender_memoria(void *socket_mr) {
                 break;
             }
             case ESCRIBIR_EN_MEMORIA_RTA_OK:{
+                t_list* lista_paquete_escribir_en_memoria = recibir_paquete(socket_memoria_server);
+                list_destroy_and_destroy_elements(lista_paquete_escribir_en_memoria,free);
                 sem_post(&sem_escribir_en_memoria);
                 break;
             }
