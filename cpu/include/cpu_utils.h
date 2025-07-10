@@ -60,7 +60,7 @@ instr_t* instruccion_deserializar(t_list* lista_paquete_inst, int* code_num);
 void armar_instr(instr_t *instr, int *code_num, t_list* lista_paquete_inst);
 
 void read_inst(char* dir_logica, char* tamaño, t_proceso* proceso, int conexion);
-void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* contenido_leido, char* tamanio, int* pos_pag_en_cache);
+void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* tamanio, int* pos_pag_en_cache);
 void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion);
 void write_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* datos);
 void goto_inst(char *valor, t_proceso* proceso, int conexion);

@@ -126,24 +126,24 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     dir_log_num = strtol(dir_logica, NULL, 10);
     uint32_t nro_pag = floor(dir_log_num / tam_pag);
     uint32_t desplazamiento = dir_log_num % tam_pag;
-    char* contenido_leido = NULL;
     int pos_pag_en_cache;
     uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
 
      //Chequeo si cache esta habilitada
-    if (cache_habilitada) return read_en_cache(&nro_pag, &desplazamiento, contenido_leido, tamanio, &pos_pag_en_cache);
+    if (cache_habilitada) return read_en_cache(&nro_pag, &desplazamiento, tamanio, &pos_pag_en_cache);
 
     operar_en_memoria(&dir_fisica_result, &nro_pag, &desplazamiento, &tamanio_num, leer_en_memoria);
     
     // Chequeo si hubo error al escribir en memoria
     if (error_escribir_en_memoria) return;
 
-    log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %s", proceso_actual->pid,dir_fisica_result, contenido_leido); //LOG OBLIGATORIO
+    log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %s", proceso_actual->pid,dir_fisica_result, valor_leido_en_memoria); //LOG OBLIGATORIO
     
-    free(contenido_leido);
 }
 
-void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* contenido_leido, char* tamanio, int* pos_pag_en_cache){
+void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* tamanio, int* pos_pag_en_cache){
+    char* contenido_leido = NULL;
+    
     // Compruebo si la página esta en la cache
     if (is_cache_hit(nro_pag, pos_pag_en_cache)) {
         contenido_leido = leer_pag_en_cache(desplazamiento, tamanio, cache[*pos_pag_en_cache].contenido);
