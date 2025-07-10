@@ -11,7 +11,6 @@ void memoria_atender_cpu(void *socket)
 	int fd_cpu = *((int *)socket);
 
 	free(socket);
-	log_trace(logger_memoria, "Memoria esta entrando a %s", __func__);
 	op_code response;
 	log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", fd_cpu);
 	response = HANDSHAKE_OK;
@@ -120,15 +119,15 @@ void memoria_atender_cpu(void *socket)
 			t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
 			log_trace(logger_memoria,"tamanio escribir: %d", contenido->tamanio);
 			contenido->contenido[contenido->tamanio] = '\0';
-			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s", contenido->dir_fisica, contenido->contenido);
+			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s, tamanio: %d, pid: %d", contenido->dir_fisica, contenido->contenido, contenido->tamanio, contenido->pid);
 
 			bool respuesta = escribir_contenido_memoria(contenido);
 			
 			if(!respuesta)
-				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_ERROR);
+				enviar_respuesta_escribir_memoria(fd_cpu,ESCRIBIR_EN_MEMORIA_RTA_ERROR);
 			else {
 				actualizar_metricas_proceso(contenido->pid,5);
-				enviar_respuesta_escribir_memoria(socket_cpu,ESCRIBIR_EN_MEMORIA_RTA_OK);
+				enviar_respuesta_escribir_memoria(fd_cpu,ESCRIBIR_EN_MEMORIA_RTA_OK);
 			}
 
 			break;

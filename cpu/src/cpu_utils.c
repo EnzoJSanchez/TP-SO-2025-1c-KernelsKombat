@@ -156,9 +156,16 @@ void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* contenido_
         // Chequeo si hubo error al escribir en memoria
         if (error_escribir_en_memoria) return;
 
-        if (cache_habilitada) reemplazar_en_cache(nro_pag, contenido_leido, pos_pag_en_cache);
+        uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
+        if (cache_habilitada) {
+            char* valor_sin_terminador = malloc(tamanio_num);
+            memcpy(valor_sin_terminador, valor_leido_en_memoria, tamanio_num);
+            guardar_contenido_en_cache(nro_pag, pos_pag_en_cache, contenido_leido);
+            free(valor_sin_terminador);
+        };
 
         contenido_leido = leer_pag_en_cache(desplazamiento, tamanio, cache[*pos_pag_en_cache].contenido);
+        contenido_leido[tamanio_num] = '\0';
         log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %s", proceso_actual->pid,dir_fisica_result, contenido_leido); //LOG OBLIGATORIO
     }
 
@@ -206,7 +213,6 @@ void operar_en_memoria(uint32_t* dir_fisica_result, uint32_t* nro_pag, uint32_t*
 
     // Realizo operación pasada por parámetro
     operacion(dir_fisica_result, variable);
-
 }
 
 void goto_inst(char *valor, t_proceso* proceso, int conexion){
@@ -662,7 +668,6 @@ void vaciar_cache(void){
             uint32_t desp = 0;
             uint32_t dir_fi = mmu_calcular_dir_fisica(&(cache[i].pagina), &desp, &marco);
             escribir_en_memoria(&dir_fi, cache[i].contenido);
-            sem_wait(&sem_escribir_en_memoria);
         }
         cache[i].validez = 0;
         cache[i].uso = 0;
@@ -678,7 +683,6 @@ void volcar_contenido_cache(bool* victima_encontrada){
     uint32_t dir_fi = mmu_calcular_dir_fisica(&(cache[puntero_cache].pagina), &desp, &marco);
     escribir_en_memoria(&dir_fi, cache[puntero_cache].contenido);
     log_info(logger_cpu, "PID: %u - Memory Update - Página: %u - Frame: %u", proceso_actual->pid, cache[puntero_cache].pagina, marco_pedido_a_mem);
-    sem_wait(&sem_escribir_en_memoria);
 }
 
 
@@ -735,7 +739,10 @@ void escribir_en_memoria(uint32_t* dir_fi, void* param){
     agregar_a_paquete(paquete_escribir_en_memoria, &tam_datos,  sizeof(uint32_t));
     agregar_a_paquete(paquete_escribir_en_memoria, datos,  tam_datos);    
     enviar_paquete(paquete_escribir_en_memoria, socket_memoria);
+    log_trace(logger_cpu, "Se envian los datos: pid: %d, direccion fisica: %d, tam_datos: %d, datos: %s", proceso_actual->pid, *dir_fi, tam_datos, datos);
     sem_wait(&sem_escribir_en_memoria);
+    log_trace(logger_cpu, "Respuesta de escribir 3");
+
     eliminar_paquete(paquete_escribir_en_memoria);
 }
 
