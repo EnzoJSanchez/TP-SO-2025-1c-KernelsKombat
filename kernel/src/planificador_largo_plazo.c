@@ -93,10 +93,8 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
 
         t_pcb* pcb = NULL;
         if (pid != PID_NO_ESPECIFICADO) {
-            log_trace(logger_kernel, "Buscando  %d en lista ", pid);
             sem_post(sem_origen);
             pcb = buscar_en_lista_y_cancelar(lista_origen, pid,sem_origen);
-            log_trace(logger_kernel, "Pid  %d encontrado ", pcb->pid);
             if (pcb == NULL) {
                 log_warning(logger_kernel, "No se encontró el PID %d en la lista origen", pid);
                 return;
@@ -124,6 +122,12 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
 
         if (nuevo_estado == EXITT) {
             log_info(logger_kernel, "## (<%d>) - Finaliza el proceso", pcb->pid);
+            
+            sem_wait(sem_destino);
+            pcb->estado = nuevo_estado;
+            list_add(lista_destino, pcb);
+            sem_post(sem_destino);
+
             pthread_t hilo_manejo_exit;
             pthread_create(&hilo_manejo_exit, NULL, enviar_a_memoria_proceso_saliente, (void*)pcb);
             pthread_detach(hilo_manejo_exit);

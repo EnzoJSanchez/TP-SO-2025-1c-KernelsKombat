@@ -30,6 +30,7 @@ void* atender_dump_memory(){
     sem_wait(&(semaforos->mutex_lista_exec));
     t_pcb *thread_dump = list_get(lista_exec, 0);
     sem_post(&(semaforos->mutex_lista_exec));
+
     pasar_execute_a_blocked(PID_NO_ESPECIFICADO);
     sem_post(&(semaforos->conexion_memoria_dump));
 
@@ -87,8 +88,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
     }
     else{
         t_pcb* pcb= buscar_en_lista(lista_exec,pid,&(semaforos->mutex_lista_exec));
-        pcb->pc = pc + 1;
-        log_trace(logger_kernel,"## (<%d>)- BUSQUEDA EN LISTA <%d>",pid,pc);
+        actualizar_pc(pid,pc);
 
         pasar_execute_a_blocked(pid);
         sem_post(&(semaforos->espacio_en_cpu));

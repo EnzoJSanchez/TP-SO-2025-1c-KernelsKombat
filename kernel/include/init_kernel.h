@@ -235,6 +235,7 @@ void agregar_socket_interrupt_a_estructura_cpu(const char* nombre_buscado, int* 
 t_cpu* crear_estructura_cpu(char* nombre_cpu_dispatch, int* conexion_cpu);
 bool es_cpu_libre(void* cpu_sin_cast);
 void asignar_proceso_a_cpu(t_cpu* cpu_a_actualizar, uint32_t* pid);
+void actualizar_pc(uint32_t , uint32_t);
 void* conseguir_cpu_libre(void);
 void liberar_cpu(uint32_t* pid_param);
 #endif /* KERNEL_H_ */
