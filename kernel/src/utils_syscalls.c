@@ -100,11 +100,11 @@ void* enviar_a_memoria_proceso_saliente(void* t){
    
    
     //espero respuesta de memoria;
-    //log_trace(logger_kernel, "## Espero rta de solicitud a memoria para finalizar proceso con PID %d",pcb->pid);
     int rta=recibir_resp_de_memoria_a_solicitud(fd_memoria);
     if(rta==FINALIZAR_PROCESO_RTA_OK){
-        log_trace(logger_kernel, "## Rta: FINALIZAR_PROCESO_RTA_OK de parte de memoria  %d",pcb->pid);
+        loguear_metricas(pcb);
         sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
+        sem_post(&(semaforos->sem_procesos_new));
     }
     else{
         log_trace(logger_kernel, "## MEMORIA no logro Finalizar el proceso %d",pcb->pid);

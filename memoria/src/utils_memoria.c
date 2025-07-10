@@ -104,6 +104,8 @@ void enviar_respuesta_finalizar_proceso(uint32_t pid_proceso_a_finalizar ,int so
     t_paquete* paquete_finalizar_proceso;
  
     paquete_finalizar_proceso = crear_paquete(cod_ope);
+
+	agregar_a_paquete(paquete_finalizar_proceso,&pid_proceso_a_finalizar, sizeof(uint32_t));
     
     enviar_paquete(paquete_finalizar_proceso, socket_kernel);   
     
