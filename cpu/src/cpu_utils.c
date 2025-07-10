@@ -209,7 +209,7 @@ void operar_en_memoria(uint32_t* dir_fisica_result, uint32_t* nro_pag, uint32_t*
     if (error_contenido_pag_memoria || error_entrada_tp_memoria) return;
 
     // Calcular dirección física
-    *dir_fisica_result = mmu_calcular_dir_fisica(nro_pag, desplazamiento, &marco_a_usar);
+    *dir_fisica_result = mmu_calcular_dir_fisica(desplazamiento, &marco_a_usar);
 
     // Realizo operación pasada por parámetro
     operacion(dir_fisica_result, variable);
@@ -333,7 +333,7 @@ t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num)
         desplazamiento += sizeof(int);
 
         if (desplazamiento + tamanio > tam_buffer_real) {
-            log_error(logger_cpu, "Tamaño inválido: tamanio=%d, desplazamiento=%d, buffer_real=%d", tamanio, desplazamiento, tam_buffer_real);
+            // log_error(logger_cpu, "Tamaño inválido: tamanio=%d, desplazamiento=%d, buffer_real=%d", tamanio, desplazamiento, tam_buffer_real);
             break;
         }
 
@@ -440,8 +440,8 @@ void mmu_calcular_marco(uint32_t* nro_pag){
     return;
 }
 
-uint32_t mmu_calcular_dir_fisica(uint32_t* nro_pag, uint32_t* desplazamiento, uint32_t* marco_a_usar){
-     return *nro_pag * *marco_a_usar + *desplazamiento;
+uint32_t mmu_calcular_dir_fisica(uint32_t* desplazamiento, uint32_t* marco_a_usar){
+     return tam_pag * *marco_a_usar + *desplazamiento;
 }
 
 // TLB
@@ -666,7 +666,7 @@ void vaciar_cache(void){
             uint32_t marco;
             realizar_traduccion(&(cache[i].pagina), &marco);
             uint32_t desp = 0;
-            uint32_t dir_fi = mmu_calcular_dir_fisica(&(cache[i].pagina), &desp, &marco);
+            uint32_t dir_fi = mmu_calcular_dir_fisica(&desp, &marco);
             escribir_en_memoria(&dir_fi, cache[i].contenido);
         }
         cache[i].validez = 0;
@@ -680,7 +680,7 @@ void volcar_contenido_cache(bool* victima_encontrada){
     uint32_t marco;
     realizar_traduccion(&(cache[puntero_cache].pagina), &marco);
     uint32_t desp = 0;
-    uint32_t dir_fi = mmu_calcular_dir_fisica(&(cache[puntero_cache].pagina), &desp, &marco);
+    uint32_t dir_fi = mmu_calcular_dir_fisica(&desp, &marco);
     escribir_en_memoria(&dir_fi, cache[puntero_cache].contenido);
     log_info(logger_cpu, "PID: %u - Memory Update - Página: %u - Frame: %u", proceso_actual->pid, cache[puntero_cache].pagina, marco_pedido_a_mem);
 }
