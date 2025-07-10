@@ -188,7 +188,7 @@ void pasar_new_a_exit();
 void inicializar_semaforos();
 void pasar_ready_a_execute();
 void pasar_execute_a_ready();
-void pasar_blocked_a_suspblocked();
+void pasar_blocked_a_suspblocked(uint32_t);
 void pasar_blocked_a_suspready();
 void pasar_blocked_a_exit(uint32_t);
 void pasar_suspblocked_a_exit(uint32_t);
