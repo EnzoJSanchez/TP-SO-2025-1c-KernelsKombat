@@ -53,7 +53,7 @@ void* atender_memoria(void *socket_mr) {
                 t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
                 if (contenido_recibido != NULL) liberar_variable(contenido_recibido);
                 contenido_recibido = malloc(tam_pag);
-                contenido_recibido = (char*)list_get(lista_paquete_contenido_pagina, 0);
+                memcpy(contenido_recibido, (char*)list_get(lista_paquete_contenido_pagina, 0), tam_pag);
                 sem_post(&sem_contenido_pag);
                 list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
                 break;
@@ -86,9 +86,9 @@ void* atender_memoria(void *socket_mr) {
                 break;
             }
             case ESCRIBIR_EN_MEMORIA_RTA_OK:{
-                t_list* lista_paquete_escribir_en_memoria = recibir_paquete(socket_memoria_server);
+                log_trace(logger_cpu, "Respuesta de escribir");
                 sem_post(&sem_escribir_en_memoria);
-                list_destroy_and_destroy_elements(lista_paquete_escribir_en_memoria,free);
+                log_trace(logger_cpu, "Respuesta de escribir 2");
                 break;
             }
             case ESCRIBIR_EN_MEMORIA_RTA_ERROR:{
@@ -106,9 +106,9 @@ void* atender_memoria(void *socket_mr) {
                 log_trace(logger_cpu, "Valor tamanio: %d", tam_valor);
                 if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
                 
-                valor_leido_en_memoria = malloc(tam_valor+1);
-                valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,1);
-                valor_leido_en_memoria[tam_valor] = '\0' ;
+                valor_leido_en_memoria = malloc(tam_valor + 1);
+                memcpy(valor_leido_en_memoria, (char*) list_get(lista_paquete_leer_en_memoria, 1), tam_valor);
+                valor_leido_en_memoria[tam_valor] = '\0';
 
                 log_trace(logger_cpu, "Valor leido: %s", valor_leido_en_memoria);
                 sem_post(&sem_leer_en_memoria);
