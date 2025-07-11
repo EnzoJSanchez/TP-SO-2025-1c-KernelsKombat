@@ -105,7 +105,7 @@ void *planificar_srt()
             t_pcb *pcb = NULL;
             pcb = list_remove(lista_exec, 0);   
             pcb -> tiempo_restante = pcb -> estimacion_rafaga - pcb -> tiempo_restante;
-            enviar_interrumpir_cpu(pcb, INTERRUPCION);
+            enviar_interrumpir_cpu(pcb, REPLANIFICACION);
             log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb->pid);
 
             continue;
