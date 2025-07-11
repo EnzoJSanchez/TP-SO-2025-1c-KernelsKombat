@@ -634,32 +634,55 @@ void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar
     agregar_a_cache(pag_a_guardar, contenido_a_guardar, *pos_pag_en_cache, desplazamiento);
 }
 
-void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache, uint32_t* desplazamiento){
+void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache, uint32_t* desplazamiento) {
     bool victima_encontrada = false;
+    int vueltas = 0;
 
-    while(!victima_encontrada){
-        for(int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
-            if (cache[puntero_cache].uso == 0 && cache[puntero_cache].modificado == 0 && cache[puntero_cache].validez == 1){
+    while (!victima_encontrada) {
+        // Primer ciclo: buscar (uso = 0, modificado = 0)
+        for (int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++) {
+            if (cache[puntero_cache].validez &&
+                cache[puntero_cache].uso == 0 &&
+                cache[puntero_cache].modificado == 0) {
+
                 *pos_pag_en_cache = puntero_cache;
                 agregar_a_cache(pag_a_guardar, contenido_a_guardar, *pos_pag_en_cache, desplazamiento);
                 victima_encontrada = true;
 
-            actualizar_puntero_cache();
-            return;
+                actualizar_puntero_cache();
+                return;
             }
+            actualizar_puntero_cache();  // avanzar siempre
         }
 
-        for(int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
-            if (cache[puntero_cache].uso == 0 && cache[puntero_cache].modificado == 1 && cache[puntero_cache].validez == 1){
-                volcar_contenido_cache(&victima_encontrada);
-                victima_encontrada = true;
+        // Segundo ciclo: buscar (uso = 0, modificado = 1)
+        for (int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++) {
+            if (cache[puntero_cache].validez &&
+                cache[puntero_cache].uso == 0 &&
+                cache[puntero_cache].modificado == 1) {
+
+                volcar_contenido_cache(&cache[puntero_cache]);  // volcar la página a memoria
                 *pos_pag_en_cache = puntero_cache;
                 agregar_a_cache(pag_a_guardar, contenido_a_guardar, *pos_pag_en_cache, desplazamiento);
                 victima_encontrada = true;
+
+                actualizar_puntero_cache();
+                return;
             }
-            if (cache[puntero_cache].uso == 1) cache[puntero_cache].uso = 0;
-        
-            actualizar_puntero_cache();
+
+            // Dar segunda oportunidad a los que tienen uso = 1
+            if (cache[puntero_cache].uso == 1)
+                cache[puntero_cache].uso = 0;
+
+            actualizar_puntero_cache();  // avanzar siempre
+        }
+
+        // Si llegó hasta acá sin encontrar víctima, da otra vuelta
+        vueltas++;
+        if (vueltas > 2 * cfg_cpu->ENTRADAS_CACHE) {
+            // Por si hay error lógico, para no quedar en bucle infinito
+            log_error(logger_cpu, "No se encontró víctima en CLOCK-M modificado después de 2 vueltas");
+            exit(1);
         }
     }
 }
@@ -739,7 +762,10 @@ void guardar_contenido_en_cache(uint32_t* nro_pag, int* pos_pag_en_cache, char* 
 }
 
 void actualizar_puntero_cache(){
-    puntero_cache = (puntero_cache + 1) % cfg_cpu->ENTRADAS_CACHE;
+    if (puntero_cache < cfg_cpu->ENTRADAS_CACHE - 1) 
+        puntero_cache++;
+    else 
+        puntero_cache = 0;
 }
 
 void realizar_traduccion(uint32_t* nro_pag, uint32_t* marco_a_usar){
