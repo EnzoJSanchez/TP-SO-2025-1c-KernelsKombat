@@ -191,8 +191,8 @@ void pasar_execute_a_blocked(uint32_t pid)
     mover_procesos(lista_exec, lista_blocked, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_blocked), BLOCKED,pid);
 }
 
-void pasar_blocked_a_suspblocked(){
-    mover_procesos(lista_blocked, lista_suspblocked, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_susblocked), SUSPBLOCKED,PID_NO_ESPECIFICADO);
+void pasar_blocked_a_suspblocked(uint32_t pid){
+    mover_procesos(lista_blocked, lista_suspblocked, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_susblocked), SUSPBLOCKED,pid);
 }
 
 void pasar_blocked_a_suspready(){

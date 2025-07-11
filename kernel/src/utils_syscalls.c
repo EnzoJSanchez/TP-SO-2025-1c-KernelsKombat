@@ -31,7 +31,7 @@ void enviar_solicitud_espacio_a_memoria(t_pcb* pcb,int socket){
 }
 
 void enviar_notificacion_cambio_swap_a_memoria(t_pcb* pcb, int socket){
-    t_paquete* paquete_a_enviar=crear_paquete(PASAR_A_SWAP);
+    t_paquete* paquete_a_enviar=crear_paquete(SUSPENDER_PROCESO);
     agregar_a_paquete(paquete_a_enviar,&(pcb->pid),sizeof(uint32_t));
 
     agregar_a_paquete(paquete_a_enviar,&(pcb->tamanio_proceso),sizeof(uint32_t));
@@ -100,11 +100,11 @@ void* enviar_a_memoria_proceso_saliente(void* t){
    
    
     //espero respuesta de memoria;
-    //log_trace(logger_kernel, "## Espero rta de solicitud a memoria para finalizar proceso con PID %d",pcb->pid);
     int rta=recibir_resp_de_memoria_a_solicitud(fd_memoria);
     if(rta==FINALIZAR_PROCESO_RTA_OK){
-        log_trace(logger_kernel, "## Rta: FINALIZAR_PROCESO_RTA_OK de parte de memoria  %d",pcb->pid);
+        loguear_metricas(pcb);
         sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
+        sem_post(&(semaforos->sem_procesos_new));
     }
     else{
         log_trace(logger_kernel, "## MEMORIA no logro Finalizar el proceso %d",pcb->pid);

@@ -227,15 +227,20 @@ void memoria_atender_kernel(void *socket)
 		break;
 	case SUSPENDER_PROCESO:
 	{
-		uint32_t pid;
-		recv(fd_kernel, &pid, sizeof(uint32_t), MSG_WAITALL);
-		log_info(logger_memoria, "Solicitud de suspensión para PID %d", pid);
+		t_list *paquete_suspender_proceso = recibir_paquete(fd_kernel);
 
-		suspender_proceso(pid);
-		actualizar_metricas_proceso(pid,2);
+		uint32_t pid_suspender_proceso = *(uint32_t*)list_get(paquete_suspender_proceso, 0);
+
+		log_info(logger_memoria, "Solicitud de suspensión para PID %d", pid_suspender_proceso);
+
+		suspender_proceso(pid_suspender_proceso);
+		actualizar_metricas_proceso(pid_suspender_proceso,2);
+
+		t_paquete *paquete_confirmacion_suspender_proceso = crear_paquete(SUSPENSION_OK);
+		agregar_a_paquete(paquete_confirmacion_suspender_proceso, &pid_suspender_proceso, sizeof(uint32_t));
+		enviar_paquete(paquete_confirmacion_suspender_proceso, fd_kernel);
+		eliminar_paquete(paquete_confirmacion_suspender_proceso);
 		
-		response = SUSPENSION_OK;
-		send(fd_kernel, &response, sizeof(op_code), 0);
 		break;
 	}
 
