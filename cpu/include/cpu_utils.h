@@ -95,18 +95,18 @@ t_tlb busqueda_lineal_tlb(int* pos_pag);
 
 // Cache
 void iniciar_cache(void);
-void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int* entrada);
+void agregar_a_cache(uint32_t* pag_a_cachear, char* contenido, int entrada, uint32_t* desplazamiento);
 bool is_cache_hit(uint32_t* nro_pag, int* pos);
-bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache);
-void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
+bool is_cache_full(uint32_t* nro_pag, char* contenido, int* pos_pag_en_cache, uint32_t* desplazamiento);
+void reemplazar_en_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache, uint32_t* desplazamiento);
+void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache, uint32_t* desplazamiento);
+void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache, uint32_t* desplazamiento);
 void escribir_pag_en_cache(uint32_t* desplazamiento, char* valor_a_escribir, char* contenido);
 char* leer_pag_en_cache(uint32_t* desplazamiento, char* tamanio, char* contenido);
 void vaciar_cache(void);
 void reemplazar_contenido(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache);
-void volcar_contenido_cache(bool* victima_encontrada);
-void guardar_contenido_en_cache(uint32_t* nro_pag, int* pos_pag_en_cache, char* contenido);
+void volcar_contenido_cache();
+void guardar_contenido_en_cache(uint32_t* nro_pag, int* pos_pag_en_cache, char* contenido, uint32_t* desplazamiento);
 
 // Handshakes
 bool realizar_handshake_con_memoria(int socket_cliente);
@@ -172,5 +172,6 @@ void liberar_cpu(void);
 void liberar_sem_mutex(void);
 void liberar_configuracion(void);
 void actualizar_puntero_cache();
+void aplicar_retardo(int valor);
 
 #endif //CPU_UTILS_H
