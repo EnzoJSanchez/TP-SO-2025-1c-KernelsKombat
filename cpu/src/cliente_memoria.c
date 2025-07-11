@@ -36,7 +36,7 @@ void* atender_memoria(void *socket_mr) {
                 instr_a_ejecutar = instruccion_deserializar(lista_paquete_instruccion_rec, &code_num);
 
                 if (instr_a_ejecutar != NULL) {
-                    log_trace(logger_cpu, "EL código de instrucción es %d ",instr_a_ejecutar->id);
+                    // log_trace(logger_cpu, "EL código de instrucción es %d ",instr_a_ejecutar->id);
 
                     // Semáforo para el flujo del FETCH
                     sem_post(&sem_valor_instruccion);

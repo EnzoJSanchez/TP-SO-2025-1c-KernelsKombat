@@ -34,6 +34,10 @@ void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t ta
     paginas_en_swap = list_create();
 }
 
+delay_swap(){
+    usleep(cfg_memoria->RETARDO_SWAP * 1000);
+}
+
 void guardar_pagina_en_swap(uint32_t pid, uint32_t nro_pagina, void *contenido)
 {
     pthread_mutex_lock(&mutex_swap);
@@ -45,6 +49,7 @@ void guardar_pagina_en_swap(uint32_t pid, uint32_t nro_pagina, void *contenido)
             bitmap_swap[i] = true;
             // Guardar contenido en el archivo
             fseek(swap_file, i * tam_pagina, SEEK_SET);
+            delay_swap();
             fwrite(contenido, tam_pagina, 1, swap_file);
             fflush(swap_file);
             // Registrar el pid en la lista de páginas en swap
@@ -76,6 +81,7 @@ void *cargar_pagina_desde_swap(uint32_t pid, uint32_t nro_pagina)
             void *contenido = malloc(tam_pagina);
             // Leer contenido del archivo de swap, utilizando el offset para obtener la dirección fisica.
             fseek(swap_file, pag->frame_swap * tam_pagina, SEEK_SET);
+            delay_swap();
             fread(contenido, tam_pagina, 1, swap_file);
             pthread_mutex_unlock(&mutex_swap);  
             return contenido;
@@ -117,4 +123,5 @@ void close_swap()
     list_destroy_and_destroy_elements(paginas_en_swap, free);
 
     pthread_mutex_unlock(&mutex_swap);
+    sem_destroy(&mutex_swap);
 }

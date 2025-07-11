@@ -85,6 +85,10 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
     return 1;
 }
 
+static void delay_mem(void){
+    usleep(cfg_memoria->RETARDO_MEMORIA * 1000); 
+}
+
 int paginas_proceso(int tamanio_proceso)
 {
     if ((tamanio_proceso % cfg_memoria->TAM_PAGINA) == 0)
@@ -337,6 +341,8 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     }
 
     //leo la entrada actual, si es vacia devuelvo cualquier valor
+
+    delay_mem();
     void *entrada = contexto->tabla_actual->entrada[entrada_nivel];
     if (!entrada)
         return UINT32_MAX;
@@ -581,9 +587,11 @@ char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
     if((dir_fisica + tamanio) > cfg_memoria->TAM_MEMORIA)
         return NULL;
 
+
     char* contenido_leido = malloc(tamanio+1);
 
     pthread_mutex_lock(&mutex_memoria);
+    delay_mem();
 	memcpy(contenido_leido,((char*)memoria_usuario + dir_fisica), tamanio);
 	pthread_mutex_unlock(&mutex_memoria);
     contenido_leido[tamanio] = '\0';
@@ -592,12 +600,14 @@ char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
 
 bool escribir_contenido_memoria(t_mem_escritura* t_escritura) {
 
+
     if((t_escritura->dir_fisica + t_escritura->tamanio) > cfg_memoria->TAM_MEMORIA) {
         log_error(logger_memoria,"Se trato de escribir en una dirección inválida.");
         return 0;
     }
     
     pthread_mutex_lock(&mutex_memoria);
+    delay_mem();
 	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, t_escritura->tamanio);
     pthread_mutex_unlock(&mutex_memoria);
 

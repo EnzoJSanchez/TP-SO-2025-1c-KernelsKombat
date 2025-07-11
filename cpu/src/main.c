@@ -2,13 +2,16 @@
 
 int main(int argc, char *argv[])
 {
-    /*if (argc < 2) {
-        fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
-        return EXIT_FAILURE;
-    }
-    */
-    path_config = "config/cpu.config";//argv[0];
+    path_config = "config/cpu1.config";//argv[0];
     cpu_nombre = "CPU";//argv[1];
+
+    if (argc > 1) {
+        cpu_nombre = argv[1];
+    }
+
+    if (argc > 2) {
+        path_config = argv[2];
+    }
 
     
     if (!init(path_config) || !cargar_configuracion(path_config))
