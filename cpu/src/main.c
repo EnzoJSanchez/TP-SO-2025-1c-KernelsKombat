@@ -5,11 +5,28 @@ int main(int argc, char *argv[])
     /*if (argc < 2) {
         fprintf(stderr, "Uso: %s <nombre_cpu>\n", argv[0]);
         return EXIT_FAILURE;
-    }
-    */
+    }*/
+    
     path_config = "config/cpu.config";//argv[0];
     cpu_nombre = "CPU";//argv[1];
 
+    if(argc >= 2)
+        cpu_nombre = argv[1];
+    
+    if(argc >= 3) {
+        char* nombre_archivo = argv[2];
+        char* prefijo = "config/";
+        int longitud_total = strlen(prefijo) + strlen(nombre_archivo) + 1;
+
+        char* path_config = malloc(longitud_total);
+        if (path_config == NULL) {
+            perror("malloc");
+            return 1;
+        }
+
+        strcpy(path_config, prefijo);
+        strcat(path_config, nombre_archivo);
+    }
     
     if (!init(path_config) || !cargar_configuracion(path_config))
     {
