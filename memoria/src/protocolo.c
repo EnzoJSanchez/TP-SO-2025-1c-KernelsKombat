@@ -67,7 +67,6 @@ void memoria_atender_cpu(void *socket)
 
 			enviar_instruccion(instruccion, fd_cpu);
 			actualizar_metricas_proceso(solicitud->pid, 1);
-			free(instruccion);
 			break;
 		case SOLICITUD_ENTRADA_TP:
 		{
