@@ -25,7 +25,7 @@ void* atender_memoria(void *socket_mr) {
                 // Recibo el código de operación
                 int code_num = 0;
 
-                log_trace(logger_cpu, "Se recibe instrucción de memoria");
+                // log_trace(logger_cpu, "Se recibe instrucción de memoria");
                 t_list* lista_paquete_instruccion_rec = recibir_paquete_instruccion(socket_memoria_server, &code_num);
                 
                 // Liberar instr_a_ejecutar anterior antes de asignar uno nuevo

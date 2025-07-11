@@ -90,6 +90,7 @@ bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb);
 void agregar_a_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar, int* entrada);
 bool is_tlb_full(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar);
 void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar);
+void ejecutar_algoritmo_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar);
 void vaciar_tlb(void);
 t_tlb busqueda_lineal_tlb(int* pos_pag);
 

@@ -469,7 +469,7 @@ bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb){
 bool is_tlb_full(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar){
     bool entrada_encontrada = false;
     int entrada = 0;
-    while (!entrada_encontrada) {
+    while (!entrada_encontrada && entrada < cfg_cpu->ENTRADAS_TLB) {
         if (tlb[entrada].validez == 0){
             log_trace(logger_cpu, "Agrego página %d a TLB", *pag_a_guardar);
             agregar_a_tlb(pag_a_guardar, marco_a_guardar, &entrada);
@@ -495,12 +495,30 @@ void guardar_marco_en_tlb(uint32_t* nro_pag){
 }
 
 void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar){
-    // Buscar página a reemplazar
+    if(strcmp(cfg_cpu->REEMPLAZO_TLB, "FIFO") == 0) return ejecutar_algoritmo_tlb(pag_a_guardar, marco_a_guardar);
+    if(strcmp(cfg_cpu->REEMPLAZO_TLB, "LRU") == 0) return ejecutar_algoritmo_tlb(pag_a_guardar, marco_a_guardar);
+    
+    log_warning(logger_cpu, "Algoritmo de reemplazo desconocido");
+}
+
+void ejecutar_algoritmo_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar){
     int pos_pag;
     t_tlb pag_a_reemplazar = busqueda_lineal_tlb(&pos_pag);
     log_trace(logger_cpu, "Remplazo de página %d por página %d en TLB", pag_a_reemplazar.pagina, *pag_a_guardar);
     agregar_a_tlb(pag_a_guardar, marco_a_guardar, &pos_pag);
     return;
+}
+
+t_tlb busqueda_lineal_tlb(int* pos_pag){
+    t_tlb pag_a_reemplazar = tlb[0];
+    *pos_pag = 0;
+    for (int i = 1; i < cfg_cpu->ENTRADAS_TLB; i++){
+        if (tlb[i].instante < pag_a_reemplazar.instante){
+            pag_a_reemplazar = tlb[i];
+            *pos_pag = i;
+        }
+    } 
+    return pag_a_reemplazar;
 }
 
 void vaciar_tlb(void){
@@ -510,17 +528,6 @@ void vaciar_tlb(void){
     // log_trace(logger_cpu, "TLB vaciada con éxito");
 }
 
-t_tlb busqueda_lineal_tlb(int* pos_pag){
-    t_tlb pag_a_reemplazar = tlb[0];
-    *pos_pag = 0;
-    for (int i = 1; i < cfg_cpu->ENTRADAS_TLB; i++){
-        if (tlb[i].instante > pag_a_reemplazar.instante){
-            pag_a_reemplazar = tlb[i];
-            *pos_pag = i;
-        }
-    } 
-    return pag_a_reemplazar;
-}
 
 // CACHE
 void iniciar_cache(void){
@@ -547,11 +554,11 @@ bool is_cache_hit(uint32_t* nro_pag, int* pos){
     for (int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
         if (cache[i].validez == 1 && cache[i].pagina == *nro_pag){
             *pos = i;
-            log_info(logger_cpu, "## PID: %u - Cache Hit - Pagina: %u", proceso_actual->pid, *nro_pag);
+            log_info(logger_cpu, "PID: %u - Cache Hit - Pagina: %u", proceso_actual->pid, *nro_pag);
             return true;
         }
     }
-    log_info(logger_cpu, "## PID: %u - Cache Miss - Pagina: %u", proceso_actual->pid, *nro_pag);
+    log_info(logger_cpu, "PID: %u - Cache Miss - Pagina: %u", proceso_actual->pid, *nro_pag);
     return false;
 }
 
