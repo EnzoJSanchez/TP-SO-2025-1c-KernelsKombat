@@ -24,14 +24,14 @@ void memory_dump(uint32_t pid)
     uint32_t* pid_arg = malloc(sizeof(uint32_t));
     *pid_arg = pid;
 
-    int resultado = pthread_create(&hilo_dump,NULL,atender_dump_memory,pid_arg);
+    pthread_create(&hilo_dump,NULL,atender_dump_memory,pid_arg);
     pthread_detach(hilo_dump);
 }
 
 void* atender_dump_memory(void* arg){
     uint32_t pid = *((uint32_t*)arg);
     free(arg);
-
+    ajustar_estimacion(pid);
     pasar_execute_a_blocked(pid);
     sem_post(&(semaforos->conexion_memoria_dump));
 
@@ -94,16 +94,13 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
     else{
         t_pcb* pcb= buscar_en_lista(lista_exec,pid,&(semaforos->mutex_lista_exec));
         actualizar_pc(pid,pc);
-
+        
+        ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
         sem_post(&(semaforos->espacio_en_cpu));
         
         agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
         log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
-
-        sem_wait(&(semaforos->mutex_lista_espera_io));
-        t_pcb* pcb_io = list_get(io->lista_procesos_bloqueados,0);
-        sem_post(&(semaforos->mutex_lista_espera_io));
 
         enviar_solicitud_io(pid,tiempo,io->socket);
 

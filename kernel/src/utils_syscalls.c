@@ -10,6 +10,7 @@ t_pcb* crear_pcb(int tam_proceso,char* archivo_instrucciones) {
     pcb->tiempo_restante = 0.0;
     pcb->pid=contador_pid;
     pcb->pc = 0;
+    pcb->tiempo_cpu = 0;
     contador_pid++;
     pcb->cronometro_estado = temporal_create();
     pcb->ruta_pseudocodigo=strdup(archivo_instrucciones);
@@ -52,7 +53,8 @@ void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar){
     t_cpu* cpu_a_usar = conseguir_cpu_libre();
     if (cpu_a_usar == NULL) return;
     asignar_proceso_a_cpu(cpu_a_usar, &pcb_a_ejecutar->pid);
-
+    
+    pcb_a_ejecutar->tiempo_cpu = get_tiempo_actual();
     t_paquete * paquete=crear_paquete(PROCESO_EJECUTAR);
     uint32_t valor_pid=(uint32_t)(pcb_a_ejecutar->pid);
     uint32_t pc=(uint32_t)(pcb_a_ejecutar->pc);

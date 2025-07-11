@@ -71,7 +71,8 @@ typedef struct{
     uint32_t tamanio_proceso;
     char* ruta_pseudocodigo;
     double estimacion_rafaga;
-    double tiempo_restante;
+    uint64_t tiempo_restante;
+    uint64_t tiempo_cpu;
 }t_pcb;
 
 typedef struct {
@@ -186,6 +187,7 @@ void pasar_new_a_ready();
 void pasar_ready_a_exit();
 void pasar_new_a_exit();
 void inicializar_semaforos();
+uint64_t get_tiempo_actual();
 void pasar_ready_a_execute();
 void pasar_execute_a_ready();
 void pasar_blocked_a_suspblocked(uint32_t);
@@ -240,4 +242,7 @@ void asignar_proceso_a_cpu(t_cpu* cpu_a_actualizar, uint32_t* pid);
 void actualizar_pc(uint32_t , uint32_t);
 void* conseguir_cpu_libre(void);
 void liberar_cpu(uint32_t* pid_param);
+void ajustar_estimacion(uint32_t pid);
+void ordenar_cola_ready_sjf();
+void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado, uint32_t pid);
 #endif /* KERNEL_H_ */
