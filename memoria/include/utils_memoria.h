@@ -25,5 +25,8 @@ uint32_t deserializar_finalizar_proceso(t_list*);
 t_mem_lectura* deserializar_lectura_memoria(t_paquete*);
 t_mem_escritura* deserializar_escritura_memoria(t_paquete*);
 void enviar_respuesta_memoria(int,char*,op_code);
+void destruir_lista_instrucciones(void);
+void liberar_instrucciones_proceso(uint32_t pid);
+static void destruir_instruccion(void *elem);
 
 #endif 

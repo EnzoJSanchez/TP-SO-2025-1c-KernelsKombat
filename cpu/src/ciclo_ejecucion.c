@@ -19,7 +19,7 @@ void* ejecutar_ciclo_de_instrucciones(void)
             execute(inst, tipo_inst, proceso_actual, socket_memoria, socket_kernel_dispatch, socket_kernel_interrupt);
 
             if (tipo_inst != EXIT && tipo_inst != GOTO) {
-                proceso_actual->pc += 1;
+                actualizar_program_counter();
             }
 
             if (es_syscall_bloqueante(tipo_inst) || tipo_inst == EXIT){

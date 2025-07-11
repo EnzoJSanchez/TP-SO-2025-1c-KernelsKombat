@@ -1,6 +1,7 @@
 #include "../include/memoria_usuario.h"
 #include "../include/init_memoria.h"
 #include "../include/swap.h"
+#include "../include/utils_memoria.h"
 
 #define LONGITUD_MAX_LINEA 256
 
@@ -523,8 +524,9 @@ void desuspender_proceso(uint32_t pid) {
 void finalizar_proceso(uint32_t pid) {
 
     liberar_marcos_proceso(pid);
-    //liberar_tablas_proceso(pid); Rompe al finalizar un proceso. Arreglar.
+    liberar_tablas_proceso(pid);
     liberar_paginas_swap(pid);
+    liberar_instrucciones_proceso(pid);
 
     return;
 }
@@ -622,4 +624,18 @@ bool escribir_contenido_memoria(t_mem_escritura* t_escritura) {
     pthread_mutex_unlock(&mutex_memoria);
 
     return 1;
+}
+
+void close_memoria(void)
+{
+    close_swap();
+    destruir_lista_instrucciones();
+
+    list_destroy_and_destroy_elements(bitmap_marcos, free);
+    list_destroy_and_destroy_elements(procesos_con_tablas, free);
+    dictionary_destroy_and_destroy_elements(contexto_tp, free);
+
+    pthread_mutex_destroy(&mutex_swap);
+    pthread_mutex_destroy(&mutex_memoria);
+    pthread_mutex_destroy(&mutex_contexto_tp);
 }
