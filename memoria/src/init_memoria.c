@@ -1,4 +1,7 @@
 #include "../include/init_memoria.h"
+#include "../include/swap.h"
+#include "../include/main.h"
+#include "../include/memoria_usuario.h"
 
 t_log *logger_memoria;
 t_config_memoria *cfg_memoria;
@@ -134,7 +137,7 @@ int inicializar_memoria() {
 
 void cerrar_programa()
 {
-
+    close_memoria();
     log_trace(logger_memoria, "TERMINADA_LA_CONFIG");
     log_trace(logger_memoria, "TERMINANDO_EL_LOG");
     log_destroy(logger_memoria);

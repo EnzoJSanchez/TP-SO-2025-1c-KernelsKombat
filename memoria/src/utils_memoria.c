@@ -185,34 +185,31 @@ void enviar_instruccion(t_instruccion* instruccion,int socket_cpu) {
 	eliminar_paquete(paquete_instruccion);
 }
 
-/*
-void enviar_instruccion(t_instruccion* proxima_instruccion ,int socket_cpu) {
-    t_paquete* paquete_instruccion;
- 
-    paquete_instruccion = crear_paquete(SOLICITUD_INSTRUCCION_RTA);
-
-    agregar_a_paquete(paquete_instruccion, proxima_instruccion,  strlen(proxima_instruccion));          
-    
-    enviar_paquete(paquete_instruccion, socket_cpu);   
-    log_trace(logger_memoria,"Instruccion enviada %s\n", proxima_instruccion); 
-    log_trace(logger_memoria,"LONGITUD DE LA INSTRUCCION: %d\n", strlen(proxima_instruccion));
-    eliminar_paquete(paquete_instruccion);
+static void destruir_instruccion(void *elem)
+{
+    t_instruccion *ins = (t_instruccion *) elem;
+    for (int i = 0; i < 2; i++)
+        if (ins->parametro[i] != NULL)
+            free(ins->parametro[i]);
+			free(ins);
 }
-*/
 
-/*
-t_instruccion* deserializar_instruccion(t_buffer* buffer) {
-	t_instruccion* instruccion = malloc(sizeof(t_instruccion));
+void liberar_instrucciones_proceso(uint32_t pid)
+{
 
-	void* stream = buffer->stream;
+    for (int idx = list_size(instrucciones) - 1; idx >= 0; idx--)
+    {
+        t_instruccion *ins = list_get(instrucciones, idx);
 
-    memcpy(&(instruccion->pid), stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
+        if (ins->pid == pid)
+        {
+            list_remove(instrucciones, idx);
+            destruir_instruccion(ins);   
+        }
+    }
+}
 
-	memcpy(&(instruccion->nro_instruccion), stream, sizeof(uint32_t));
-	stream += sizeof(uint32_t);
-
-	memcpy(&(instruccion->codigo_instruccion), stream, sizeof(uint32_t));
-	stream += sizeof(uint32_t);
-
-}*/
+void destruir_lista_instrucciones(void)
+{
+    list_destroy_and_destroy_elements(instrucciones, destruir_instruccion);
+}
