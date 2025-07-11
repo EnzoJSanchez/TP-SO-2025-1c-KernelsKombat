@@ -1,11 +1,11 @@
 #include "../include/swap.h"
+#include "../include/init_memoria.h"
 
 static FILE *swap_file;           // Archivo de swap, que usa funciones de archivos.
 static bool *bitmap_swap;         // Bitmap para controlar frames ocupados en swap
 static t_list *paginas_en_swap;   // Lista de páginas en swap, para llevar un registro de qué PID y página están en qué frame
 static uint32_t tam_pagina;       // Tamaño de cada página en bytes
 static uint32_t cant_frames_swap; // Cantidad de frames disponibles en swap
-pthread_mutex_t mutex_swap;
 
 void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t tam_pag)
 {
@@ -34,7 +34,7 @@ void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t ta
     paginas_en_swap = list_create();
 }
 
-delay_swap(){
+static void delay_swap(void){
     usleep(cfg_memoria->RETARDO_SWAP * 1000);
 }
 
@@ -123,5 +123,4 @@ void close_swap()
     list_destroy_and_destroy_elements(paginas_en_swap, free);
 
     pthread_mutex_unlock(&mutex_swap);
-    sem_destroy(&mutex_swap);
 }

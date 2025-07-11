@@ -72,9 +72,10 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
 
         for (i; i < 2; i++)
             instruccion->parametro[i] = NULL;
-
+        
+        pthread_mutex_lock(&mutex_lista);
         list_add(instrucciones, instruccion);
-
+        pthread_mutex_unlock(&mutex_lista);
         loggear_instruccion(instruccion);
 
         index++;
@@ -176,6 +177,8 @@ bool hay_espacio_disponible(t_m_crear_proceso *valores_proceso)
 
 uint32_t asignar_marco(t_pagina *pagina)
 {
+    pthread_mutex_unlock(&mutex_lista);
+
     t_list_iterator *i_marcos = list_iterator_create(bitmap_marcos);
     t_marco *marco;
     uint32_t nro_marco = -1;
@@ -195,6 +198,8 @@ uint32_t asignar_marco(t_pagina *pagina)
     }
 
     list_iterator_destroy(i_marcos);
+    pthread_mutex_unlock(&mutex_lista);
+
 
     return nro_marco;
 }
@@ -307,6 +312,7 @@ t_tabla_paginas *obtener_tabla_raiz(uint32_t pid)
 uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel_actual)
 {
 
+    pthread_mutex_lock(&mutex_contexto_tp);
     if (!contexto_tp)
         contexto_tp = dictionary_create();
 
@@ -351,12 +357,14 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
         t_pagina *pag = (t_pagina *)entrada;
         dictionary_remove_and_destroy(contexto_tp, key, free);   //libero memoria del diccionario
-        return pag->marco;          /* cabe en 32 bits, se envía en 64 bits */
+        pthread_mutex_unlock(&mutex_contexto_tp);
+        return pag->marco;         
     }
 
     // y sino, avanzo al siguiente nivel, ya que es tabla intermedia.
     contexto->tabla_actual = (t_tabla_paginas *)entrada;       
     contexto->nivel_actual = nivel_actual + 1;
+    pthread_mutex_unlock(&mutex_contexto_tp);
     return 1;           
 }
 
@@ -472,7 +480,9 @@ bool inicializar_proceso(t_m_crear_proceso *val)
     t_proceso_memoria_tabla *entrada = malloc(sizeof(*entrada));
     entrada->pid = val->pid;
     entrada->tabla_raiz = tabla_raiz;
+    pthread_mutex_lock(&mutex_lista);
     list_add(procesos_con_tablas, entrada);
+    pthread_mutex_unlock(&mutex_lista);
 
     crear_metricas_al_proceso(val->pid);
 

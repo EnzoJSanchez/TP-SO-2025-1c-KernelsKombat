@@ -7,7 +7,11 @@ void* memoria_usuario;
 t_list* bitmap_marcos;
 t_list* procesos_con_tablas = NULL;
 t_list* metricas_procesos;
-pthread_mutex_t mutex_memoria;
+pthread_mutex_t mutex_memoria = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_contexto_tp = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_lista = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_swap = PTHREAD_MUTEX_INITIALIZER;
+
 
 
 void crear_memoria_usuario(int tam_memoria) {
