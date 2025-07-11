@@ -993,6 +993,7 @@ void liberar_memoria()
     // Liberar variables
     if (contenido_recibido != NULL) liberar_variable(contenido_recibido);
     if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
+    free(path_config);
     free(proceso_actual);
     // Liberar config y logger(declarados en init_cpu)
     cerrar_programa();
