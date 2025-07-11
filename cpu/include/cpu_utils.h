@@ -161,6 +161,7 @@ extern int puntero_cache;
 extern uint32_t marco_pedido_a_mem;
 extern char* valor_leido_en_memoria;
 extern bool apagar_cpu;
+extern bool es_contenido_leido;
 // Utils
 op_code str_to_op_code(int* code_num);
 void devolver_proceso_a_kernel();

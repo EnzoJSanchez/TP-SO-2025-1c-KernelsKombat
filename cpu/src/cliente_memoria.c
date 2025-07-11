@@ -110,6 +110,8 @@ void* atender_memoria(void *socket_mr) {
                 memcpy(valor_leido_en_memoria, (char*) list_get(lista_paquete_leer_en_memoria, 1), tam_valor);
                 valor_leido_en_memoria[tam_valor] = '\0';
 
+                es_contenido_leido = true;
+
                 log_trace(logger_cpu, "Valor leido: %s", valor_leido_en_memoria);
                 sem_post(&sem_leer_en_memoria);
                 list_destroy_and_destroy_elements(lista_paquete_leer_en_memoria,free);

@@ -21,7 +21,7 @@ int puntero_cache = 0;
 uint32_t marco_pedido_a_mem = 0;
 char* valor_leido_en_memoria = NULL;
 bool apagar_cpu = false;
-
+bool es_contenido_leido = false;
 
 //////////////////////////////////////// CICLO DE INSTRUCCIÓN //////////////////////////////////////////
 
@@ -591,8 +591,8 @@ void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int pos
     cache[pos_pag_en_cache].pagina = *pag_a_guardar;
     cache[pos_pag_en_cache].validez = 1;
     cache[pos_pag_en_cache].uso = 1;
-    cache[pos_pag_en_cache].modificado = 1; //chequear esto para cuando se escribe lo que viene de memoria
-    log_trace(logger_cpu, "EL contenido a guardar es: %s, largo contenido: %zu, la posicion: %d, desplazamiento: %d", contenido_a_guardar,len, pos_pag_en_cache, *desplazamiento);
+    
+    // log_trace(logger_cpu, "EL contenido a guardar es: %s, largo contenido: %zu, la posicion: %d, desplazamiento: %d", contenido_a_guardar,len, pos_pag_en_cache, *desplazamiento);
 
     // Reseteo contenido
     memset(cache[pos_pag_en_cache].contenido, 0, tam_pag);
@@ -601,6 +601,14 @@ void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int pos
     memcpy(cache[pos_pag_en_cache].contenido + *desplazamiento, contenido_a_guardar, len);
     
     log_info(logger_cpu, "PID: %u - Cache Add - Pagina: %u en posición %d", proceso_actual->pid, *pag_a_guardar, pos_pag_en_cache);
+
+    // Poner modificado a 1, excepto cuando se guarda en cache contenido que viene de memoria
+    if (es_contenido_leido) {
+        es_contenido_leido = false;
+        return;
+    } 
+    
+    cache[pos_pag_en_cache].modificado = 1;
 }
 
 void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache, uint32_t* desplazamiento){
@@ -694,6 +702,7 @@ void vaciar_cache(void){
             sem_wait(&sem_escribir_en_memoria);
             free(contenido_a_pasar);
         }
+        cache[i].modificado = 0;
         cache[i].validez = 0;
         cache[i].uso = 0;
     }
@@ -766,7 +775,7 @@ void escribir_en_memoria(uint32_t* dir_fi, void* param){
     agregar_a_paquete(paquete_escribir_en_memoria, &tam_datos,  sizeof(uint32_t));
     agregar_a_paquete(paquete_escribir_en_memoria, datos,  tam_datos);    
     enviar_paquete(paquete_escribir_en_memoria, socket_memoria);
-    log_trace(logger_cpu, "Se envian los datos: pid: %d, direccion fisica: %d, tam_datos: %d, datos: %s", proceso_actual->pid, *dir_fi, tam_datos, datos);
+    log_trace(logger_cpu, "Se envian los datos %s a memoria", datos);
     eliminar_paquete(paquete_escribir_en_memoria);
 }
 
@@ -854,8 +863,14 @@ void cortar_ciclo(void){
 }
 
 void liberar_cpu(void){
-    if (cache_habilitada) vaciar_cache();
-    if (tlb_habilitada) vaciar_tlb();
+    if (cache_habilitada) {
+        log_trace(logger_cpu, "Vaciando CACHE");
+        vaciar_cache();
+    }
+    if (tlb_habilitada){
+        log_trace(logger_cpu, "Vaciando TLB");
+        vaciar_tlb();
+    }
 }
 
 

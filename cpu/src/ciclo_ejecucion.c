@@ -8,7 +8,7 @@ void* ejecutar_ciclo_de_instrucciones(void)
         if (apagar_cpu) return NULL;
         while(!fin_ciclo){
             
-            log_trace(logger_cpu, "Inicio etapa Fetch: PC=%d", proceso_actual->pc);
+            // log_trace(logger_cpu, "Inicio etapa Fetch: PC=%d", proceso_actual->pc);
             instr_t *inst = fetch(socket_memoria, proceso_actual);
 
             op_code tipo_inst;
