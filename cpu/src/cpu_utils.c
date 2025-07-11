@@ -215,7 +215,9 @@ void operar_en_memoria(uint32_t* dir_fisica_result, uint32_t* nro_pag, uint32_t*
 void goto_inst(char *valor, t_proceso* proceso, int conexion){
     uint32_t valor_num = (uint32_t) strtoul(valor, NULL, 10);
     // log_trace(logger_cpu, "Muevo el PC de %d a %d", proceso->pc, valor_num);
+    pthread_mutex_lock(&mutex_proceso_actual);
     proceso_actual->pc = valor_num;
+    pthread_mutex_unlock(&mutex_proceso_actual);
     return;
 }
 
@@ -872,6 +874,12 @@ void limpiarCadena(char* cadena) {
 
     // Copiar la cadena limpia de vuelta a la cadena original
     strcpy(cadena, cadenaLimpia);
+}
+
+void actualizar_program_counter(void){
+    pthread_mutex_lock(&mutex_proceso_actual);
+    proceso_actual->pc += 1;
+    pthread_mutex_unlock(&mutex_proceso_actual);
 }
 
 void liberar_variable(char* var){

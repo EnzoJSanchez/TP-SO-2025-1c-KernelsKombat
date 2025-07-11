@@ -175,5 +175,5 @@ void liberar_sem_mutex(void);
 void liberar_configuracion(void);
 void actualizar_puntero_cache();
 void aplicar_retardo(int valor);
-
+void actualizar_program_counter(void);
 #endif //CPU_UTILS_H
