@@ -18,7 +18,7 @@ int main(int argc, char *argv[])
         char* prefijo = "config/";
         int longitud_total = strlen(prefijo) + strlen(nombre_archivo) + 1;
 
-        char* path_config = malloc(longitud_total);
+        path_config = malloc(longitud_total);
         if (path_config == NULL) {
             perror("malloc");
             return 1;
@@ -35,6 +35,8 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+    if(argc >= 3) free(path_config);
+    
     inicializar_estructuras();
 
     log_trace(logger_cpu, "Iniciando %s", cpu_nombre);
@@ -66,9 +68,9 @@ int main(int argc, char *argv[])
     pthread_create(&hilo_ciclo_de_instruccion, NULL, ejecutar_ciclo_de_instrucciones, NULL);
 
 
-    pthread_detach(hilo_memoria);
-    pthread_detach(hilo_cliente_dispatch);
-    pthread_detach(hilo_cliente_interrupt);
+    pthread_join(hilo_memoria, NULL);
+    pthread_join(hilo_cliente_dispatch, NULL);
+    pthread_join(hilo_cliente_interrupt, NULL);
     pthread_join(hilo_ciclo_de_instruccion, NULL);
     liberar_memoria();
 }

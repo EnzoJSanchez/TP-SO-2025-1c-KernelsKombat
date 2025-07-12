@@ -67,6 +67,7 @@ void memoria_atender_cpu(void *socket)
 
 			enviar_instruccion(instruccion, fd_cpu);
 			actualizar_metricas_proceso(solicitud->pid, 1);
+			free(solicitud);
 			break;
 		case SOLICITUD_ENTRADA_TP:
 		{
@@ -145,6 +146,7 @@ void memoria_atender_cpu(void *socket)
 			// log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 			break;
 		}
+		list_destroy_and_destroy_elements(paquete, free);
 	}
 }
 
@@ -199,9 +201,9 @@ void memoria_atender_kernel(void *socket)
 				enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_OK);
 			}
 		}
-
+		free(iniciar_proceso->archivo_pseudocodigo);
 		free(iniciar_proceso);
-		// list_destroy_and_destroy_elements(valores_pcb, free); //TODO: Rompe esto
+		list_destroy_and_destroy_elements(valores_pcb, free); //TODO: Rompe esto
 		break;
 	case FINALIZAR_PROCESO:
 		log_trace(logger_memoria, "Se recibió solicitud para finalizar proceso \n");
@@ -246,6 +248,7 @@ void memoria_atender_kernel(void *socket)
 		agregar_a_paquete(paquete_confirmacion_suspender_proceso, &pid_suspender_proceso, sizeof(uint32_t));
 		enviar_paquete(paquete_confirmacion_suspender_proceso, fd_kernel);
 		eliminar_paquete(paquete_confirmacion_suspender_proceso);
+		list_destroy_and_destroy_elements(paquete_suspender_proceso, free);
 
 		break;
 	}
@@ -302,7 +305,6 @@ void memoria_atender_kernel(void *socket)
 			log_trace(logger_memoria, "Memory dump realizado con éxito para PID %d", pid);
 		else
 			log_error(logger_memoria, "Falló el memory dump para PID %d", pid);
-
 		break;
 	}
 

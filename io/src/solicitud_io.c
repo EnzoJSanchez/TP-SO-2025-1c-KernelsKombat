@@ -37,7 +37,7 @@ void *atender_kernel(void *arg)
             usleep(tiempo * 1000); // usleep recibe microsegundos
 
             enviar_rta_solicitud(pid, socket_kernel);
-            list_destroy(params); 
+            list_destroy_and_destroy_elements(params, free); 
             break;
         }
 

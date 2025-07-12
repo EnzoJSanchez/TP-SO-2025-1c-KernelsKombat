@@ -126,7 +126,7 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
 
 void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 
-	log_trace(logger_memoria, "param[0] addr: %p", instruccion->parametro[0]);
+	// log_trace(logger_memoria, "param[0] addr: %p", instruccion->parametro[0]);
 	if(instruccion->parametro[0] == NULL)
 		instruccion->tam_par_uno = 0;
 	else

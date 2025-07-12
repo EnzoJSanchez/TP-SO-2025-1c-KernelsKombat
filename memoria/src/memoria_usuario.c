@@ -36,6 +36,7 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
 
     if (file == NULL) {
         log_error(logger_memoria,"Error al abrir el archivo de instrucciones.");
+        free(path);
         return 0;
     }
 
@@ -81,7 +82,7 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
 
         index++;
     }
-
+    free(path);
     fclose(file);
 
     return 1;
