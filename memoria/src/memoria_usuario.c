@@ -472,15 +472,6 @@ void crear_metricas_al_proceso(uint32_t pid) {
     return;
 }
 
-uint32_t obtener_tamanio_proceso(uint32_t pid)
-{
-    for (int i = 0; i < list_size(procesos_con_tablas); i++) {
-        t_proceso_memoria_tabla *e = list_get(procesos_con_tablas, i);
-        if (e->pid == pid) return e->tamanio_original;
-    }
-    return 0;   /* debería no ocurrir */
-}
-
 bool inicializar_proceso(t_m_crear_proceso *val)
 {
     if (!levantar_instrucciones(val))
@@ -493,9 +484,7 @@ bool inicializar_proceso(t_m_crear_proceso *val)
     //los agrego a la lista de procesos con tablas en memoria
     t_proceso_memoria_tabla *entrada = malloc(sizeof(*entrada));
     entrada->pid = val->pid;
-    entrada->tamanio_original = val->tamanio_proceso;
     entrada->tabla_raiz = tabla_raiz;
-    
     pthread_mutex_lock(&mutex_lista);
     list_add(procesos_con_tablas, entrada);
     pthread_mutex_unlock(&mutex_lista);

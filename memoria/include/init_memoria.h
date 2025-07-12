@@ -66,7 +66,6 @@ typedef struct {
 // este struct define la tabla por cada proceso que va a estar siempre en memoria
 typedef struct {
     uint32_t pid;
-    uint32_t tamanio_original;
     t_tabla_paginas* tabla_raiz;
 } t_proceso_memoria_tabla;
 
