@@ -101,7 +101,7 @@ int conectar_a_memoria()
 }
 
 void iniciar_conexiones(){
-    servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel","127.0.0.1","8003");
+    servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel (IO)","",config_kernel->puerto_io);
 
     pthread_t hilo_esperar_enter;
     pthread_create(&hilo_esperar_enter, NULL, esperar_enter_para_inicio, NULL);
@@ -118,11 +118,9 @@ void generar_conexiones_a_cpu()
     pthread_t conexion_cpu_interrupt_hilo;
     //log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
 
-    log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
-
     // Incio servidor dispatch
     fd_server_dispatch = iniciar_servidor(
-        logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
+        logger_kernel, "SERVER CPU DISPATCH","",config_kernel->puerto_dispatch);
     if (fd_server_dispatch == 0){
         log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
         return;
@@ -132,7 +130,7 @@ void generar_conexiones_a_cpu()
     pthread_detach(conexion_cpu_dispatch_hilo);
 
     // Inicio servidor interrupt
-    fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
+    fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT","", config_kernel->puerto_interrupt);
     if (fd_server_interrupt == 0){
         log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
         return;

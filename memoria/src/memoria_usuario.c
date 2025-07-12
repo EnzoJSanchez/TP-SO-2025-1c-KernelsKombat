@@ -78,10 +78,13 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
         pthread_mutex_lock(&mutex_lista);
         list_add(instrucciones, instruccion);
         pthread_mutex_unlock(&mutex_lista);
-        loggear_instruccion(instruccion);
+        //loggear_instruccion(instruccion);
 
         index++;
     }
+
+    log_info(logger_memoria,"Instrucciones leidas correctamente.");
+
     free(path);
     fclose(file);
 
