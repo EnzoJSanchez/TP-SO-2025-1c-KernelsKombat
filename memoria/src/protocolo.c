@@ -112,12 +112,12 @@ void memoria_atender_cpu(void *socket)
 				enviar_respuesta_memoria(fd_cpu, contenido_leido, LEER_EN_MEMORIA_RTA_ERROR);
 			else
 			{
-				log_info("## PID: %u - Lectura - Dir. Física: %u - Tamaño: %u - Contenido leido: %s",t_mem_lectura->pid,t_mem_lectura->dir_fisica,t_mem_lectura->tamanio,contenido_leido);
+				log_info(logger_memoria,"## PID: %u - Lectura - Dir. Física: %u - Tamaño: %u",t_mem_lectura->pid,t_mem_lectura->dir_fisica,t_mem_lectura->tamanio);
 				actualizar_metricas_proceso(t_mem_lectura->pid, 4);
 				enviar_respuesta_memoria(fd_cpu, contenido_leido, LEER_EN_MEMORIA_RTA_OK);
 			}
 			free(t_mem_lectura);
-			free(contenido_leido);
+			//free(contenido_leido);
 			break;
 		case ESCRIBIR_EN_MEMORIA:
 			t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
@@ -133,7 +133,7 @@ void memoria_atender_cpu(void *socket)
 				enviar_respuesta_escribir_memoria(fd_cpu, ESCRIBIR_EN_MEMORIA_RTA_OK);
 			}
 
-			log_info("## PID: %u - Escritura - Dir. Física: %u - Tamaño: %u - Contenido leido: %s",t_mem_lectura->pid,t_mem_lectura->dir_fisica,t_mem_lectura->tamanio,contenido_leido);
+			log_info(logger_memoria,"## PID: %u - Escritura - Dir. Física: %u - Tamaño: %u",contenido->pid,contenido->dir_fisica,contenido->tamanio);
 
 			free(contenido);
 			break;
