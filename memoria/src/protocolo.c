@@ -116,7 +116,8 @@ void memoria_atender_cpu(void *socket)
 				actualizar_metricas_proceso(t_mem_lectura->pid, 4);
 				enviar_respuesta_memoria(fd_cpu, contenido_leido, LEER_EN_MEMORIA_RTA_OK);
 			}
-
+			free(t_mem_lectura);
+			free(contenido_leido);
 			break;
 		case ESCRIBIR_EN_MEMORIA:
 			t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
@@ -134,6 +135,7 @@ void memoria_atender_cpu(void *socket)
 
 			log_info("## PID: %u - Escritura - Dir. Física: %u - Tamaño: %u - Contenido leido: %s",t_mem_lectura->pid,t_mem_lectura->dir_fisica,t_mem_lectura->tamanio,contenido_leido);
 
+			free(contenido);
 			break;
 		case -1:
 			log_error(logger_memoria, "CPU se desconecto. Terminando servidor.\n");
