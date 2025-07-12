@@ -117,9 +117,9 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
     t_proceso_memoria* proxima_instruccion = malloc(sizeof(t_proceso_memoria));
     
     proxima_instruccion->pid = *((uint32_t*)list_get(lista_paquete, 0));
-    log_trace(logger_memoria,"Pid recibido: %d \n", proxima_instruccion->pid);
+    //log_trace(logger_memoria,"Pid recibido: %d \n", proxima_instruccion->pid);
     proxima_instruccion->program_counter = *((uint32_t*)list_get(lista_paquete, 1));
-    log_trace(logger_memoria,"Program counter: %d \n", proxima_instruccion->program_counter);
+    //log_trace(logger_memoria,"Program counter: %d \n", proxima_instruccion->program_counter);
 
     return proxima_instruccion;
 }
@@ -149,7 +149,7 @@ void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 	//memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->nro_instruccion, sizeof(uint32_t));
 	//paquete->buffer->offset += sizeof(uint32_t);
 
-	log_trace(logger_memoria, "Código op: %d", instruccion->codigo_instruccion);
+	//log_trace(logger_memoria, "Código op: %d", instruccion->codigo_instruccion);
 	memcpy(paquete->buffer->stream + paquete->buffer->offset, &instruccion->codigo_instruccion, sizeof(uint32_t));
 	paquete->buffer->offset += sizeof(uint32_t);
 
@@ -169,7 +169,7 @@ void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 		paquete->buffer->offset += instruccion->tam_par_dos;
 	}
 
-	log_trace(logger_memoria, "Tamanio buffer: %d, tam param 1: %d, tam param 2: %d", paquete->buffer->size, instruccion->tam_par_uno, instruccion->tam_par_dos);
+	//log_trace(logger_memoria, "Tamanio buffer: %d, tam param 1: %d, tam param 2: %d", paquete->buffer->size, instruccion->tam_par_uno, instruccion->tam_par_dos);
 
 }
 

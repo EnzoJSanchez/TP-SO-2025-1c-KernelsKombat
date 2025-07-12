@@ -78,10 +78,13 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
         pthread_mutex_lock(&mutex_lista);
         list_add(instrucciones, instruccion);
         pthread_mutex_unlock(&mutex_lista);
-        loggear_instruccion(instruccion);
+        //loggear_instruccion(instruccion);
 
         index++;
     }
+
+    log_info(logger_memoria,"Instrucciones leidas correctamente.");
+
     free(path);
     fclose(file);
 
@@ -212,21 +215,14 @@ t_tabla_paginas *crear_tabla_paginas_recursiva(uint32_t pid,int nivel,int *conta
     tabla->nivel   = nivel;
     tabla->entrada = calloc(cfg_memoria->ENTRADAS_POR_TABLA, sizeof(void*));
 
-    for (int i = 0; i < cfg_memoria->ENTRADAS_POR_TABLA; i++)
+    for (int i = 0;i < cfg_memoria->ENTRADAS_POR_TABLA && *contador_paginas < paginas_proceso(tam_proceso); i++)
     {
-        if (nivel == cfg_memoria->CANTIDAD_NIVELES) {
-            t_pagina *p = malloc(sizeof(t_pagina));
-            p->pid            = pid;
-            p->numero_pagina  = (*contador_paginas)++;
-            p->uso = p->modificado = 0;
-            p->presencia      = 0;   
-            p->marco          = (uint32_t)-1;     
-            tabla->entrada[i] = p;
-        } else {
-            tabla->entrada[i] =crear_tabla_paginas_recursiva(pid, nivel + 1,contador_paginas, tam_proceso);
-        }
-        if (*contador_paginas >= paginas_proceso(tam_proceso) &&nivel == cfg_memoria->CANTIDAD_NIVELES)
-            break;
+        if (nivel == cfg_memoria->CANTIDAD_NIVELES)
+        tabla->entrada[i] =
+        nueva_pagina(pid, contador_paginas);         
+        else
+        tabla->entrada[i] =
+        crear_tabla_paginas_recursiva(pid, nivel + 1,contador_paginas, tam_proceso);
     }
     return tabla;
 }
@@ -475,15 +471,6 @@ void crear_metricas_al_proceso(uint32_t pid) {
     return;
 }
 
-uint32_t obtener_tamanio_proceso(uint32_t pid)
-{
-    for (int i = 0; i < list_size(procesos_con_tablas); i++) {
-        t_proceso_memoria_tabla *e = list_get(procesos_con_tablas, i);
-        if (e->pid == pid) return e->tamanio_original;
-    }
-    return 0; 
-}
-
 bool inicializar_proceso(t_m_crear_proceso *val)
 {
     if (!levantar_instrucciones(val))
@@ -496,7 +483,7 @@ bool inicializar_proceso(t_m_crear_proceso *val)
     //los agrego a la lista de procesos con tablas en memoria
     t_proceso_memoria_tabla *entrada = malloc(sizeof(*entrada));
     entrada->pid = val->pid;
-    entrada->tamanio_original = val->tamanio_proceso;
+    // entrada->tamanio_original = val->tamanio_proceso;
     entrada->tabla_raiz = tabla_raiz;
     
     pthread_mutex_lock(&mutex_lista);

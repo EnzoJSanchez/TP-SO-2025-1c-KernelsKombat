@@ -53,7 +53,7 @@ void memoria_atender_cpu(void *socket)
 				break;
 			}
 
-			log_trace(logger_memoria, "Solicitud de instruccion con PID %d y PC %d", solicitud->pid, solicitud->program_counter);
+			//log_trace(logger_memoria, "Solicitud de instruccion con PID %d y PC %d", solicitud->pid, solicitud->program_counter);
 
 			t_instruccion *instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
 
@@ -76,7 +76,7 @@ void memoria_atender_cpu(void *socket)
 			entrada_nivel = *((uint32_t *)list_get(paquete, 1));
 			nivel_actual = *((uint32_t *)list_get(paquete, 2));
 
-			list_destroy_and_destroy_elements(paquete, free);
+			//list_destroy_and_destroy_elements(paquete, free);
 
 			uint32_t resultado = responder_entrada_tp(pid, entrada_nivel, nivel_actual);
 			if (resultado == UINT32_MAX)
@@ -96,7 +96,7 @@ void memoria_atender_cpu(void *socket)
 
 				if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES)
 				{
-					log_info(logger_memoria, "TP OK: PID=%u • pág=%u → marco=%u", pid, entrada_nivel, resultado);
+					//log_info(logger_memoria, "TP OK: PID=%u • pág=%u → marco=%u", pid, entrada_nivel, resultado);
 					actualizar_metricas_proceso(pid, 0);
 				}
 			}
@@ -107,14 +107,12 @@ void memoria_atender_cpu(void *socket)
 
 			t_mem_lectura *t_mem_lectura = deserializar_lectura_memoria(paquete);
 
-			log_info(logger_memoria, "Direccion fisica recibida: %u, tamnio: %u, piid %u", t_mem_lectura->dir_fisica, t_mem_lectura->tamanio, t_mem_lectura->pid);
-
 			contenido_leido = leer_contenido_memoria(t_mem_lectura->dir_fisica, t_mem_lectura->tamanio);
 			if (!contenido_leido)
 				enviar_respuesta_memoria(fd_cpu, contenido_leido, LEER_EN_MEMORIA_RTA_ERROR);
 			else
 			{
-				log_info(logger_memoria, "Contenido leido: %s", contenido_leido);
+				log_info("## PID: %u - Lectura - Dir. Física: %u - Tamaño: %u - Contenido leido: %s",t_mem_lectura->pid,t_mem_lectura->dir_fisica,t_mem_lectura->tamanio,contenido_leido);
 				actualizar_metricas_proceso(t_mem_lectura->pid, 4);
 				enviar_respuesta_memoria(fd_cpu, contenido_leido, LEER_EN_MEMORIA_RTA_OK);
 			}
@@ -123,9 +121,7 @@ void memoria_atender_cpu(void *socket)
 			break;
 		case ESCRIBIR_EN_MEMORIA:
 			t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
-			log_trace(logger_memoria, "tamanio escribir: %d", contenido->tamanio);
 			contenido->contenido[contenido->tamanio] = '\0';
-			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s, tamanio: %d, pid: %d", contenido->dir_fisica, contenido->contenido, contenido->tamanio, contenido->pid);
 
 			bool respuesta = escribir_contenido_memoria(contenido);
 
@@ -136,6 +132,9 @@ void memoria_atender_cpu(void *socket)
 				actualizar_metricas_proceso(contenido->pid, 5);
 				enviar_respuesta_escribir_memoria(fd_cpu, ESCRIBIR_EN_MEMORIA_RTA_OK);
 			}
+
+			log_info("## PID: %u - Escritura - Dir. Física: %u - Tamaño: %u - Contenido leido: %s",t_mem_lectura->pid,t_mem_lectura->dir_fisica,t_mem_lectura->tamanio,contenido_leido);
+
 			free(contenido);
 			break;
 		case -1:
@@ -158,7 +157,7 @@ void memoria_atender_kernel(void *socket)
 	free(socket);
 
 	op_code response;
-	log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
+	//log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
 	response = HANDSHAKE_OK;
 
 	if (send(fd_kernel, &response, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))

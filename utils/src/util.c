@@ -43,7 +43,7 @@ int iniciar_servidor(t_log* logger, const char* name, char* ip, char* puerto) {
     listen(socket_servidor, SOMAXCONN); // Escuchando (hasta SOMAXCONN conexiones simultaneas)
 
     // Aviso al logger
-    log_trace(logger, "Servidor iniciado correctamente. Escuchando en IP %s, puerto: %s (%s)\n", ip, puerto, name);
+    log_trace(logger, "Servidor iniciado correctamente. Escuchando en puerto: %s (%s)\n", puerto, name);
 
     freeaddrinfo(servinfo);
 

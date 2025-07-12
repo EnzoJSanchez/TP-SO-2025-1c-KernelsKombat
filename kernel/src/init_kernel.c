@@ -101,7 +101,7 @@ int conectar_a_memoria()
 }
 
 void iniciar_conexiones(){
-    servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel","127.0.0.1","8003");
+    servidor_kernel = iniciar_servidor(logger_kernel, "Servidor Kernel (IO)","",config_kernel->puerto_io);
 
     pthread_t hilo_esperar_enter;
     pthread_create(&hilo_esperar_enter, NULL, esperar_enter_para_inicio, NULL);
@@ -118,11 +118,9 @@ void generar_conexiones_a_cpu()
     pthread_t conexion_cpu_interrupt_hilo;
     //log_trace(logger_kernel, "ip cpu:%s",ip_cpu);
 
-    log_trace(logger_kernel, "ip cpu:%s",config_kernel->puerto_dispatch);
-
     // Incio servidor dispatch
     fd_server_dispatch = iniciar_servidor(
-        logger_kernel, "SERVER CPU DISPATCH", ip_cpu, config_kernel->puerto_dispatch);
+        logger_kernel, "SERVER CPU DISPATCH","",config_kernel->puerto_dispatch);
     if (fd_server_dispatch == 0){
         log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion dispatch");
         return;
@@ -132,7 +130,7 @@ void generar_conexiones_a_cpu()
     pthread_detach(conexion_cpu_dispatch_hilo);
 
     // Inicio servidor interrupt
-    fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT", ip_cpu, config_kernel->puerto_interrupt);
+    fd_server_interrupt = iniciar_servidor(logger_kernel, "SERVER CPU INTERRUPT","", config_kernel->puerto_interrupt);
     if (fd_server_interrupt == 0){
         log_error(logger_kernel, "Fallo al crear el servidor, cerrando conexion interrupt");
         return;
@@ -188,17 +186,18 @@ void* generar_conexion_dispatch()
 }
 
 void *procesar_conexion_dispatch(void* arg){
-    int* conexion_cpu = (int *)arg;
+    int conexion_cpu = *(int *)arg;
     char* nombre_cpu_dispatch = NULL;
+    free(arg);
     // Inicio handshake 
-    if (!handshake_cpu(*conexion_cpu, &nombre_cpu_dispatch)){
+    if (!handshake_cpu(conexion_cpu, &nombre_cpu_dispatch)){
         log_trace(logger_kernel, "Error handshake en conexión dispatch");
         return NULL;
     }
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión dispatch", nombre_cpu_dispatch);
 
     // Asigno datos a estructura de cpu
-    t_cpu* cpu = crear_estructura_cpu(nombre_cpu_dispatch, conexion_cpu);
+    t_cpu* cpu = crear_estructura_cpu(nombre_cpu_dispatch, &conexion_cpu);
 
     // Agrego estructura cpu a la lista
     pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
@@ -212,7 +211,7 @@ void *procesar_conexion_dispatch(void* arg){
     while (1)
     {
 
-        int fd_conexion_cpu = *conexion_cpu;
+        int fd_conexion_cpu = conexion_cpu;
         int operacion = recibir_operacion(fd_conexion_cpu);
         //log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
@@ -298,6 +297,9 @@ void *procesar_conexion_dispatch(void* arg){
             // Libero cpu
             liberar_cpu(&pid);
 
+            // Libero dispositivo
+            free(dispositivo);
+
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             list_destroy_and_destroy_elements(params_io,free);
  
@@ -328,6 +330,8 @@ bool handshake_cpu(int socket, char** nombre_cpu){
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
     send(socket, &respuestaOk, sizeof(uint32_t), 0);
+    list_destroy_and_destroy_elements(params_para_creacion, free);
+
     return true;
 }
 
@@ -345,11 +349,12 @@ void* generar_conexion_interrupt(){
 }
 
 void* procesar_conexion_interrupt(void* arg){
-    int* conexion_cpu = (int *)arg;
+    int conexion_cpu = *(int *)arg;
     char* nombre_cpu_interrupt = NULL;
 
+    free(arg);
     // Inicio handshake
-    if (!handshake_cpu(*conexion_cpu, &nombre_cpu_interrupt)){
+    if (!handshake_cpu(conexion_cpu, &nombre_cpu_interrupt)){
          log_trace(logger_kernel, "Error handshake en conexión interrupt");
         return NULL;
     }
@@ -357,7 +362,7 @@ void* procesar_conexion_interrupt(void* arg){
     // Espero que este lista la estructura cpu
     sem_wait(&(semaforos->creacion_de_estructura_cpu));
 
-    agregar_socket_interrupt_a_estructura_cpu(nombre_cpu_interrupt, conexion_cpu);
+    agregar_socket_interrupt_a_estructura_cpu(nombre_cpu_interrupt, &conexion_cpu);
 
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu_interrupt);
 }
@@ -392,6 +397,7 @@ void* procesar_conexion_io(void* arg)
                 //log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
 
                 desbloquear_pcb_io(pid, fd_conexion_io);
+                list_destroy_and_destroy_elements(params, free);
 
             // list_destroy_and_destroy_
             // TODO: agregar IO_Desconexion 
