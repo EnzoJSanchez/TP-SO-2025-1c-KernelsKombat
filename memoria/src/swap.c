@@ -1,11 +1,11 @@
 #include "../include/swap.h"
+#include "../include/init_memoria.h"
 
 static FILE *swap_file;           // Archivo de swap, que usa funciones de archivos.
 static bool *bitmap_swap;         // Bitmap para controlar frames ocupados en swap
 static t_list *paginas_en_swap;   // Lista de páginas en swap, para llevar un registro de qué PID y página están en qué frame
 static uint32_t tam_pagina;       // Tamaño de cada página en bytes
 static uint32_t cant_frames_swap; // Cantidad de frames disponibles en swap
-pthread_mutex_t mutex_swap;
 
 void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t tam_pag)
 {
@@ -34,6 +34,10 @@ void inicializar_swapfile(char *path_swapfile, uint32_t cant_frames, uint32_t ta
     paginas_en_swap = list_create();
 }
 
+static void delay_swap(void){
+    usleep(cfg_memoria->RETARDO_SWAP * 1000);
+}
+
 void guardar_pagina_en_swap(uint32_t pid, uint32_t nro_pagina, void *contenido)
 {
     pthread_mutex_lock(&mutex_swap);
@@ -45,6 +49,7 @@ void guardar_pagina_en_swap(uint32_t pid, uint32_t nro_pagina, void *contenido)
             bitmap_swap[i] = true;
             // Guardar contenido en el archivo
             fseek(swap_file, i * tam_pagina, SEEK_SET);
+            delay_swap();
             fwrite(contenido, tam_pagina, 1, swap_file);
             fflush(swap_file);
             // Registrar el pid en la lista de páginas en swap
@@ -76,6 +81,7 @@ void *cargar_pagina_desde_swap(uint32_t pid, uint32_t nro_pagina)
             void *contenido = malloc(tam_pagina);
             // Leer contenido del archivo de swap, utilizando el offset para obtener la dirección fisica.
             fseek(swap_file, pag->frame_swap * tam_pagina, SEEK_SET);
+            delay_swap();
             fread(contenido, tam_pagina, 1, swap_file);
             pthread_mutex_unlock(&mutex_swap);  
             return contenido;

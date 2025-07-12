@@ -40,7 +40,7 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
             sem_post(&sem_inicio_ejecucion);
             return 0;
         }
-        printf("COP:%d\n",cop);
+        // printf("COP:%d\n",cop);
 
         switch (cop){
             case PROCESO_EJECUTAR:

@@ -71,7 +71,8 @@ typedef struct{
     uint32_t tamanio_proceso;
     char* ruta_pseudocodigo;
     double estimacion_rafaga;
-    double tiempo_restante;
+    uint64_t tiempo_restante;
+    uint64_t tiempo_cpu;
 }t_pcb;
 
 typedef struct {
@@ -186,11 +187,13 @@ void pasar_new_a_ready();
 void pasar_ready_a_exit();
 void pasar_new_a_exit();
 void inicializar_semaforos();
+uint64_t get_tiempo_actual();
 void pasar_ready_a_execute();
 void pasar_execute_a_ready();
-void pasar_blocked_a_suspblocked();
+void pasar_blocked_a_suspblocked(uint32_t);
 void pasar_blocked_a_suspready();
-void pasar_blocked_a_exit();
+void pasar_blocked_a_exit(uint32_t);
+void pasar_suspblocked_a_exit(uint32_t);
 void pasar_blocked_a_ready(uint32_t);
 void pasar_execute_a_exit(uint32_t pid);
 void pasar_aux_a_exit();
@@ -213,6 +216,7 @@ bool handshake_cpu(int socket, char** nombre_cpu);
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket);
 void desbloquear_pcb_io(uint32_t pid, int socket_io);
 bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)());
+void agregar_io(char* nombre_io, int socket_io);
 
 void mutex_lock(char* recurso);
 void mutex_create(char* nombre_mutex,int pid_mutex);
@@ -221,8 +225,8 @@ void enviar_interrumpir_cpu(t_pcb* pcb, int motivo_interrrupt);
 void interfaz_io();
 void hilo_sleep_io();
 int buscar_indice_de_mayor_prioridad();
-void memory_dump();
-void* atender_dump_memory();
+void memory_dump(uint32_t pid);
+void* atender_dump_memory(void* arg);
 void manejar_interrupcion_fin_quantum();
 t_pcb* buscar_en_lista_y_cancelar(t_list* lista,int pid,sem_t* sem);
 t_pcb* buscar_en_lista(t_list* lista,int pid,sem_t* sem);
@@ -235,6 +239,10 @@ void agregar_socket_interrupt_a_estructura_cpu(const char* nombre_buscado, int* 
 t_cpu* crear_estructura_cpu(char* nombre_cpu_dispatch, int* conexion_cpu);
 bool es_cpu_libre(void* cpu_sin_cast);
 void asignar_proceso_a_cpu(t_cpu* cpu_a_actualizar, uint32_t* pid);
+void actualizar_pc(uint32_t , uint32_t);
 void* conseguir_cpu_libre(void);
 void liberar_cpu(uint32_t* pid_param);
+void ajustar_estimacion(uint32_t pid);
+void ordenar_cola_ready_sjf();
+void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado, uint32_t pid);
 #endif /* KERNEL_H_ */

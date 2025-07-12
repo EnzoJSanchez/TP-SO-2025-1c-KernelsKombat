@@ -1,4 +1,7 @@
 #include "../include/init_memoria.h"
+#include "../include/swap.h"
+#include "../include/main.h"
+#include "../include/memoria_usuario.h"
 
 t_log *logger_memoria;
 t_config_memoria *cfg_memoria;
@@ -6,12 +9,17 @@ t_list* instrucciones;
 void* memoria_usuario;
 t_list* bitmap_marcos;
 t_list* procesos_con_tablas = NULL;
-pthread_mutex_t mutex_memoria;
+t_list* metricas_procesos;
+pthread_mutex_t mutex_memoria = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_contexto_tp = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_lista = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t mutex_swap = PTHREAD_MUTEX_INITIALIZER;
+
 
 
 void crear_memoria_usuario(int tam_memoria) {
     memoria_usuario = malloc(tam_memoria);
-    memset(memoria_usuario, 0, tam_memoria);
+    // memset(memoria_usuario, 0, tam_memoria);
 
     if(memoria_usuario)
         log_trace(logger_memoria,"Memoria de usuario inicializada correctamente. Tamanio asignado: %d Bytes",tam_memoria);
@@ -116,8 +124,8 @@ int inicializar_memoria() {
     
     instrucciones = list_create();
     procesos_con_tablas = list_create();
+    metricas_procesos = list_create();
     contexto_tp = dictionary_create();
-
 
     if(!instrucciones) return false;
 
@@ -129,7 +137,7 @@ int inicializar_memoria() {
 
 void cerrar_programa()
 {
-
+    close_memoria();
     log_trace(logger_memoria, "TERMINADA_LA_CONFIG");
     log_trace(logger_memoria, "TERMINANDO_EL_LOG");
     log_destroy(logger_memoria);

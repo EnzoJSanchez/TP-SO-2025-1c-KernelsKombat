@@ -252,11 +252,7 @@ void *procesar_conexion_dispatch(void* arg){
             uint32_t pid_proceso_devuelto = *((uint32_t*) list_get(datos, 0));
             uint32_t nuevo_pc = *((uint32_t*) list_get(datos, 1));
 
-            t_pcb *pcb = buscar_en_lista_y_cancelar(lista_procesos_global, pid_proceso_devuelto, &(semaforos->mutex_lista_global_procesos));
-            if(pcb != NULL){
-                pcb->pc = nuevo_pc;
-                log_info(logger_kernel, "## (<%d>) - Recibo proceso de CPU:", pcb->pid);
-            }
+            actualizar_pc(pid_proceso_devuelto,nuevo_pc);
 
             // Libero cpu
             liberar_cpu(&pid_proceso_devuelto);
@@ -265,17 +261,23 @@ void *procesar_conexion_dispatch(void* arg){
         break;
         case PEDIDO_MEMORY_DUMP:
             t_list* dump_args=recibir_paquete(fd_conexion_cpu);
-//TODO: ARREGLAR MULTI CPU
-            sem_wait(&(semaforos->mutex_lista_exec));
-            t_pcb *thread_dump = (t_pcb *)list_get(lista_exec, 0);
-            sem_post(&(semaforos->mutex_lista_exec));
+            uint32_t pid_dump_args = *((uint32_t*) list_get(dump_args, 0));
+            uint32_t pc_dump_args = *((uint32_t*) list_get(dump_args, 1));
 
-            log_info(logger_kernel, "## (<%d>:) - Solicitó syscall: MEMORY_DUMP",thread_dump->pid);
+            log_info(logger_kernel, "## (<%d>:) - Solicitó syscall: MEMORY_DUMP",pid_dump_args);
 
+            t_pcb *pcb_dump = buscar_en_lista(lista_procesos_global, pid_dump_args, &(semaforos->mutex_lista_global_procesos));
+            if(pcb_dump != NULL){
+                pcb_dump->pc = pc_dump_args + 1;
+            }
+            actualizar_pc(pid_dump_args,pc_dump_args);
             sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
-            memory_dump();
+            memory_dump(pid_dump_args);
             sem_wait(&(semaforos->conexion_memoria_dump));
     
+            // Libero cpu
+            liberar_cpu(&pid_dump_args);
+
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             sem_post(&(semaforos->espacio_en_cpu));
             list_destroy_and_destroy_elements(dump_args,free);
@@ -321,7 +323,7 @@ bool handshake_cpu(int socket, char** nombre_cpu){
     t_list *params_para_creacion = recibir_paquete(socket);
     *nombre_cpu = (char*) list_get(params_para_creacion, 0);
     // list_destroy_and_destroy_elements(params_para_creacion, free);
-    log_trace(logger_kernel, "------>>> El nombre de la CPU es: %s", *nombre_cpu);
+    // log_trace(logger_kernel, "------>>> El nombre de la CPU es: %s", *nombre_cpu);
 
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
@@ -364,7 +366,7 @@ void* procesar_conexion_io(void* arg)
 {
     // TODO: operaciones a ejecutar
     int fd_conexion_io =*((int*)arg);
-        free(arg);
+    free(arg);
     while (1)
     {
         
@@ -372,34 +374,84 @@ void* procesar_conexion_io(void* arg)
         //log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
         switch (operacion)
         {
-        case HANDSHAKE:
-            t_list *params_para_creacion = recibir_paquete(fd_conexion_io);
-            char *nombre_io = list_get(params_para_creacion, 0);
-            agregar_io(nombre_io,fd_conexion_io);
-        break;
-        case IO_FINALIZADA:
-            log_trace(logger_kernel, "IO FINALIZADA");
-            t_list *params = recibir_paquete(fd_conexion_io);
-            if (!params || list_size(params) < 1) {
-                log_error(logger_kernel, "Error: paquete vacío o nulo en IO_FINALIZADA");
+            case HANDSHAKE:
+                t_list *params_para_creacion = recibir_paquete(fd_conexion_io);
+                char *nombre_io = list_get(params_para_creacion, 0);
+                agregar_io(nombre_io,fd_conexion_io);
+            break;
+            case IO_FINALIZADA:
+                log_trace(logger_kernel, "IO FINALIZADA");
+                t_list *params = recibir_paquete(fd_conexion_io);
+                if (!params || list_size(params) < 1) {
+                    log_error(logger_kernel, "Error: paquete vacío o nulo en IO_FINALIZADA");
+                    break;
+                }
+
+                uint32_t pid = *(uint32_t*) list_get(params, 0);
+
+                //log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
+
+                desbloquear_pcb_io(pid, fd_conexion_io);
+
+            // list_destroy_and_destroy_
+            // TODO: agregar IO_Desconexion 
+
+            break;
+            default:
+                log_trace(logger_kernel, "OPERACION INVALIDA RECIBIDA DE IO");
+
+                // Buscar la IO asociada al socket desconectado
+                sem_wait(&semaforos->mutex_lista_io);
+                t_io* io_encontrada = NULL;
+                for (int i = 0; i < list_size(lista_io); i++) {
+                    t_io* io = list_get(lista_io, i);
+                    if (io->socket == fd_conexion_io) {
+                        io_encontrada = io;
+                        break;
+                    }
+                }
+                sem_post(&semaforos->mutex_lista_io);
+
+                if (io_encontrada != NULL) {
+                    // Validar si hay otra instancia activa con el mismo nombre
+                    bool otra_instancia_activa = false;
+                    sem_wait(&semaforos->mutex_lista_io);
+                    for (int i = 0; i < list_size(lista_io); i++) {
+                        t_io* otra_io = list_get(lista_io, i);
+                        if (otra_io != io_encontrada &&
+                            strcmp(otra_io->nombre, io_encontrada->nombre) == 0) {
+                            otra_instancia_activa = true;
+                            break;
+                        }
+                    }
+                    sem_post(&semaforos->mutex_lista_io);
+
+                    // Si no hay otra instancia activa, eliminar todos los procesos encolados
+                    if (!otra_instancia_activa) {
+                        sem_wait(&semaforos->mutex_lista_espera_io);
+
+                        while (!list_is_empty(io_encontrada->lista_procesos_bloqueados)) {
+                            t_pcb* pcb = list_remove(io_encontrada->lista_procesos_bloqueados, 0);
+
+                            log_trace(logger_kernel, "IO <%s> desconectada. Proceso <%d> finaliza anormalmente", io_encontrada->nombre, pcb->pid);
+
+                            if (pcb->estado == BLOCKED) {
+                                pasar_blocked_a_exit(pcb->pid);
+                            } else if (pcb->estado == SUSPBLOCKED) {
+                                pasar_suspblocked_a_exit(pcb->pid);
+                            }
+
+                            sem_post(&semaforos->sem_finalizacion_ejecucion_cpu);
+                            sem_post(&semaforos->espacio_en_cpu);
+                        }
+
+                        sem_post(&semaforos->mutex_lista_espera_io);
+                    }
+
+                    close(fd_conexion_io);
+                    pthread_exit(NULL);
                 break;
             }
-
-            uint32_t pid = *(uint32_t*) list_get(params, 0);
-
-            //log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
-
-            desbloquear_pcb_io(pid, fd_conexion_io);
-
-           // list_destroy_and_destroy_
-          // TODO: agregar IO_Desconexion 
-
-        break;
-        default:
-            log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE IO ");
-            close(fd_conexion_io);
-            pthread_exit(NULL);
-         break;
         }
     }
     return NULL;
@@ -427,7 +479,6 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
         }
     }
     sem_post(&semaforos->mutex_lista_io);
-    log_trace(logger_kernel, "io_encontrada con socket %d", socket_io);
 
     if (io_encontrada == NULL) {
         log_info(logger_kernel, "No se encontró una IO con socket %d", socket_io);
@@ -538,4 +589,11 @@ void liberar_cpu(uint32_t* pid_param){
     sem_post(&(semaforos->disponibles_cpu));
 
     list_iterator_destroy(list_iterator);
+}
+
+void actualizar_pc(uint32_t pid, uint32_t nuevo_pc){
+    t_pcb *pcb = buscar_en_lista(lista_procesos_global, pid, &(semaforos->mutex_lista_global_procesos));
+    if(pcb != NULL){
+        pcb->pc = nuevo_pc + 1;
+    }
 }

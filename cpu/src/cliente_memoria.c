@@ -25,7 +25,7 @@ void* atender_memoria(void *socket_mr) {
                 // Recibo el código de operación
                 int code_num = 0;
 
-                log_trace(logger_cpu, "Se recibe instrucción de memoria");
+                // log_trace(logger_cpu, "Se recibe instrucción de memoria");
                 t_list* lista_paquete_instruccion_rec = recibir_paquete_instruccion(socket_memoria_server, &code_num);
                 
                 // Liberar instr_a_ejecutar anterior antes de asignar uno nuevo
@@ -36,7 +36,7 @@ void* atender_memoria(void *socket_mr) {
                 instr_a_ejecutar = instruccion_deserializar(lista_paquete_instruccion_rec, &code_num);
 
                 if (instr_a_ejecutar != NULL) {
-                    log_trace(logger_cpu, "EL código de instrucción es %d ",instr_a_ejecutar->id);
+                    // log_trace(logger_cpu, "EL código de instrucción es %d ",instr_a_ejecutar->id);
 
                     // Semáforo para el flujo del FETCH
                     sem_post(&sem_valor_instruccion);
@@ -53,7 +53,7 @@ void* atender_memoria(void *socket_mr) {
                 t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
                 if (contenido_recibido != NULL) liberar_variable(contenido_recibido);
                 contenido_recibido = malloc(tam_pag);
-                contenido_recibido = (char*)list_get(lista_paquete_contenido_pagina, 0);
+                memcpy(contenido_recibido, (char*)list_get(lista_paquete_contenido_pagina, 0), tam_pag);
                 sem_post(&sem_contenido_pag);
                 list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
                 break;
@@ -87,8 +87,8 @@ void* atender_memoria(void *socket_mr) {
             }
             case ESCRIBIR_EN_MEMORIA_RTA_OK:{
                 t_list* lista_paquete_escribir_en_memoria = recibir_paquete(socket_memoria_server);
-                sem_post(&sem_escribir_en_memoria);
                 list_destroy_and_destroy_elements(lista_paquete_escribir_en_memoria,free);
+                sem_post(&sem_escribir_en_memoria);
                 break;
             }
             case ESCRIBIR_EN_MEMORIA_RTA_ERROR:{
@@ -100,13 +100,18 @@ void* atender_memoria(void *socket_mr) {
                 break;
             }
             case LEER_EN_MEMORIA_RTA_OK:{
-                log_trace(logger_cpu, "Aca llega?");
                 t_list* lista_paquete_leer_en_memoria = recibir_paquete(socket_memoria_server);
                 uint32_t tam_valor = *(uint32_t*) list_get(lista_paquete_leer_en_memoria,0);
+
                 log_trace(logger_cpu, "Valor tamanio: %d", tam_valor);
                 if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
-                valor_leido_en_memoria = malloc(tam_valor);
-                valor_leido_en_memoria = (char*) list_get(lista_paquete_leer_en_memoria,1);
+                
+                valor_leido_en_memoria = malloc(tam_valor + 1);
+                memcpy(valor_leido_en_memoria, (char*) list_get(lista_paquete_leer_en_memoria, 1), tam_valor);
+                valor_leido_en_memoria[tam_valor] = '\0';
+
+                es_contenido_leido = true;
+
                 log_trace(logger_cpu, "Valor leido: %s", valor_leido_en_memoria);
                 sem_post(&sem_leer_en_memoria);
                 list_destroy_and_destroy_elements(lista_paquete_leer_en_memoria,free);

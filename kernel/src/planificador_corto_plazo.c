@@ -104,8 +104,8 @@ void *planificar_srt()
             log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
             t_pcb *pcb = NULL;
             pcb = list_remove(lista_exec, 0);   
-            pcb -> tiempo_restante = pcb -> estimacion_rafaga - pcb -> tiempo_restante;
-            enviar_interrumpir_cpu(pcb, INTERRUPCION);
+            ajustar_estimacion(pcb->pid);
+            enviar_interrumpir_cpu(pcb, REPLANIFICACION);
             log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb->pid);
 
             continue;
@@ -131,13 +131,13 @@ void *planificar_srt()
     }
 }
 
-void ordenar_cola_ready_sjf(void) {
+void ordenar_cola_ready_sjf() {
     sem_wait(&(semaforos->mutex_lista_ready));
     list_sort(lista_ready, (void*) algoritmo_SJF);
 
     for (int i = 0; i < list_size(lista_ready); i++) {
         t_pcb* tmp = (t_pcb*) list_get(lista_ready, i);
-        log_warning(logger_kernel, "%d - PID:%d - Estimacion %f - Tiempo restante %f", 
+        log_trace(logger_kernel, "%d - PID:%d - Estimacion %f - Tiempo restante %f", 
                     i, tmp->pid, tmp->estimacion_rafaga, tmp->tiempo_restante);
     }
 
@@ -166,9 +166,13 @@ void pasar_execute_a_ready()
 {
     mover_procesos(lista_exec, lista_ready, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_ready), READY,PID_NO_ESPECIFICADO);
 }
-void pasar_blocked_a_exit()
+void pasar_blocked_a_exit(uint32_t pid)
 {
-    mover_procesos(lista_blocked, lista_exit, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_exit), EXITT,PID_NO_ESPECIFICADO);
+    mover_procesos(lista_blocked, lista_exit, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_exit), EXITT,pid);
+}
+void pasar_suspblocked_a_exit(uint32_t pid)
+{
+    mover_procesos(lista_suspblocked, lista_exit, &(semaforos->mutex_lista_susblocked), &(semaforos->mutex_lista_exit), EXITT,pid);
 }
 void pasar_blocked_a_ready(uint32_t pid)
 {
@@ -187,8 +191,8 @@ void pasar_execute_a_blocked(uint32_t pid)
     mover_procesos(lista_exec, lista_blocked, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_blocked), BLOCKED,pid);
 }
 
-void pasar_blocked_a_suspblocked(){
-    mover_procesos(lista_blocked, lista_suspblocked, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_susblocked), SUSPBLOCKED,PID_NO_ESPECIFICADO);
+void pasar_blocked_a_suspblocked(uint32_t pid){
+    mover_procesos(lista_blocked, lista_suspblocked, &(semaforos->mutex_lista_blocked), &(semaforos->mutex_lista_susblocked), SUSPBLOCKED,pid);
 }
 
 void pasar_blocked_a_suspready(){
@@ -201,3 +205,20 @@ void pasar_suspblocked_a_suspready(uint32_t pid){
 void pasar_suspready_a_ready(){
     mover_procesos(lista_suspready, lista_ready, &(semaforos->mutex_lista_susready), &(semaforos->mutex_lista_ready), READY,PID_NO_ESPECIFICADO);
 }
+
+void ajustar_estimacion(uint32_t pid) {
+    t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&(semaforos->mutex_lista_global_procesos));
+    
+    if(pcb!=NULL){ 
+    pcb->tiempo_restante = get_tiempo_actual() - pcb->tiempo_cpu;
+    pcb -> estimacion_rafaga = pcb->tiempo_restante * config_kernel-> alfa + 
+                                (1 - config_kernel -> alfa) * pcb -> estimacion_rafaga;
+    }
+}
+
+uint64_t get_tiempo_actual() {
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (uint64_t)(tv.tv_sec) * 1000 + (tv.tv_usec) / 1000;
+}
+

@@ -18,22 +18,24 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
     sem_post(&(semaforos->sem_procesos_new));
 }
 
-void memory_dump()
+void memory_dump(uint32_t pid)
 {   
     pthread_t hilo_dump; 
-    int resultado = pthread_create(&hilo_dump,NULL,atender_dump_memory,NULL);
+    uint32_t* pid_arg = malloc(sizeof(uint32_t));
+    *pid_arg = pid;
+
+    pthread_create(&hilo_dump,NULL,atender_dump_memory,pid_arg);
     pthread_detach(hilo_dump);
 }
 
-void* atender_dump_memory(){
-    //Tomo el pcb actual y lo paso a blocked
-    sem_wait(&(semaforos->mutex_lista_exec));
-    t_pcb *thread_dump = list_get(lista_exec, 0);
-    sem_post(&(semaforos->mutex_lista_exec));
-    pasar_execute_a_blocked(PID_NO_ESPECIFICADO);
+void* atender_dump_memory(void* arg){
+    uint32_t pid = *((uint32_t*)arg);
+    free(arg);
+    ajustar_estimacion(pid);
+    pasar_execute_a_blocked(pid);
     sem_post(&(semaforos->conexion_memoria_dump));
 
-    int pid_actual = thread_dump->pid;
+    int pid_actual = pid;
     int socket_conexion_memoria = conectar_a_memoria();
     enviar_a_memoria_memory_dump(pid_actual, socket_conexion_memoria);
 
@@ -41,17 +43,21 @@ void* atender_dump_memory(){
     if (respuesta == PEDIDO_MEMORY_DUMP_RTA_ERROR){
         log_trace(logger_kernel,"Se recibio respuesta ERROR de dump para pid: %d",pid_actual);
         //Paso a exit el hilo en blocked en caso de error del dump
-        t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
+
+        t_pcb *pcb = NULL;
+
+        pcb = buscar_en_lista(lista_procesos_global, pid_actual, &(semaforos->mutex_lista_global_procesos));
+
+        if(pcb->estado ==BLOCKED){
+            pasar_blocked_a_exit(pcb->pid);
+        }
+        else if(pcb->estado == SUSPBLOCKED){
+            pasar_suspblocked_a_exit(pcb->pid);
+        }
 
         sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
 
-        sem_wait(&(semaforos->mutex_lista_aux));
-        list_add(lista_aux, pcb);
-        sem_post(&(semaforos->mutex_lista_aux));
-
-        pasar_aux_a_exit();
         sem_post(&(semaforos->espacio_en_cpu));
-
     }
     else if (respuesta == PEDIDO_MEMORY_DUMP_RTA_OK){
         log_trace(logger_kernel,"Se recibio respuesta OK de dump para  pid: %d",pid_actual);
@@ -87,18 +93,14 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
     }
     else{
         t_pcb* pcb= buscar_en_lista(lista_exec,pid,&(semaforos->mutex_lista_exec));
-        pcb->pc = pc + 1;
-        log_trace(logger_kernel,"## (<%d>)- BUSQUEDA EN LISTA <%d>",pid,pc);
-
+        actualizar_pc(pid,pc);
+        
+        ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
         sem_post(&(semaforos->espacio_en_cpu));
         
         agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
         log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
-
-        sem_wait(&(semaforos->mutex_lista_espera_io));
-        t_pcb* pcb_io = list_get(io->lista_procesos_bloqueados,0);
-        sem_post(&(semaforos->mutex_lista_espera_io));
 
         enviar_solicitud_io(pid,tiempo,io->socket);
 

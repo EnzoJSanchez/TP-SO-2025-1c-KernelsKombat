@@ -10,6 +10,7 @@ t_pcb* crear_pcb(int tam_proceso,char* archivo_instrucciones) {
     pcb->tiempo_restante = 0.0;
     pcb->pid=contador_pid;
     pcb->pc = 0;
+    pcb->tiempo_cpu = 0;
     contador_pid++;
     pcb->cronometro_estado = temporal_create();
     pcb->ruta_pseudocodigo=strdup(archivo_instrucciones);
@@ -31,7 +32,7 @@ void enviar_solicitud_espacio_a_memoria(t_pcb* pcb,int socket){
 }
 
 void enviar_notificacion_cambio_swap_a_memoria(t_pcb* pcb, int socket){
-    t_paquete* paquete_a_enviar=crear_paquete(PASAR_A_SWAP);
+    t_paquete* paquete_a_enviar=crear_paquete(SUSPENDER_PROCESO);
     agregar_a_paquete(paquete_a_enviar,&(pcb->pid),sizeof(uint32_t));
 
     agregar_a_paquete(paquete_a_enviar,&(pcb->tamanio_proceso),sizeof(uint32_t));
@@ -52,7 +53,8 @@ void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar){
     t_cpu* cpu_a_usar = conseguir_cpu_libre();
     if (cpu_a_usar == NULL) return;
     asignar_proceso_a_cpu(cpu_a_usar, &pcb_a_ejecutar->pid);
-
+    
+    pcb_a_ejecutar->tiempo_cpu = get_tiempo_actual();
     t_paquete * paquete=crear_paquete(PROCESO_EJECUTAR);
     uint32_t valor_pid=(uint32_t)(pcb_a_ejecutar->pid);
     uint32_t pc=(uint32_t)(pcb_a_ejecutar->pc);
@@ -80,7 +82,6 @@ t_pcb* buscar_en_lista_y_cancelar(t_list* lista,int pid,sem_t* sem){
 
 t_pcb* buscar_en_lista(t_list* lista,int pid,sem_t* sem){
     sem_wait(sem);
-    log_trace(logger_kernel,"Entre en buscar lista para pid: %d",pid);
     for(int i=0;i<list_size(lista);i++){
         t_pcb* pcb=(t_pcb*)list_get(lista,i);
         if(pcb->pid==pid){
@@ -101,11 +102,11 @@ void* enviar_a_memoria_proceso_saliente(void* t){
    
    
     //espero respuesta de memoria;
-    //log_trace(logger_kernel, "## Espero rta de solicitud a memoria para finalizar proceso con PID %d",pcb->pid);
     int rta=recibir_resp_de_memoria_a_solicitud(fd_memoria);
     if(rta==FINALIZAR_PROCESO_RTA_OK){
-        //log_trace(logger_kernel, "## Rta: FINALIZAR_PROCESO_RTA_OK de parte de memoria  %d",pcb->pid);
+        loguear_metricas(pcb);
         sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
+        sem_post(&(semaforos->sem_procesos_new));
     }
     else{
         log_trace(logger_kernel, "## MEMORIA no logro Finalizar el proceso %d",pcb->pid);

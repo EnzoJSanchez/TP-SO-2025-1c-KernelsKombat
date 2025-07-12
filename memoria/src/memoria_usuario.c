@@ -1,6 +1,7 @@
 #include "../include/memoria_usuario.h"
 #include "../include/init_memoria.h"
 #include "../include/swap.h"
+#include "../include/utils_memoria.h"
 
 #define LONGITUD_MAX_LINEA 256
 
@@ -35,6 +36,7 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
 
     if (file == NULL) {
         log_error(logger_memoria,"Error al abrir el archivo de instrucciones.");
+        free(path);
         return 0;
     }
 
@@ -72,17 +74,22 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
 
         for (i; i < 2; i++)
             instruccion->parametro[i] = NULL;
-
+        
+        pthread_mutex_lock(&mutex_lista);
         list_add(instrucciones, instruccion);
-
+        pthread_mutex_unlock(&mutex_lista);
         loggear_instruccion(instruccion);
 
         index++;
     }
-
+    free(path);
     fclose(file);
 
     return 1;
+}
+
+static void delay_mem(void){
+    usleep(cfg_memoria->RETARDO_MEMORIA * 1000); 
 }
 
 int paginas_proceso(int tamanio_proceso)
@@ -172,6 +179,8 @@ bool hay_espacio_disponible(t_m_crear_proceso *valores_proceso)
 
 uint32_t asignar_marco(t_pagina *pagina)
 {
+    pthread_mutex_unlock(&mutex_lista);
+
     t_list_iterator *i_marcos = list_iterator_create(bitmap_marcos);
     t_marco *marco;
     uint32_t nro_marco = -1;
@@ -191,26 +200,34 @@ uint32_t asignar_marco(t_pagina *pagina)
     }
 
     list_iterator_destroy(i_marcos);
+    pthread_mutex_unlock(&mutex_lista);
+
 
     return nro_marco;
 }
-
 
 t_tabla_paginas *crear_tabla_paginas_recursiva(uint32_t pid,int nivel,int *contador_paginas,int tam_proceso)
 {
     t_tabla_paginas *tabla = malloc(sizeof(t_tabla_paginas));
     tabla->nivel   = nivel;
     tabla->entrada = calloc(cfg_memoria->ENTRADAS_POR_TABLA, sizeof(void*));
-    for (int i = 0;i < cfg_memoria->ENTRADAS_POR_TABLA && *contador_paginas < paginas_proceso(tam_proceso); i++)
-    {
-    if (nivel == cfg_memoria->CANTIDAD_NIVELES)
-    tabla->entrada[i] =
-    nueva_pagina(pid, contador_paginas);         
-    else
-    tabla->entrada[i] =
-    crear_tabla_paginas_recursiva(pid, nivel + 1,contador_paginas, tam_proceso);
-    }
 
+    for (int i = 0; i < cfg_memoria->ENTRADAS_POR_TABLA; i++)
+    {
+        if (nivel == cfg_memoria->CANTIDAD_NIVELES) {
+            t_pagina *p = malloc(sizeof(t_pagina));
+            p->pid            = pid;
+            p->numero_pagina  = (*contador_paginas)++;
+            p->uso = p->modificado = 0;
+            p->presencia      = 0;   
+            p->marco          = (uint32_t)-1;     
+            tabla->entrada[i] = p;
+        } else {
+            tabla->entrada[i] =crear_tabla_paginas_recursiva(pid, nivel + 1,contador_paginas, tam_proceso);
+        }
+        if (*contador_paginas >= paginas_proceso(tam_proceso) &&nivel == cfg_memoria->CANTIDAD_NIVELES)
+            break;
+    }
     return tabla;
 }
 
@@ -303,6 +320,7 @@ t_tabla_paginas *obtener_tabla_raiz(uint32_t pid)
 uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel_actual)
 {
 
+    pthread_mutex_lock(&mutex_contexto_tp);
     if (!contexto_tp)
         contexto_tp = dictionary_create();
 
@@ -337,6 +355,8 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     }
 
     //leo la entrada actual, si es vacia devuelvo cualquier valor
+
+    delay_mem();
     void *entrada = contexto->tabla_actual->entrada[entrada_nivel];
     if (!entrada)
         return UINT32_MAX;
@@ -345,12 +365,14 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
     if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
         t_pagina *pag = (t_pagina *)entrada;
         dictionary_remove_and_destroy(contexto_tp, key, free);   //libero memoria del diccionario
-        return pag->marco;          /* cabe en 32 bits, se envía en 64 bits */
+        pthread_mutex_unlock(&mutex_contexto_tp);
+        return pag->marco;         
     }
 
     // y sino, avanzo al siguiente nivel, ya que es tabla intermedia.
     contexto->tabla_actual = (t_tabla_paginas *)entrada;       
     contexto->nivel_actual = nivel_actual + 1;
+    pthread_mutex_unlock(&mutex_contexto_tp);
     return 1;           
 }
 
@@ -437,7 +459,30 @@ void recorrer_y_cargar_paginas_de_swap(t_tabla_paginas* tabla, int nivel_actual,
 }
 
 
+void crear_metricas_al_proceso(uint32_t pid) {
+    t_metricas* metricas = malloc(sizeof(t_metricas));
 
+    metricas->pid = pid;
+    metricas->accesos_tablas = 0;
+    metricas->bajadas_a_swap = 0;
+    metricas->escrituras = 0;
+    metricas->lecturas = 0;
+    metricas->instrucciones_solicitadas = 0;
+    metricas->subidas_a_memoria = 0;
+
+    list_add(metricas_procesos,metricas);
+
+    return;
+}
+
+uint32_t obtener_tamanio_proceso(uint32_t pid)
+{
+    for (int i = 0; i < list_size(procesos_con_tablas); i++) {
+        t_proceso_memoria_tabla *e = list_get(procesos_con_tablas, i);
+        if (e->pid == pid) return e->tamanio_original;
+    }
+    return 0; 
+}
 
 bool inicializar_proceso(t_m_crear_proceso *val)
 {
@@ -451,8 +496,14 @@ bool inicializar_proceso(t_m_crear_proceso *val)
     //los agrego a la lista de procesos con tablas en memoria
     t_proceso_memoria_tabla *entrada = malloc(sizeof(*entrada));
     entrada->pid = val->pid;
+    entrada->tamanio_original = val->tamanio_proceso;
     entrada->tabla_raiz = tabla_raiz;
+    
+    pthread_mutex_lock(&mutex_lista);
     list_add(procesos_con_tablas, entrada);
+    pthread_mutex_unlock(&mutex_lista);
+
+    crear_metricas_al_proceso(val->pid);
 
     log_info(logger_memoria,"Se crearon %d páginas para el proceso %d", paginas_proceso(val->tamanio_proceso), val->pid);
 
@@ -488,34 +539,121 @@ void desuspender_proceso(uint32_t pid) {
 
 }
 
-void finalizar_proceso(t_m_crear_proceso *valores_proceso)
-{
-
-    uint32_t pid = valores_proceso->pid;
-    log_info(logger_memoria, "Finalizando proceso con PID %d", pid);
+void finalizar_proceso(uint32_t pid) {
 
     liberar_marcos_proceso(pid);
     liberar_tablas_proceso(pid);
     liberar_paginas_swap(pid);
+    liberar_instrucciones_proceso(pid);
 
-    log_info(logger_memoria, "Proceso con PID %d finalizado y recursos liberados", pid);
+    return;
+}
+
+void actualizar_metricas(int op,t_metricas* metricas) {
+    switch(op) {
+        case 0: // Cantidad accesos a T página
+            metricas->accesos_tablas++;
+            break;
+        case 1: // Cantidad de instrucciones solicitadas
+            metricas->instrucciones_solicitadas++;
+            break;
+        case 2: // Cantidad de bajadas a SWAP
+            metricas->bajadas_a_swap++;
+            break;
+        case 3: // Cantidad de subidas a Memoria Principal o al espacio contiguo de memoria
+            metricas->subidas_a_memoria++;
+            break;
+        case 4: // Cantidad de lecturas de memoria
+            metricas->lecturas++;
+            break;
+        case 5: // Cantidad de escrituras de memoria
+            metricas->escrituras++;
+            break;
+        default:
+            break;
+    }
+
+    return;
+}
+
+void actualizar_metricas_proceso(uint32_t pid,int operacion) {
+    t_list_iterator *i_metricas = list_iterator_create(metricas_procesos);
+
+    while (list_iterator_has_next(i_metricas)) {
+        t_metricas *metricas = list_iterator_next(i_metricas);
+
+        if (metricas->pid == pid) {
+            actualizar_metricas(operacion,metricas);
+            break;
+        }
+    }
+
+    list_iterator_destroy(i_metricas);
+    
+    return;
+}
+
+void informar_metricas_proceso(uint32_t pid) {
+    t_list_iterator *i_metricas = list_iterator_create(metricas_procesos);
+
+    while (list_iterator_has_next(i_metricas)) {
+        t_metricas *metricas = list_iterator_next(i_metricas);
+
+        if (metricas->pid == pid) {
+            log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Accesos TP: %u; Instrucciones solicitadas: %u; SWAP: %u; Memoria principal: %u; Lecturas en memoria: %u; Escrituras en memoria: %u",metricas->pid,metricas->accesos_tablas,metricas->instrucciones_solicitadas,metricas->bajadas_a_swap,metricas->subidas_a_memoria,metricas->lecturas,metricas->escrituras);
+            list_iterator_remove(i_metricas);
+            free(metricas);
+            break;
+        }
+    }
+
+    list_iterator_destroy(i_metricas);
+
+    return;
 }
 
 char* leer_contenido_memoria(uint32_t dir_fisica,uint32_t tamanio) {
-    char* contenido_leido = malloc(tamanio);
+
+    if((dir_fisica + tamanio) > cfg_memoria->TAM_MEMORIA)
+        return NULL;
+
+
+    char* contenido_leido = malloc(tamanio+1);
 
     pthread_mutex_lock(&mutex_memoria);
-	memcpy(contenido_leido,memoria_usuario + dir_fisica, tamanio);
+    delay_mem();
+	memcpy(contenido_leido,((char*)memoria_usuario + dir_fisica), tamanio);
 	pthread_mutex_unlock(&mutex_memoria);
-
+    contenido_leido[tamanio] = '\0';
     return contenido_leido;
 }
 
-void escribir_contenido_memoria(t_mem_escritura* t_escritura) {
+bool escribir_contenido_memoria(t_mem_escritura* t_escritura) {
 
+
+    if((t_escritura->dir_fisica + t_escritura->tamanio) > cfg_memoria->TAM_MEMORIA) {
+        log_error(logger_memoria,"Se trato de escribir en una dirección inválida.");
+        return 0;
+    }
+    
     pthread_mutex_lock(&mutex_memoria);
+    delay_mem();
 	memcpy(memoria_usuario + t_escritura->dir_fisica,t_escritura->contenido, t_escritura->tamanio);
-	pthread_mutex_unlock(&mutex_memoria);
+    pthread_mutex_unlock(&mutex_memoria);
 
-   return;
+    return 1;
+}
+
+void close_memoria(void)
+{
+    close_swap();
+    destruir_lista_instrucciones();
+
+    list_destroy_and_destroy_elements(bitmap_marcos, free);
+    list_destroy_and_destroy_elements(procesos_con_tablas, free);
+    dictionary_destroy_and_destroy_elements(contexto_tp, free);
+
+    pthread_mutex_destroy(&mutex_swap);
+    pthread_mutex_destroy(&mutex_memoria);
+    pthread_mutex_destroy(&mutex_contexto_tp);
 }

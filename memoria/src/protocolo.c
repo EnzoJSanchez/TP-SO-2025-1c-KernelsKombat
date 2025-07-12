@@ -11,7 +11,6 @@ void memoria_atender_cpu(void *socket)
 	int fd_cpu = *((int *)socket);
 
 	free(socket);
-	log_trace(logger_memoria, "Memoria esta entrando a %s", __func__);
 	op_code response;
 	log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", fd_cpu);
 	response = HANDSHAKE_OK;
@@ -50,7 +49,7 @@ void memoria_atender_cpu(void *socket)
 			if (!solicitud)
 			{
 				log_error(logger_memoria, "Error al deserializar solicitud de instruccion");
-				list_destroy(paquete);
+				list_destroy_and_destroy_elements(paquete, free);
 				break;
 			}
 
@@ -62,12 +61,13 @@ void memoria_atender_cpu(void *socket)
 			{
 				log_error(logger_memoria, "Error al obtener instruccion de la lista");
 				free(solicitud);
-				list_destroy(paquete);
+				list_destroy_and_destroy_elements(paquete, free);
 				break;
 			}
 
 			enviar_instruccion(instruccion, fd_cpu);
-			free(instruccion);
+			actualizar_metricas_proceso(solicitud->pid, 1);
+			free(solicitud);
 			break;
 		case SOLICITUD_ENTRADA_TP:
 		{
@@ -85,7 +85,7 @@ void memoria_atender_cpu(void *socket)
 				enviar_paquete(err, fd_cpu);
 				eliminar_paquete(err);
 
-				log_error(logger_memoria, "TABLA PAGINAS INVÁLIDA/VACÍA: PID=%u nivel=%u entrada=%u",pid, entrada_nivel, nivel_actual);
+				log_error(logger_memoria, "TABLA PAGINAS INVÁLIDA/VACÍA: PID=%u nivel=%u entrada=%u", pid, entrada_nivel, nivel_actual);
 			}
 			else
 			{
@@ -93,33 +93,54 @@ void memoria_atender_cpu(void *socket)
 				agregar_a_paquete(ok, &resultado, sizeof(uint32_t));
 				enviar_paquete(ok, fd_cpu);
 				eliminar_paquete(ok);
-				log_info(logger_memoria,"TABLA PAGINAS OK: PID=%u nivel=%u entrada=%u → valor=%u",pid, entrada_nivel, nivel_actual, resultado);
+
+				if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES)
+				{
+					log_info(logger_memoria, "TP OK: PID=%u • pág=%u → marco=%u", pid, entrada_nivel, resultado);
+					actualizar_metricas_proceso(pid, 0);
+				}
 			}
 			break;
 		}
 		case LEER_EN_MEMORIA:
 			char *contenido_leido;
+
 			t_mem_lectura *t_mem_lectura = deserializar_lectura_memoria(paquete);
 
-			log_info(logger_memoria, "Direccion fisica recibida: %d", t_mem_lectura->dir_fisica);
+			log_info(logger_memoria, "Direccion fisica recibida: %u, tamnio: %u, piid %u", t_mem_lectura->dir_fisica, t_mem_lectura->tamanio, t_mem_lectura->pid);
 
 			contenido_leido = leer_contenido_memoria(t_mem_lectura->dir_fisica, t_mem_lectura->tamanio);
-
-			enviar_contenido_memoria(fd_cpu, contenido_leido);
-
+			if (!contenido_leido)
+				enviar_respuesta_memoria(fd_cpu, contenido_leido, LEER_EN_MEMORIA_RTA_ERROR);
+			else
+			{
+				log_info(logger_memoria, "Contenido leido: %s", contenido_leido);
+				actualizar_metricas_proceso(t_mem_lectura->pid, 4);
+				enviar_respuesta_memoria(fd_cpu, contenido_leido, LEER_EN_MEMORIA_RTA_OK);
+			}
+			free(t_mem_lectura);
+			free(contenido_leido);
 			break;
 		case ESCRIBIR_EN_MEMORIA:
 			t_mem_escritura *contenido = deserializar_escritura_memoria(paquete);
+			log_trace(logger_memoria, "tamanio escribir: %d", contenido->tamanio);
+			contenido->contenido[contenido->tamanio] = '\0';
+			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s, tamanio: %d, pid: %d", contenido->dir_fisica, contenido->contenido, contenido->tamanio, contenido->pid);
 
-			log_info(logger_memoria, "Solicitud para escribir en la direccion: %u el contenido : %s", contenido->dir_fisica, contenido->contenido);
+			bool respuesta = escribir_contenido_memoria(contenido);
 
-			escribir_contenido_memoria(contenido);
-
-			enviar_respuesta_escribir_memoria(socket_cpu);
-
+			if (!respuesta)
+				enviar_respuesta_escribir_memoria(fd_cpu, ESCRIBIR_EN_MEMORIA_RTA_ERROR);
+			else
+			{
+				actualizar_metricas_proceso(contenido->pid, 5);
+				enviar_respuesta_escribir_memoria(fd_cpu, ESCRIBIR_EN_MEMORIA_RTA_OK);
+			}
+			free(contenido);
 			break;
 		case -1:
 			log_error(logger_memoria, "CPU se desconecto. Terminando servidor.\n");
+			list_destroy_and_destroy_elements(paquete, free);
 			return;
 			break;
 
@@ -127,13 +148,14 @@ void memoria_atender_cpu(void *socket)
 			// log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 			break;
 		}
+		list_destroy_and_destroy_elements(paquete, free);
 	}
 }
 
 void memoria_atender_kernel(void *socket)
 {
 	int fd_kernel = *((int *)socket);
-	// free(socket);
+	free(socket);
 
 	op_code response;
 	log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
@@ -181,12 +203,12 @@ void memoria_atender_kernel(void *socket)
 				enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_OK);
 			}
 		}
-
+		free(iniciar_proceso->archivo_pseudocodigo);
 		free(iniciar_proceso);
-		// list_destroy_and_destroy_elements(valores_pcb, free); //TODO: Rompe esto
+		list_destroy_and_destroy_elements(valores_pcb, free); //TODO: Rompe esto
 		break;
 	case FINALIZAR_PROCESO:
-		log_trace(logger_memoria, "Recibí FINALIZAR_PROCESO \n");
+		log_trace(logger_memoria, "Se recibió solicitud para finalizar proceso \n");
 		t_list *valores_fin_proceso = recibir_paquete(fd_kernel);
 
 		if (valores_fin_proceso == NULL)
@@ -194,11 +216,14 @@ void memoria_atender_kernel(void *socket)
 			log_error(logger_memoria, "Error al recibir paquete");
 			break;
 		}
-		uint32_t pid_proceso_a_finalizar = deserializar_finalizar_proceso(valores_fin_proceso);
+		uint32_t pid_finalizar = deserializar_finalizar_proceso(valores_fin_proceso);
 
-		enviar_respuesta_finalizar_proceso(pid_proceso_a_finalizar, fd_kernel, FINALIZAR_PROCESO_RTA_OK);
+		finalizar_proceso(pid_finalizar);
 
-		log_trace(logger_memoria, "enviada respuesta de FINALIZAR_PROCESO_RTA \n");
+		informar_metricas_proceso(pid_finalizar);
+
+		enviar_respuesta_finalizar_proceso(pid_finalizar, fd_kernel, FINALIZAR_PROCESO_RTA_OK);
+
 		list_destroy_and_destroy_elements(valores_fin_proceso, free);
 		break;
 
@@ -212,13 +237,21 @@ void memoria_atender_kernel(void *socket)
 		break;
 	case SUSPENDER_PROCESO:
 	{
-		uint32_t pid;
-		recv(fd_kernel, &pid, sizeof(uint32_t), MSG_WAITALL);
-		log_info(logger_memoria, "Solicitud de suspensión para PID %d", pid);
+		t_list *paquete_suspender_proceso = recibir_paquete(fd_kernel);
 
-		suspender_proceso(pid);
-		response = SUSPENSION_OK;
-		send(fd_kernel, &response, sizeof(op_code), 0);
+		uint32_t pid_suspender_proceso = *(uint32_t *)list_get(paquete_suspender_proceso, 0);
+
+		log_info(logger_memoria, "Solicitud de suspensión para PID %d", pid_suspender_proceso);
+
+		suspender_proceso(pid_suspender_proceso);
+		actualizar_metricas_proceso(pid_suspender_proceso, 2);
+
+		t_paquete *paquete_confirmacion_suspender_proceso = crear_paquete(SUSPENSION_OK);
+		agregar_a_paquete(paquete_confirmacion_suspender_proceso, &pid_suspender_proceso, sizeof(uint32_t));
+		enviar_paquete(paquete_confirmacion_suspender_proceso, fd_kernel);
+		eliminar_paquete(paquete_confirmacion_suspender_proceso);
+		list_destroy_and_destroy_elements(paquete_suspender_proceso, free);
+
 		break;
 	}
 
@@ -231,6 +264,7 @@ void memoria_atender_kernel(void *socket)
 		desuspender_proceso(pid);
 		response = SUSPENSION_OK;
 		send(fd_kernel, &response, sizeof(op_code), 0);
+		actualizar_metricas_proceso(pid, 3);
 		break;
 	}
 	case FINALIZAR_CONEXION:
@@ -273,7 +307,6 @@ void memoria_atender_kernel(void *socket)
 			log_trace(logger_memoria, "Memory dump realizado con éxito para PID %d", pid);
 		else
 			log_error(logger_memoria, "Falló el memory dump para PID %d", pid);
-
 		break;
 	}
 
@@ -286,7 +319,6 @@ void memoria_atender_kernel(void *socket)
 		// log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 		break;
 	}
-
 	log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
 	//}
 }

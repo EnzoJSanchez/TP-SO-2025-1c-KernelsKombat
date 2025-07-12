@@ -15,6 +15,7 @@
 extern t_list* instrucciones;
 extern t_list* bitmap_marcos;
 extern t_list* procesos_con_tablas;
+extern t_list* metricas_procesos;
 
 
 typedef struct{
@@ -65,8 +66,19 @@ typedef struct {
 // este struct define la tabla por cada proceso que va a estar siempre en memoria
 typedef struct {
     uint32_t pid;
+    uint32_t tamanio_original;
     t_tabla_paginas* tabla_raiz;
 } t_proceso_memoria_tabla;
+
+typedef struct {
+    uint32_t pid;
+    uint32_t accesos_tablas;
+    uint32_t instrucciones_solicitadas;
+    uint32_t bajadas_a_swap;
+    uint32_t subidas_a_memoria;
+    uint32_t lecturas;
+    uint32_t escrituras;
+} t_metricas;
 
 typedef struct {
     t_tabla_paginas *tabla_actual;
@@ -96,6 +108,10 @@ extern t_config_memoria *cfg_memoria;
 
 extern void* memoria_usuario;    
 extern pthread_mutex_t mutex_memoria;
+extern pthread_mutex_t mutex_contexto_tp;
+extern pthread_mutex_t mutex_lista;
+extern pthread_mutex_t mutex_swap;
+
 
 int init(char *path_config);
 int checkProperties(char *path_config);

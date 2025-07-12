@@ -23,11 +23,16 @@ uint64_t responder_entrada_tp(uint32_t pid,uint32_t entrada_nivel,uint32_t nivel
 bool inicializar_proceso(t_m_crear_proceso *val);
 void suspender_proceso(uint32_t pid);
 void desuspender_proceso(uint32_t pid);
-void finalizar_proceso(t_m_crear_proceso* valores_proceso);
+void finalizar_proceso(uint32_t);
 t_tabla_paginas *obtener_tabla_raiz(uint32_t pid);
-
+void crear_metricas_al_proceso(uint32_t);
+void actualizar_metricas(int,t_metricas*);
+void actualizar_metricas_proceso(uint32_t,int);
+void informar_metricas_proceso(uint32_t);
 char* leer_contenido_memoria(uint32_t,uint32_t);
-void escribir_contenido_memoria(t_mem_escritura*);
+bool escribir_contenido_memoria(t_mem_escritura*);
+uint32_t obtener_tamanio_proceso(uint32_t pid);
+void close_memoria(void);
 
 extern t_config_memoria* cfg_memoria;
 extern pthread_mutex_t mutex_memoria;

@@ -36,6 +36,7 @@ int main(int argc, char *argv[])
     // inicio hilo que atiende al kernel
     pthread_create(&hilo_kernel, NULL, atender_kernel, &socket_kernel);
     pthread_join(hilo_kernel, NULL);
+    close(socket_kernel);
 
     cerrar_programa();
     return EXIT_SUCCESS;

@@ -34,9 +34,11 @@ t_mem_lectura* deserializar_lectura_memoria(t_paquete* lista_paquete) {
 
 	t_mem_lectura* t_lectura = malloc(sizeof(t_mem_lectura));
 
-    uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 0));
-    uint32_t tamanio_leido = *((uint32_t*) list_get(lista_paquete, 1));
+    uint32_t pid = *((uint32_t*) list_get(lista_paquete, 0));
+	uint32_t direccion_leida = *((uint32_t*) list_get(lista_paquete, 1));
+    uint32_t tamanio_leido = *((uint32_t*) list_get(lista_paquete, 2));
 
+	t_lectura->pid = pid;
 	t_lectura->dir_fisica = direccion_leida;
 	t_lectura->tamanio = tamanio_leido;
 
@@ -46,18 +48,19 @@ t_mem_lectura* deserializar_lectura_memoria(t_paquete* lista_paquete) {
 t_mem_escritura* deserializar_escritura_memoria(t_paquete* lista_paquete) {
     t_mem_escritura* t_escritura = malloc(sizeof(t_mem_escritura));
 
-	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 0));
-	t_escritura->tamanio = *((uint32_t*) list_get(lista_paquete, 1));
-	t_escritura->contenido = *((char*) list_get(lista_paquete, 2));
-
+	t_escritura->pid = *((uint32_t*) list_get(lista_paquete, 0));
+	t_escritura->dir_fisica = *((uint32_t*) list_get(lista_paquete, 1));
+	t_escritura->tamanio = *((uint32_t*) list_get(lista_paquete, 2));
+	t_escritura->contenido = (char*) list_get(lista_paquete, 3);
 	return t_escritura;
 }
 
 
-void enviar_respuesta_escribir_memoria(int socket_cpu) {
+void enviar_respuesta_escribir_memoria(int socket_cpu,op_code op_code) {
     t_paquete* paquete;
  
-    paquete = crear_paquete(ESCRIBIR_EN_MEMORIA_RTA_OK);
+    paquete = crear_paquete(op_code);
+	agregar_a_paquete(paquete, &op_code, sizeof(op_code));
     
     enviar_paquete(paquete,socket_cpu);   
     log_trace(logger_memoria,"Respuesta de escritura en memoria enviada a CPU correctamente. \n"); 
@@ -66,16 +69,22 @@ void enviar_respuesta_escribir_memoria(int socket_cpu) {
 	return;
 }
 
-void enviar_contenido_memoria(int fd_cpu,char* contenido_leido) {
+void enviar_respuesta_memoria(int fd_cpu,char* contenido_leido,op_code op_code) {
 	t_paquete* paquete;
  
-    paquete = crear_paquete(SOLICITUD_CONTENIDO_PAGINA_RTA_OK);
+    paquete = crear_paquete(op_code);
 
-	agregar_a_paquete(paquete,contenido_leido,strlen(contenido_leido));
+	if(op_code == LEER_EN_MEMORIA_RTA_OK){
+		uint32_t tam_leido = strlen(contenido_leido);
+		log_trace(logger_memoria, "tamanio enviado: %d", tam_leido);
+		agregar_a_paquete(paquete,&tam_leido, sizeof(uint32_t));
+		agregar_a_paquete(paquete,contenido_leido, tam_leido);
+	}
      
     enviar_paquete(paquete,fd_cpu);
 
     eliminar_paquete(paquete);
+	free(contenido_leido);
 
 	log_info(logger_memoria,"Contenido enviado a CPU correctamente");
 
@@ -87,7 +96,6 @@ uint32_t deserializar_finalizar_proceso(t_list*  lista_paquete){
     uint32_t proceso_a_finalizar;
     
     proceso_a_finalizar = *(uint32_t*)list_get(lista_paquete, 0);
-    log_trace(logger_memoria,"Pid recibido: %d \n", proceso_a_finalizar);
 
     return proceso_a_finalizar;
 }
@@ -96,11 +104,11 @@ void enviar_respuesta_finalizar_proceso(uint32_t pid_proceso_a_finalizar ,int so
     t_paquete* paquete_finalizar_proceso;
  
     paquete_finalizar_proceso = crear_paquete(cod_ope);
- 
-    agregar_a_paquete(paquete_finalizar_proceso, &pid_proceso_a_finalizar,  sizeof(uint32_t));
+
+	agregar_a_paquete(paquete_finalizar_proceso,&pid_proceso_a_finalizar, sizeof(uint32_t));
     
     enviar_paquete(paquete_finalizar_proceso, socket_kernel);   
-    log_trace(logger_memoria,"Proceso enviado \n"); 
+    
     eliminar_paquete(paquete_finalizar_proceso); 
 }
 
@@ -118,7 +126,7 @@ t_proceso_memoria* deserializar_solicitud_instruccion(t_list*  lista_paquete ){
 
 void serializar_instruccion(t_paquete* paquete,t_instruccion* instruccion) {
 
-	log_trace(logger_memoria, "param[0] addr: %p", instruccion->parametro[0]);
+	// log_trace(logger_memoria, "param[0] addr: %p", instruccion->parametro[0]);
 	if(instruccion->parametro[0] == NULL)
 		instruccion->tam_par_uno = 0;
 	else
@@ -177,34 +185,31 @@ void enviar_instruccion(t_instruccion* instruccion,int socket_cpu) {
 	eliminar_paquete(paquete_instruccion);
 }
 
-/*
-void enviar_instruccion(t_instruccion* proxima_instruccion ,int socket_cpu) {
-    t_paquete* paquete_instruccion;
- 
-    paquete_instruccion = crear_paquete(SOLICITUD_INSTRUCCION_RTA);
-
-    agregar_a_paquete(paquete_instruccion, proxima_instruccion,  strlen(proxima_instruccion));          
-    
-    enviar_paquete(paquete_instruccion, socket_cpu);   
-    log_trace(logger_memoria,"Instruccion enviada %s\n", proxima_instruccion); 
-    log_trace(logger_memoria,"LONGITUD DE LA INSTRUCCION: %d\n", strlen(proxima_instruccion));
-    eliminar_paquete(paquete_instruccion);
+static void destruir_instruccion(void *elem)
+{
+    t_instruccion *ins = (t_instruccion *) elem;
+    for (int i = 0; i < 2; i++)
+        if (ins->parametro[i] != NULL)
+            free(ins->parametro[i]);
+			free(ins);
 }
-*/
 
-/*
-t_instruccion* deserializar_instruccion(t_buffer* buffer) {
-	t_instruccion* instruccion = malloc(sizeof(t_instruccion));
+void liberar_instrucciones_proceso(uint32_t pid)
+{
 
-	void* stream = buffer->stream;
+    for (int idx = list_size(instrucciones) - 1; idx >= 0; idx--)
+    {
+        t_instruccion *ins = list_get(instrucciones, idx);
 
-    memcpy(&(instruccion->pid), stream, sizeof(uint32_t));
-    stream += sizeof(uint32_t);
+        if (ins->pid == pid)
+        {
+            list_remove(instrucciones, idx);
+            destruir_instruccion(ins);   
+        }
+    }
+}
 
-	memcpy(&(instruccion->nro_instruccion), stream, sizeof(uint32_t));
-	stream += sizeof(uint32_t);
-
-	memcpy(&(instruccion->codigo_instruccion), stream, sizeof(uint32_t));
-	stream += sizeof(uint32_t);
-
-}*/
+void destruir_lista_instrucciones(void)
+{
+    list_destroy_and_destroy_elements(instrucciones, destruir_instruccion);
+}
