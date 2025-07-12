@@ -44,8 +44,8 @@ void enviar_notificacion_cambio_swap_a_memoria(t_pcb* pcb, int socket){
 int recibir_resp_de_memoria_a_solicitud(int socket_memoria){
     int cod=-1;
     cod=recibir_operacion(socket_memoria);
-    recibir_paquete(socket_memoria);
-    //list_destroy_and_destroy_elements(paquete_respuesta_memoria,free);
+    t_list* paquete_respuesta_memoria = recibir_paquete(socket_memoria);
+    list_destroy_and_destroy_elements(paquete_respuesta_memoria,free);
     return cod;
 }
 
