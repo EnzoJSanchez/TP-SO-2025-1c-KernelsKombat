@@ -109,7 +109,7 @@ void pedir_instruccion(t_proceso* proceso,int conexion){
     
     t_paquete* paquete_pedido_instruccion;
     paquete_pedido_instruccion = crear_paquete(SOLICITUD_INSTRUCCION);
-    log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d, PC=%d",proceso->pid, proceso->pc);  
+    // log_trace(logger_cpu,"SOLICITANDO INSTRUCICON A MEM: PID=%d, PC=%d",proceso->pid, proceso->pc);  
     pthread_mutex_lock(&mutex_proceso_actual);
     agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pid),  sizeof(uint32_t));
     agregar_a_paquete(paquete_pedido_instruccion,  &(proceso->pc),  sizeof(uint32_t));  

@@ -49,7 +49,7 @@ void memoria_atender_cpu(void *socket)
 			if (!solicitud)
 			{
 				log_error(logger_memoria, "Error al deserializar solicitud de instruccion");
-				list_destroy(paquete);
+				list_destroy_and_destroy_elements(paquete, free);
 				break;
 			}
 
@@ -61,7 +61,7 @@ void memoria_atender_cpu(void *socket)
 			{
 				log_error(logger_memoria, "Error al obtener instruccion de la lista");
 				free(solicitud);
-				list_destroy(paquete);
+				list_destroy_and_destroy_elements(paquete, free);
 				break;
 			}
 
@@ -139,6 +139,7 @@ void memoria_atender_cpu(void *socket)
 			break;
 		case -1:
 			log_error(logger_memoria, "CPU se desconecto. Terminando servidor.\n");
+			list_destroy_and_destroy_elements(paquete, free);
 			return;
 			break;
 
@@ -153,7 +154,7 @@ void memoria_atender_cpu(void *socket)
 void memoria_atender_kernel(void *socket)
 {
 	int fd_kernel = *((int *)socket);
-	// free(socket);
+	free(socket);
 
 	op_code response;
 	log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
@@ -317,7 +318,6 @@ void memoria_atender_kernel(void *socket)
 		// log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 		break;
 	}
-
 	log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
 	//}
 }
