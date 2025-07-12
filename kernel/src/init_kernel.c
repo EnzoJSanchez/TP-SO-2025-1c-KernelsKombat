@@ -188,7 +188,6 @@ void* generar_conexion_dispatch()
 void *procesar_conexion_dispatch(void* arg){
     int conexion_cpu = *(int *)arg;
     char* nombre_cpu_dispatch = NULL;
-    // free(arg);
     // Inicio handshake 
     if (!handshake_cpu(conexion_cpu, &nombre_cpu_dispatch)){
         log_trace(logger_kernel, "Error handshake en conexión dispatch");
@@ -207,6 +206,7 @@ void *procesar_conexion_dispatch(void* arg){
     // Dejo que ejecute interrupt
     sem_post(&(semaforos->creacion_de_estructura_cpu));
     sem_post(&(semaforos->disponibles_cpu));
+    free(arg);
     // TODO: operaciones a ejecutar
     while (1)
     {
