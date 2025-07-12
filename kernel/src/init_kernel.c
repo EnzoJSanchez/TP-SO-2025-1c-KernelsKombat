@@ -323,7 +323,7 @@ bool handshake_cpu(int socket, char** nombre_cpu){
     t_list *params_para_creacion = recibir_paquete(socket);
     *nombre_cpu = (char*) list_get(params_para_creacion, 0);
     // list_destroy_and_destroy_elements(params_para_creacion, free);
-    log_trace(logger_kernel, "------>>> El nombre de la CPU es: %s", *nombre_cpu);
+    // log_trace(logger_kernel, "------>>> El nombre de la CPU es: %s", *nombre_cpu);
 
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
