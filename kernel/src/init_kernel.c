@@ -188,7 +188,7 @@ void* generar_conexion_dispatch()
 void *procesar_conexion_dispatch(void* arg){
     int conexion_cpu = *(int *)arg;
     char* nombre_cpu_dispatch = NULL;
-    free(arg);
+    // free(arg);
     // Inicio handshake 
     if (!handshake_cpu(conexion_cpu, &nombre_cpu_dispatch)){
         log_trace(logger_kernel, "Error handshake en conexión dispatch");
