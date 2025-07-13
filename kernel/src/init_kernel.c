@@ -385,7 +385,6 @@ void* procesar_conexion_io(void* arg)
                 agregar_io(nombre_io,fd_conexion_io);
             break;
             case IO_FINALIZADA:
-                log_trace(logger_kernel, "IO FINALIZADA");
                 t_list *params = recibir_paquete(fd_conexion_io);
                 if (!params || list_size(params) < 1) {
                     log_error(logger_kernel, "Error: paquete vacío o nulo en IO_FINALIZADA");

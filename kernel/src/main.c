@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
         char* prefijo = "config/";
         int longitud_total = strlen(prefijo) + strlen(nombre_archivo) + 1;
 
-        char* path_config = malloc(longitud_total);
+        path_config = malloc(longitud_total);
         if (path_config == NULL) {
             perror("malloc");
             return 1;

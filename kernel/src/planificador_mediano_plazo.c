@@ -2,10 +2,7 @@
 
 void* evaluar_suspension(void* arg) {
     t_pcb* pcb = (t_pcb*)arg;
-    log_trace(logger_kernel, "Espera de IO, PID: %d", pcb->pid);
-
     usleep(config_kernel->tiempo_suspension * 1000);
-    log_trace(logger_kernel, "Termino IO, PID: %d", pcb->pid);
     // Si después de ese tiempo sigue bloqueado → lo paso a SUSP. BLOCKED
     if (pcb->estado == BLOCKED) {
         log_info(logger_kernel, "## (%d) Excedió tiempo en BLOCKED, pasa a SUSP. BLOCKED", pcb->pid);

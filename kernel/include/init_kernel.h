@@ -88,7 +88,6 @@ typedef struct{
     char* nombre;
     t_list* lista_procesos_bloqueados;
     int socket;
-    
 }t_io;
 
 //---------------------- HILOS ------------------------------
