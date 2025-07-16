@@ -45,8 +45,13 @@ void *planificar_fifo()
     // mueve procesos de ready a exec
     while (1)
     {
-
+        int procesos_en_ready;
+        sem_getvalue(&(semaforos->contador_procesos_en_ready), &procesos_en_ready);
+        log_trace(logger_kernel, "--- Valor de procesos en ready: %d", procesos_en_ready);
         sem_wait(&(semaforos->contador_procesos_en_ready));
+        int espacio_en_cpu;
+        sem_getvalue(&(semaforos->espacio_en_cpu), &espacio_en_cpu);
+        log_trace(logger_kernel, "Valor de espacio en cpu: %d", espacio_en_cpu);
         sem_wait(&(semaforos->espacio_en_cpu));
         // saco de ready
         sem_wait(&(semaforos->mutex_lista_ready));
@@ -60,7 +65,7 @@ void *planificar_fifo()
 
         log_trace(logger_kernel, "Paso a exec el pcb con pid:%d", pcb->pid);
 
-        sem_wait(&(semaforos->disponibles_cpu));
+        // sem_wait(&(semaforos->disponibles_cpu));
         enviar_thread_a_cpu(pcb);
     }
 }
@@ -86,7 +91,7 @@ void *planificar_sjf()
 
         log_trace(logger_kernel,"Paso a exec el pcb con pid:%d ",pcb->pid);
 
-        sem_wait(&(semaforos->disponibles_cpu));
+        // sem_wait(&(semaforos->disponibles_cpu));
         enviar_thread_a_cpu(pcb);
     }
 }
@@ -126,7 +131,7 @@ void *planificar_srt()
 
         log_trace(logger_kernel,"Paso a exec el pcb con pid:%d",pcb->pid);
 
-        sem_wait(&(semaforos->disponibles_cpu));
+        // sem_wait(&(semaforos->disponibles_cpu));
         enviar_thread_a_cpu(pcb);
     }
 }

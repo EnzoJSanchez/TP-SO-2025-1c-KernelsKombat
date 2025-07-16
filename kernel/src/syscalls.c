@@ -78,17 +78,20 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
 }
 
 void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32_t pc){
-
+    bool existe_io = false;
     t_io* io= NULL;
     for(int i = 0; i < list_size(lista_io); i++) {
         t_io* io_encontrado = list_get(lista_io, i);
         if(strcmp(io_encontrado->nombre, nombre_io) == 0) {
-            io = io_encontrado;
-            break;
+            existe_io = true;
+            if (list_size(io_encontrado->lista_procesos_bloqueados) == 0){
+                io = io_encontrado;
+                break;
+            }
         }
     }
 
-    if(io==NULL){
+    if(!existe_io){
         pasar_execute_a_exit(pid);
     }
     else{
@@ -97,7 +100,6 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
         
         ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
-        sem_post(&(semaforos->espacio_en_cpu));
         
         agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
         log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);

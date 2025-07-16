@@ -46,7 +46,7 @@ void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion, 
             // INSTRUCIONES
             case NOOP:{
                 log_info(logger_cpu, "## PID: %u - Ejecutando: NOOP", proceso->pid); //LOG OBLIGATORIO
-                
+                // usleep(2000*1000);
                 break;
             };
             case WRITE:{
@@ -73,6 +73,7 @@ void execute(instr_t* inst,op_code tipo_inst, t_proceso* proceso, int conexion, 
             };
             case INIT_PROC:{
                 log_info(logger_cpu, "## PID: %u - Ejecutando: INIT_PROC - %s %s", proceso->pid,inst->param1, inst->param2); //LOG OBLIGATORIO
+                // usleep(1000*1000);
                 init_proc_syscall(inst->param1, inst->param2, socket_dispatch);
                 break;
             };
@@ -173,7 +174,7 @@ void write_inst(char* dir_logica, char* datos, t_proceso* proceso, int conexion)
     uint32_t nro_pag = floor(dir_log_num / tam_pag);
     uint32_t desplazamiento = dir_log_num % tam_pag;
 
-    //Chequeo si cache esta habilitada
+    // Chequeo si cache esta habilitada
     if (cache_habilitada) return write_en_cache(&nro_pag, &desplazamiento, datos);
 
     operar_en_memoria(&dir_fisica_result, &nro_pag, &desplazamiento, datos, escribir_en_memoria);
@@ -611,7 +612,7 @@ void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int pos
     
     log_info(logger_cpu, "PID: %u - Cache Add - Pagina: %u en posición %d", proceso_actual->pid, *pag_a_guardar, pos_pag_en_cache);
 
-    // Poner modificado a 1, excepto cuando se guarda en cache contenido que viene de memoria
+    // Pone modificado a 1, excepto cuando se guarda en cache contenido que viene de memoria
     if (es_contenido_leido) {
         es_contenido_leido = false;
         return;
@@ -654,7 +655,7 @@ void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guard
                 actualizar_puntero_cache();
                 return;
             }
-            actualizar_puntero_cache();  // avanzar siempre
+            actualizar_puntero_cache();
         }
 
         // Segundo ciclo: buscar (uso = 0, modificado = 1)
@@ -676,7 +677,7 @@ void ejecutar_algoritmo_clock_m(uint32_t* pag_a_guardar, char* contenido_a_guard
             if (cache[puntero_cache].uso == 1)
                 cache[puntero_cache].uso = 0;
 
-            actualizar_puntero_cache();  // avanzar siempre
+            actualizar_puntero_cache();
         }
 
         // Si llegó hasta acá sin encontrar víctima, da otra vuelta

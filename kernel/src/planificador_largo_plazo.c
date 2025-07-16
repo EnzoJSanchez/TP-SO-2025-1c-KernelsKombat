@@ -71,7 +71,7 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
     close(socket_memoria);
 
     if (respuesta == INICIAR_PROCESO_RTA_OK) {
-        //log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
+        log_trace(logger_kernel, "--->recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
         mover_funcion();
         sem_post(&(semaforos->contador_procesos_en_ready));
         return true;

@@ -58,7 +58,8 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_susready), 0, 1);
     sem_init(&(semaforos->mutex_lista_io), 0, 1);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
-    sem_init(&(semaforos->espacio_en_cpu), 0, 1);
+    sem_init(&(semaforos->espacio_en_cpu), 0, 0);
+    sem_init(&(semaforos->espacio_en_io), 0, 0);
     sem_init(&(semaforos->disponibles_cpu), 0, 0);
     sem_init(&(semaforos->contador_procesos_en_ready), 0, 0);
     sem_init(&(semaforos->sem_io_sleep_en_uso),0,0); 
@@ -205,7 +206,7 @@ void *procesar_conexion_dispatch(void* arg){
 
     // Dejo que ejecute interrupt
     sem_post(&(semaforos->creacion_de_estructura_cpu));
-    sem_post(&(semaforos->disponibles_cpu));
+    // sem_post(&(semaforos->disponibles_cpu));
     free(arg);
     // TODO: operaciones a ejecutar
     while (1)
@@ -292,12 +293,17 @@ void *procesar_conexion_dispatch(void* arg){
 
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", pid);
 
+            // Espero a que haya una io libre
+            int espacio_io;
+            sem_getvalue(&(semaforos->espacio_en_io), &espacio_io);
+            log_trace(logger_kernel, ">>>> El espacio de io es: %d", espacio_io);
+            sem_wait(&(semaforos->espacio_en_io));
             ejecutar_io(dispositivo,tiempo_io,lista_io,pid, pc);
 
             // Libero cpu
             liberar_cpu(&pid);
 
-            // Libero dispositivo
+            // Libero memoria de dispositivo
             free(dispositivo);
 
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
@@ -363,6 +369,9 @@ void* procesar_conexion_interrupt(void* arg){
     sem_wait(&(semaforos->creacion_de_estructura_cpu));
 
     agregar_socket_interrupt_a_estructura_cpu(nombre_cpu_interrupt, &conexion_cpu);
+    
+    // Aviso que hay una cpu nueva para utilizarce
+    sem_post(&(semaforos->espacio_en_cpu));
 
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu_interrupt);
 }
@@ -383,6 +392,7 @@ void* procesar_conexion_io(void* arg)
                 t_list *params_para_creacion = recibir_paquete(fd_conexion_io);
                 char *nombre_io = list_get(params_para_creacion, 0);
                 agregar_io(nombre_io,fd_conexion_io);
+                sem_post(&(semaforos->espacio_en_io));
             break;
             case IO_FINALIZADA:
                 t_list *params = recibir_paquete(fd_conexion_io);
@@ -394,8 +404,8 @@ void* procesar_conexion_io(void* arg)
                 uint32_t pid = *(uint32_t*) list_get(params, 0);
 
                 //log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
-
                 desbloquear_pcb_io(pid, fd_conexion_io);
+                sem_post(&(semaforos->espacio_en_io));
                 list_destroy_and_destroy_elements(params, free);
 
             // list_destroy_and_destroy_
@@ -447,7 +457,7 @@ void* procesar_conexion_io(void* arg)
                             }
 
                             sem_post(&semaforos->sem_finalizacion_ejecucion_cpu);
-                            sem_post(&semaforos->espacio_en_cpu);
+                            sem_post(&semaforos->espacio_en_cpu); // ????????
                         }
 
                         sem_post(&semaforos->mutex_lista_espera_io);
@@ -591,7 +601,8 @@ void liberar_cpu(uint32_t* pid_param){
         }
     }
     pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
-    sem_post(&(semaforos->disponibles_cpu));
+    // sem_post(&(semaforos->disponibles_cpu));
+    sem_post(&(semaforos->espacio_en_cpu));
 
     list_iterator_destroy(list_iterator);
 }

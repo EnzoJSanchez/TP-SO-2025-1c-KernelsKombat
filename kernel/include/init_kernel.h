@@ -124,6 +124,7 @@ typedef struct{
     sem_t mutex_lista_global_procesos;
     sem_t contador_procesos_en_ready;
     sem_t espacio_en_cpu;
+    sem_t espacio_en_io;
     sem_t disponibles_cpu;
     //sem_t mutex_interfaz_io;
     sem_t sem_io_sleep_en_uso;
