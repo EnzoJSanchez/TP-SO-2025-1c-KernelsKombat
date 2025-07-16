@@ -188,7 +188,6 @@ void* generar_conexion_dispatch()
 void *procesar_conexion_dispatch(void* arg){
     int conexion_cpu = *(int *)arg;
     char* nombre_cpu_dispatch = NULL;
-    free(arg);
     // Inicio handshake 
     if (!handshake_cpu(conexion_cpu, &nombre_cpu_dispatch)){
         log_trace(logger_kernel, "Error handshake en conexión dispatch");
@@ -207,6 +206,7 @@ void *procesar_conexion_dispatch(void* arg){
     // Dejo que ejecute interrupt
     sem_post(&(semaforos->creacion_de_estructura_cpu));
     sem_post(&(semaforos->disponibles_cpu));
+    free(arg);
     // TODO: operaciones a ejecutar
     while (1)
     {
@@ -330,7 +330,7 @@ bool handshake_cpu(int socket, char** nombre_cpu){
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
     send(socket, &respuestaOk, sizeof(uint32_t), 0);
-    list_destroy_and_destroy_elements(params_para_creacion, free);
+    // list_destroy_and_destroy_elements(params_para_creacion, free);
 
     return true;
 }
@@ -385,7 +385,6 @@ void* procesar_conexion_io(void* arg)
                 agregar_io(nombre_io,fd_conexion_io);
             break;
             case IO_FINALIZADA:
-                log_trace(logger_kernel, "IO FINALIZADA");
                 t_list *params = recibir_paquete(fd_conexion_io);
                 if (!params || list_size(params) < 1) {
                     log_error(logger_kernel, "Error: paquete vacío o nulo en IO_FINALIZADA");

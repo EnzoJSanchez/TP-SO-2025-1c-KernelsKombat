@@ -209,21 +209,22 @@ uint32_t asignar_marco(t_pagina *pagina)
     return nro_marco;
 }
 
+
 t_tabla_paginas *crear_tabla_paginas_recursiva(uint32_t pid,int nivel,int *contador_paginas,int tam_proceso)
 {
     t_tabla_paginas *tabla = malloc(sizeof(t_tabla_paginas));
     tabla->nivel   = nivel;
     tabla->entrada = calloc(cfg_memoria->ENTRADAS_POR_TABLA, sizeof(void*));
-
     for (int i = 0;i < cfg_memoria->ENTRADAS_POR_TABLA && *contador_paginas < paginas_proceso(tam_proceso); i++)
     {
-        if (nivel == cfg_memoria->CANTIDAD_NIVELES)
-        tabla->entrada[i] =
-        nueva_pagina(pid, contador_paginas);         
-        else
-        tabla->entrada[i] =
-        crear_tabla_paginas_recursiva(pid, nivel + 1,contador_paginas, tam_proceso);
+    if (nivel == cfg_memoria->CANTIDAD_NIVELES)
+    tabla->entrada[i] =
+    nueva_pagina(pid, contador_paginas);         
+    else
+    tabla->entrada[i] =
+    crear_tabla_paginas_recursiva(pid, nivel + 1,contador_paginas, tam_proceso);
     }
+
     return tabla;
 }
 
@@ -483,9 +484,7 @@ bool inicializar_proceso(t_m_crear_proceso *val)
     //los agrego a la lista de procesos con tablas en memoria
     t_proceso_memoria_tabla *entrada = malloc(sizeof(*entrada));
     entrada->pid = val->pid;
-    // entrada->tamanio_original = val->tamanio_proceso;
     entrada->tabla_raiz = tabla_raiz;
-    
     pthread_mutex_lock(&mutex_lista);
     list_add(procesos_con_tablas, entrada);
     pthread_mutex_unlock(&mutex_lista);
