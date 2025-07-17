@@ -245,7 +245,7 @@ void *procesar_conexion_dispatch(void* arg){
             liberar_cpu(&pid_proceso_salir);
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             // TODO: agregar logica de planificador mediano plazo
-            sem_post(&(semaforos->espacio_en_cpu));
+            // sem_post(&(semaforos->espacio_en_cpu));
             list_destroy_and_destroy_elements(params_proceso_salir, free);
         break;
         case PROCESO_DEVUELTO:
@@ -280,7 +280,7 @@ void *procesar_conexion_dispatch(void* arg){
             liberar_cpu(&pid_dump_args);
 
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
-            sem_post(&(semaforos->espacio_en_cpu));
+            // sem_post(&(semaforos->espacio_en_cpu));
             list_destroy_and_destroy_elements(dump_args,free);
             break;
         case IO_EJECUTAR:
@@ -458,7 +458,7 @@ void* procesar_conexion_io(void* arg)
                             }
 
                             sem_post(&semaforos->sem_finalizacion_ejecucion_cpu);
-                            sem_post(&semaforos->espacio_en_cpu); // ????????
+                            // sem_post(&semaforos->espacio_en_cpu); // ????????
                         }
 
                         sem_post(&semaforos->mutex_lista_espera_io);

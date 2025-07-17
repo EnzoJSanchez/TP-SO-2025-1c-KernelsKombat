@@ -57,7 +57,7 @@ void* atender_dump_memory(void* arg){
 
         sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
 
-        sem_post(&(semaforos->espacio_en_cpu));
+        // sem_post(&(semaforos->espacio_en_cpu));
     }
     else if (respuesta == PEDIDO_MEMORY_DUMP_RTA_OK){
         log_trace(logger_kernel,"Se recibio respuesta OK de dump para  pid: %d",pid_actual);

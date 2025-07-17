@@ -47,7 +47,7 @@ void *planificar_fifo()
     {
         int procesos_en_ready;
         sem_getvalue(&(semaforos->contador_procesos_en_ready), &procesos_en_ready);
-        log_trace(logger_kernel, "--- Valor de procesos en ready: %d", procesos_en_ready);
+        log_trace(logger_kernel, "Valor de procesos en ready: %d", procesos_en_ready);
         sem_wait(&(semaforos->contador_procesos_en_ready));
         int espacio_en_cpu;
         sem_getvalue(&(semaforos->espacio_en_cpu), &espacio_en_cpu);
