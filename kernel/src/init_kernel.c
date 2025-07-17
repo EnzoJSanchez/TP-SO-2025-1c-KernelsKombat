@@ -441,11 +441,15 @@ void* procesar_conexion_io(void* arg)
                         }
                     }
                     sem_post(&semaforos->mutex_lista_io);
+                    log_trace(logger_kernel, "---->>>Llega acaá???");
+
 
                     // Si no hay otra instancia activa, eliminar todos los procesos encolados
                     if (!otra_instancia_activa) {
                         sem_wait(&semaforos->mutex_lista_espera_io);
-
+                        log_trace(logger_kernel, "----Llega acaá???");
+                        log_trace(logger_kernel, "Size de lista procesos bloqueados: %d", list_size(io_encontrada->lista_procesos_bloqueados));
+                        
                         while (!list_is_empty(io_encontrada->lista_procesos_bloqueados)) {
                             t_pcb* pcb = list_remove(io_encontrada->lista_procesos_bloqueados, 0);
 
@@ -517,7 +521,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             }
             else if(pcb->estado == SUSPBLOCKED){
                 pasar_suspblocked_a_suspready(pcb->pid);
-
+                sem_post(&(semaforos->hay_espacio_en_memoria));
                 // sem_post(&(semaforos->sem_procesos_new)); // ???????
             }
             
