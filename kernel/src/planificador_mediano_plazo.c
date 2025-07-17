@@ -23,6 +23,7 @@ void notificar_suspension_memoria(t_pcb* un_pcb){
     finalizar_conexion(socket_memoria);
     close(socket_memoria);
     if(respuesta==SUSPENSION_OK){
-        sem_post(&(semaforos->sem_procesos_new));
+        // sem_post(&(semaforos->sem_procesos_new));
+        sem_post(&(semaforos->hay_espacio_en_memoria));
     }
 }

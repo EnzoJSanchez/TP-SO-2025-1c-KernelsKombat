@@ -132,7 +132,7 @@ typedef struct{
     sem_t sem_sleep_io;
     sem_t sem_finalizacion_ejecucion_cpu;
     sem_t creacion_de_estructura_cpu;
-
+    sem_t hay_espacio_en_memoria;
     sem_t mutex_conexion_dispatch;
     sem_t conexion_memoria_dump;
     pthread_mutex_t mutex_lista_cpus;

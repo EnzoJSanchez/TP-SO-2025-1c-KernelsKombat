@@ -57,6 +57,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_susblocked), 0, 1);
     sem_init(&(semaforos->mutex_lista_susready), 0, 1);
     sem_init(&(semaforos->mutex_lista_io), 0, 1);
+    sem_init(&(semaforos->hay_espacio_en_memoria), 0, 1);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
     sem_init(&(semaforos->espacio_en_cpu), 0, 0);
     sem_init(&(semaforos->espacio_en_io), 0, 0);
@@ -517,7 +518,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             else if(pcb->estado == SUSPBLOCKED){
                 pasar_suspblocked_a_suspready(pcb->pid);
 
-                sem_post(&(semaforos->sem_procesos_new));
+                // sem_post(&(semaforos->sem_procesos_new)); // ???????
             }
             
             return;

@@ -106,7 +106,8 @@ void* enviar_a_memoria_proceso_saliente(void* t){
     if(rta==FINALIZAR_PROCESO_RTA_OK){
         loguear_metricas(pcb);
         sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
-        sem_post(&(semaforos->sem_procesos_new));
+        // sem_post(&(semaforos->sem_procesos_new));
+        sem_post(&(semaforos->hay_espacio_en_memoria));
     }
     else{
         log_trace(logger_kernel, "## MEMORIA no logro Finalizar el proceso %d",pcb->pid);

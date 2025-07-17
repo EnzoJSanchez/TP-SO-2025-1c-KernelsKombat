@@ -37,7 +37,8 @@ void* planificar_procesos() {
     log_info(logger_kernel, "Planificador de largo plazo iniciado.");
 
     while (1) {
-        sem_wait(&(semaforos->sem_procesos_new));
+        // sem_wait(&(semaforos->sem_procesos_new));
+        sem_wait(&(semaforos->hay_espacio_en_memoria));
 
         if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSP_READY", pasar_suspready_a_ready))
             continue;
@@ -71,9 +72,10 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
     close(socket_memoria);
 
     if (respuesta == INICIAR_PROCESO_RTA_OK) {
-        log_trace(logger_kernel, "--->recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
+        log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
         mover_funcion();
         sem_post(&(semaforos->contador_procesos_en_ready));
+        sem_post(&(semaforos->hay_espacio_en_memoria));
         return true;
     } else {
         log_trace(logger_kernel, "No hay espacio en memoria para proceso <%d> de %s", un_pcb->pid, nombre_lista);

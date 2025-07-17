@@ -15,7 +15,7 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
 
     log_info(logger_kernel,"## (<PID>:%d) Se crea el proceso - Estado: NEW",pcb_nuevo->pid);
 
-    sem_post(&(semaforos->sem_procesos_new));
+    // sem_post(&(semaforos->sem_procesos_new));
 }
 
 void memory_dump(uint32_t pid)
@@ -105,6 +105,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
         log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
 
         enviar_solicitud_io(pid,tiempo,io->socket);
+        // sem_post(&(semaforos->hay_espacio_en_memoria));
 
         //sem_post(&(semaforos->sem_io_solicitud));
     }
