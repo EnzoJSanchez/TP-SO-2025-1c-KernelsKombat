@@ -159,7 +159,7 @@ void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* tamanio, i
         if (error_escribir_en_memoria) return;
 
         guardar_contenido_en_cache(nro_pag, pos_pag_en_cache, valor_leido_en_memoria, desplazamiento);
-
+        cache[*pos_pag_en_cache].modificado = 0;
         contenido_leido = leer_pag_en_cache(desplazamiento, tamanio, cache[*pos_pag_en_cache].contenido);
         uint32_t tamanio_num = (uint32_t) strtoul(tamanio, NULL, 10);
         contenido_leido[tamanio_num] = '\0';
@@ -627,7 +627,7 @@ void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int pos
     // Copiar contenido
     memcpy(cache[pos_pag_en_cache].contenido + *desplazamiento, contenido_a_guardar, len);
     
-    log_info(logger_cpu, "PID: %u - Cache Add - Pagina: %u en posición %d", proceso_actual->pid, *pag_a_guardar, pos_pag_en_cache);
+    log_info(logger_cpu, "PID: %u - Cache Add - Pagina: %u", proceso_actual->pid, *pag_a_guardar);
 
     // Pone modificado a 1, excepto cuando se guarda en cache contenido que viene de memoria
     if (es_contenido_leido) {
@@ -635,7 +635,7 @@ void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int pos
         return;
     } 
     
-    cache[pos_pag_en_cache].modificado = 1;
+    // cache[pos_pag_en_cache].modificado = 1;
 }
 
 void ejecutar_algoritmo_clock(uint32_t* pag_a_guardar, char* contenido_a_guardar, int* pos_pag_en_cache, uint32_t* desplazamiento){
@@ -764,7 +764,6 @@ void volcar_contenido_cache(){
     realizar_traduccion(&(cache[puntero_cache].pagina), &marco);
     uint32_t desp = 0;
     uint32_t dir_fi = mmu_calcular_dir_fisica(&desp, &marco);
-
     char* contenido_a_pasar = malloc(tam_pag+1);
     memcpy(contenido_a_pasar, cache[puntero_cache].contenido, tam_pag);
     contenido_a_pasar[tam_pag] = '\0';
