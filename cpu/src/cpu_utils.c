@@ -192,8 +192,25 @@ void write_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* datos){
     if (is_cache_hit(nro_pag, &pos_pag_en_cache)) {
         escribir_pag_en_cache(desplazamiento, datos, cache[pos_pag_en_cache].contenido);
         cache[pos_pag_en_cache].uso = 1;
+        cache[pos_pag_en_cache].modificado = 1;
     } else {
-        guardar_contenido_en_cache(nro_pag, &pos_pag_en_cache, datos, desplazamiento);
+        uint32_t dir_fisica_result;
+        uint32_t desplaza = 0;
+        operar_en_memoria(&dir_fisica_result, nro_pag, &desplaza, &tam_pag, leer_en_memoria);
+        sem_wait(&sem_leer_en_memoria);
+
+        // Chequeo si hubo error al escribir en memoria
+        if (error_escribir_en_memoria) return;
+        if (strcmp(valor_leido_en_memoria, "") == 0){
+            guardar_contenido_en_cache(nro_pag, &pos_pag_en_cache, datos, &desplaza);
+            log_trace(logger_cpu, "La página buscada aún vacía");
+        } else {
+            log_trace(logger_cpu, "Valor de la página buscada: %s", valor_leido_en_memoria);
+            guardar_contenido_en_cache(nro_pag, &pos_pag_en_cache, valor_leido_en_memoria, &desplaza);
+        }
+        escribir_pag_en_cache(desplazamiento, datos, cache[pos_pag_en_cache].contenido);
+        cache[pos_pag_en_cache].uso = 1;
+        cache[pos_pag_en_cache].modificado = 1;
     }
 }
 
@@ -436,7 +453,7 @@ void mmu_calcular_marco(uint32_t* nro_pag){
         if (error_entrada_tp_memoria) return;
         i++;
     }
-    log_info(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, marco_pedido_a_mem);
+    log_info(logger_cpu, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, marco_pedido_a_mem);
     return;
 }
 
@@ -457,15 +474,15 @@ void iniciar_tlb(void){
 bool is_tlb_hit(uint32_t* nro_pag, uint32_t* marco_tlb){
     for (int i = 0; i < cfg_cpu->ENTRADAS_TLB; i++){
         if (tlb[i].validez == 1 && tlb[i].pagina == *nro_pag) {
-            log_info(logger_cpu, "## PID: %d - TLB HIT - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
+            log_info(logger_cpu, "PID: %d - TLB HIT - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
             *marco_tlb = tlb[i].marco;
-            log_info(logger_cpu, "## PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, *marco_tlb);
+            log_info(logger_cpu, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, *marco_tlb);
             // Si el algoritmo de reemplazo es LRU, guardo la referencia a la página
             if (strcmp(cfg_cpu->REEMPLAZO_TLB, "LRU") == 0) tlb[i].instante = time(NULL);
             return true;
         }
     }
-    log_info(logger_cpu, "## PID: %d - TLB MISS - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
+    log_info(logger_cpu, "PID: %d - TLB MISS - Pagina: %d", proceso_actual->pid, *nro_pag); //LOG OBLIGATORIO
     return false;
 }
 
@@ -817,7 +834,7 @@ void escribir_en_memoria(uint32_t* dir_fi, void* param){
 
 void leer_en_memoria(uint32_t* dir_fi, void* tamanio_num){
     uint32_t tamanio = *(uint32_t*) tamanio_num; 
-    log_trace(logger_cpu, "Direccion fisica: %d", *dir_fi);
+    // log_trace(logger_cpu, "Direccion fisica: %d", *dir_fi);
     t_paquete* paquete_leer_en_memoria = crear_paquete(LEER_EN_MEMORIA);
     pthread_mutex_lock(&mutex_proceso_actual); 
     agregar_a_paquete(paquete_leer_en_memoria, &proceso_actual->pid,  sizeof(uint32_t));
