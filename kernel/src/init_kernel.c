@@ -479,6 +479,9 @@ void* procesar_conexion_io(void* arg)
 
                         while (list_iterator_has_next(iterador)){
                             t_pcb_espera* siguiente = list_iterator_next(iterador);
+                            // Comprobar el nombre de dispositivo
+                            if (strcmp(siguiente->nombre_io, io_encontrada->nombre) == 0) continue;
+                            // Eliminar proceso
                             t_pcb* pcb= buscar_en_lista(lista_exec,siguiente->pid,&(semaforos->mutex_lista_exec));
 
                             if (pcb->estado == BLOCKED) {
