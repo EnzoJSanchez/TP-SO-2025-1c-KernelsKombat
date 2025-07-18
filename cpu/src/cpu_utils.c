@@ -203,9 +203,9 @@ void write_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* datos){
         if (error_escribir_en_memoria) return;
         if (strcmp(valor_leido_en_memoria, "") == 0){
             guardar_contenido_en_cache(nro_pag, &pos_pag_en_cache, datos, &desplaza);
-            log_trace(logger_cpu, "La página buscada aún vacía");
+            // log_trace(logger_cpu, "La página buscada aún vacía");
         } else {
-            log_trace(logger_cpu, "Valor de la página buscada: %s", valor_leido_en_memoria);
+            // log_trace(logger_cpu, "Valor de la página buscada: %s", valor_leido_en_memoria);
             guardar_contenido_en_cache(nro_pag, &pos_pag_en_cache, valor_leido_en_memoria, &desplaza);
         }
         escribir_pag_en_cache(desplazamiento, datos, cache[pos_pag_en_cache].contenido);
