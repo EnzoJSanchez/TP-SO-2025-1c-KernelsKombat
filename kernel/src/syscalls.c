@@ -62,8 +62,9 @@ void* atender_dump_memory(void* arg){
     else if (respuesta == PEDIDO_MEMORY_DUMP_RTA_OK){
         log_trace(logger_kernel,"Se recibio respuesta OK de dump para  pid: %d",pid_actual);
         //Paso a ready el hilo en ready en caso de exito del dump para continuar con la ejecucion del mismo
-        t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
-        agregar_a_lista(pcb, lista_ready, &(semaforos->mutex_lista_ready));
+        pasar_blocked_a_ready(pid_actual);
+        //t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
+        //agregar_a_lista(pcb, lista_ready, &(semaforos->mutex_lista_ready));
         sem_post(&(semaforos->contador_procesos_en_ready));
     }
     close(socket_conexion_memoria);

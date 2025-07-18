@@ -3,6 +3,7 @@
 void* evaluar_suspension(void* arg) {
     t_pcb* pcb = (t_pcb*)arg;
     usleep(config_kernel->tiempo_suspension * 1000);
+    sem_wait(&semaforos->mutex_suspension);
     // Si después de ese tiempo sigue bloqueado → lo paso a SUSP. BLOCKED
     if (pcb->estado == BLOCKED) {
         log_info(logger_kernel, "## (%d) Excedió tiempo en BLOCKED, pasa a SUSP. BLOCKED", pcb->pid);
@@ -11,6 +12,7 @@ void* evaluar_suspension(void* arg) {
 
         notificar_suspension_memoria(pcb);
     }
+    sem_post(&semaforos->mutex_suspension);
 
     return NULL;
 }

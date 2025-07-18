@@ -59,6 +59,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_io), 0, 1);
     sem_init(&(semaforos->hay_espacio_en_memoria), 0, 1);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
+    sem_init(&(semaforos->mutex_suspension), 0, 1);
     sem_init(&(semaforos->espacio_en_cpu), 0, 0);
     sem_init(&(semaforos->espacio_en_io), 0, 0);
     sem_init(&(semaforos->disponibles_cpu), 0, 0);

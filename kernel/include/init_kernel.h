@@ -116,6 +116,7 @@ typedef struct{
     sem_t mutex_lista_susblocked;
     sem_t mutex_lista_espera_io;
     sem_t mutex_lista_io;
+    sem_t mutex_suspension;
     
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
