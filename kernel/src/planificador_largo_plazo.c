@@ -40,15 +40,15 @@ void* planificar_procesos() {
         // sem_wait(&(semaforos->sem_procesos_new));
         sem_wait(&(semaforos->hay_espacio_en_memoria));
 
-        if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSP_READY", pasar_suspready_a_ready))
+        if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSP_READY", pasar_suspready_a_ready,true))
             continue;
 
-        intentar_admitir_proceso(lista_new, &(semaforos->mutex_lista_new), "NEW", pasar_new_a_ready);
+        intentar_admitir_proceso(lista_new, &(semaforos->mutex_lista_new), "NEW", pasar_new_a_ready,false);
     }
     return NULL;
 }
 
-bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)()) {
+bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)(), bool estaSuspendido) {
     t_pcb* un_pcb = NULL;
 
     sem_wait(mutex);
@@ -65,11 +65,39 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
     if (un_pcb == NULL)
         return false;
 
-    int socket_memoria = conectar_a_memoria();
-    enviar_solicitud_espacio_a_memoria(un_pcb, socket_memoria);
-    int respuesta = recibir_resp_de_memoria_a_solicitud(socket_memoria);
-    finalizar_conexion(socket_memoria);
-    close(socket_memoria);
+    int respuesta = 0;
+
+    if(estaSuspendido){
+        int socket_memoria_susp = conectar_a_memoria();
+
+        t_paquete* paquete_a_enviar=crear_paquete(DESUSPENDER_PROCESO);
+        agregar_a_paquete(paquete_a_enviar,&(un_pcb->pid),sizeof(uint32_t));
+
+        enviar_paquete(paquete_a_enviar,socket_memoria_susp);
+        eliminar_paquete(paquete_a_enviar);
+
+        int respuesta_susp = recibir_resp_de_memoria_a_solicitud(socket_memoria_susp);
+        finalizar_conexion(socket_memoria_susp);
+        close(socket_memoria_susp);
+
+        if (respuesta_susp == SUSPENSION_OK) {
+            log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
+            mover_funcion();
+            sem_post(&(semaforos->contador_procesos_en_ready));
+            sem_post(&(semaforos->hay_espacio_en_memoria));
+            return true;
+        } else {
+            log_trace(logger_kernel, "No hay espacio en memoria para proceso <%d> de %s", un_pcb->pid, nombre_lista);
+            return false;
+        }
+
+    }else{
+        int socket_memoria = conectar_a_memoria();
+        enviar_solicitud_espacio_a_memoria(un_pcb, socket_memoria);
+        respuesta = recibir_resp_de_memoria_a_solicitud(socket_memoria);
+        finalizar_conexion(socket_memoria);
+        close(socket_memoria);
+    }
 
     if (respuesta == INICIAR_PROCESO_RTA_OK) {
         log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);

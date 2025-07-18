@@ -258,13 +258,25 @@ void memoria_atender_kernel(void *socket)
 
 	case DESUSPENDER_PROCESO:
 	{
-		uint32_t pid;
-		recv(fd_kernel, &pid, sizeof(uint32_t), MSG_WAITALL);
+
+		t_list *valores_susp = recibir_paquete(fd_kernel);
+		if (valores_susp == NULL)
+		{
+			log_error(logger_memoria, "Error al recibir paquete");
+			break;
+		}
+
+		uint32_t pid = *(uint32_t *)list_get(valores_susp, 0);
 		log_info(logger_memoria, "Solicitud de desuspensión para PID %d", pid);
 
 		desuspender_proceso(pid);
-		response = SUSPENSION_OK;
-		send(fd_kernel, &response, sizeof(op_code), 0);
+
+		t_paquete *paquete_confirmacion_desuspender_proceso = crear_paquete(SUSPENSION_OK);
+		agregar_a_paquete(paquete_confirmacion_desuspender_proceso, &pid, sizeof(uint32_t));
+		enviar_paquete(paquete_confirmacion_desuspender_proceso, fd_kernel);
+		eliminar_paquete(paquete_confirmacion_desuspender_proceso);
+		
+
 		actualizar_metricas_proceso(pid, 3);
 		break;
 	}
