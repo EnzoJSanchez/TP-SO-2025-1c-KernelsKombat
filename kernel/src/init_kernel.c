@@ -422,7 +422,7 @@ void* procesar_conexion_io(void* arg)
 
             break;
             default:
-                log_trace(logger_kernel, "OPERACION INVALIDA RECIBIDA DE IO");
+                log_trace(logger_kernel, "IO DESCONECTADA");
 
                 // Buscar la IO asociada al socket desconectado
                 sem_wait(&semaforos->mutex_lista_io);
@@ -476,14 +476,14 @@ void* procesar_conexion_io(void* arg)
                         // Itero la lista de procesos en espera
                         sem_wait(&(semaforos->mutex_procesos_espera_io));
                         t_list_iterator* iterador = list_iterator_create(lista_espera_io);
-
+                        t_pcb_espera* siguiente;
                         while (list_iterator_has_next(iterador)){
-                            t_pcb_espera* siguiente = list_iterator_next(iterador);
+                            siguiente = list_iterator_next(iterador);
                             // Comprobar el nombre de dispositivo
                             if (strcmp(siguiente->nombre_io, io_encontrada->nombre) == 0) continue;
                             // Eliminar proceso
-                            t_pcb* pcb= buscar_en_lista(lista_exec,siguiente->pid,&(semaforos->mutex_lista_exec));
-
+                            t_pcb* pcb= buscar_en_lista(lista_blocked,siguiente->pid,&(semaforos->mutex_lista_blocked));
+                            if (!pcb) continue;
                             if (pcb->estado == BLOCKED) {
                                 pasar_blocked_a_exit(pcb->pid);
                             } else if (pcb->estado == SUSPBLOCKED) {

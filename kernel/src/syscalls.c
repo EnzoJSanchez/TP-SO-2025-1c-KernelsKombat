@@ -92,7 +92,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
         }
     }
 
-    if(!existe_io){
+    if(!existe_io || !io){
         pasar_execute_a_exit(pid);
     }
     else{
@@ -106,11 +106,14 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
 
         ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
-        
-        agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io));
-        log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
 
-        enviar_solicitud_io(pid,tiempo,io->socket);
+        if (pcb != NULL){
+            log_trace(logger_kernel, "PID de PCB: %d", pcb->pid);
+            agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io));
+            log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
+
+            enviar_solicitud_io(pid,tiempo,io->socket);
+        }
         // sem_post(&(semaforos->hay_espacio_en_memoria));
 
         //sem_post(&(semaforos->sem_io_solicitud));
