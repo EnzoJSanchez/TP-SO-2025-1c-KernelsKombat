@@ -75,6 +75,11 @@ typedef struct{
     uint64_t tiempo_cpu;
 }t_pcb;
 
+typedef struct{
+    uint32_t pid;
+    char* nombre_io;
+}t_pcb_espera;
+
 typedef struct {
     t_estado estado;
     int cantidad;
@@ -117,7 +122,7 @@ typedef struct{
     sem_t mutex_lista_espera_io;
     sem_t mutex_lista_io;
     sem_t mutex_suspension;
-    
+    sem_t mutex_procesos_espera_io;
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
     sem_t sem_procesos_ready;
@@ -153,6 +158,7 @@ extern t_list* lista_procesos_global;
 extern t_list* lista_espera_io;
 extern t_list* lista_suspready;
 extern t_list* lista_suspblocked;
+extern t_list* procesos_esperando_io;
 
 char* estado_to_string(t_estado estado);
 int conectar_a_memoria();

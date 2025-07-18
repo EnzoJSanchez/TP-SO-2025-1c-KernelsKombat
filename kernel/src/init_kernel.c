@@ -12,6 +12,7 @@ t_list* lista_io;
 int fd_server_interrupt;
 int fd_server_dispatch;
 t_list* cpus_conectadas;
+t_list* procesos_esperando_io;
 
 void iniciar_modulo(char *ruta_config)
 {   
@@ -26,6 +27,7 @@ void iniciar_modulo(char *ruta_config)
     inicializar_hilos_largo_plazo();
     inicializar_hilos_planificador(); // corto_plazo
     cpus_conectadas = list_create();
+    procesos_esperando_io = list_create();
 }
 void cargar_config_kernel(char *ruta_config)
 {
@@ -51,6 +53,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_exit), 0, 1);
     sem_init(&(semaforos->mutex_lista_aux), 0, 1);
     sem_init(&(semaforos->mutex_lista_exec), 0, 1);
+    sem_init(&(semaforos->mutex_procesos_espera_io), 0, 1);
     sem_init(&(semaforos->mutex_lista_blocked), 0, 1);
     sem_init(&(semaforos->inicializar_planificador), 0, 0);
     sem_init(&(semaforos->sem_procesos_new), 0, 0);
@@ -295,10 +298,14 @@ void *procesar_conexion_dispatch(void* arg){
 
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", pid);
 
+            // Creo pcb para almacenarlo en lista espera
+            t_pcb_espera* nuevo_pcb_espera = malloc(sizeof(t_pcb_espera));
+            nuevo_pcb_espera->pid = pid;
+            nuevo_pcb_espera->nombre_io = dispositivo;
+            // Agrego proceso a lista de espera io
+            list_add(lista_espera_io, nuevo_pcb_espera);
+            
             // Espero a que haya una io libre
-            int espacio_io;
-            sem_getvalue(&(semaforos->espacio_en_io), &espacio_io);
-            log_trace(logger_kernel, ">>>> El espacio de io es: %d", espacio_io);
             sem_wait(&(semaforos->espacio_en_io));
             ejecutar_io(dispositivo,tiempo_io,lista_io,pid, pc);
 
@@ -431,24 +438,22 @@ void* procesar_conexion_io(void* arg)
 
                 if (io_encontrada != NULL) {
                     // Validar si hay otra instancia activa con el mismo nombre
-                    bool otra_instancia_activa = false;
+                    t_io* otra_instancia_activa = NULL;
                     sem_wait(&semaforos->mutex_lista_io);
                     for (int i = 0; i < list_size(lista_io); i++) {
                         t_io* otra_io = list_get(lista_io, i);
                         if (otra_io != io_encontrada &&
                             strcmp(otra_io->nombre, io_encontrada->nombre) == 0) {
-                            otra_instancia_activa = true;
+                            otra_instancia_activa = otra_io;
                             break;
                         }
                     }
                     sem_post(&semaforos->mutex_lista_io);
-                    // log_trace(logger_kernel, "---->>>Llega acaá???");
 
 
                     // Si no hay otra instancia activa, eliminar todos los procesos encolados
                     if (!otra_instancia_activa) {
                         sem_wait(&semaforos->mutex_lista_espera_io);
-                        // log_trace(logger_kernel, "----Llega acaá???");
                         // log_trace(logger_kernel, "Size de lista procesos bloqueados: %d", list_size(io_encontrada->lista_procesos_bloqueados));
                         
                         while (!list_is_empty(io_encontrada->lista_procesos_bloqueados)) {
@@ -467,8 +472,28 @@ void* procesar_conexion_io(void* arg)
                         }
 
                         sem_post(&semaforos->mutex_lista_espera_io);
-                    }
+                        
+                        // Itero la lista de procesos en espera
+                        sem_wait(&(semaforos->mutex_procesos_espera_io));
+                        t_list_iterator* iterador = list_iterator_create(lista_espera_io);
 
+                        while (list_iterator_has_next(iterador)){
+                            t_pcb_espera* siguiente = list_iterator_next(iterador);
+                            t_pcb* pcb= buscar_en_lista(lista_exec,siguiente->pid,&(semaforos->mutex_lista_exec));
+
+                            if (pcb->estado == BLOCKED) {
+                                pasar_blocked_a_exit(pcb->pid);
+                            } else if (pcb->estado == SUSPBLOCKED) {
+                                pasar_suspblocked_a_exit(pcb->pid);
+                            }
+                            list_remove_element(lista_espera_io, siguiente);
+                        }
+                        
+                        sem_post(&(semaforos->mutex_procesos_espera_io));
+                    } else {
+                        list_add_all(otra_instancia_activa->lista_procesos_bloqueados, io_encontrada->lista_procesos_bloqueados);
+                    }
+                    list_remove_element(lista_io, io_encontrada);
                     close(fd_conexion_io);
                     pthread_exit(NULL);
                 break;

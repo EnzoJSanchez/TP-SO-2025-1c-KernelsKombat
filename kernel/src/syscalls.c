@@ -99,6 +99,11 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
         t_pcb* pcb= buscar_en_lista(lista_exec,pid,&(semaforos->mutex_lista_exec));
         actualizar_pc(pid,pc);
         
+        // Busco pcb de lista espera de io
+        t_pcb_espera* pcb_espera = buscar_en_lista(lista_espera_io, pid, &(semaforos->mutex_procesos_espera_io));
+        // Saco el pcb de la lista de espera
+        list_remove_element(lista_espera_io, pcb_espera);
+
         ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
         
