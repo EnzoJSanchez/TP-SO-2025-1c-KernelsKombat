@@ -303,7 +303,9 @@ void *procesar_conexion_dispatch(void* arg){
             nuevo_pcb_espera->pid = pid;
             nuevo_pcb_espera->nombre_io = dispositivo;
             // Agrego proceso a lista de espera io
+            sem_wait(&(semaforos->mutex_lista_espera_io));
             list_add(lista_espera_io, nuevo_pcb_espera);
+            sem_post(&(semaforos->mutex_lista_espera_io));
             
             // Espero a que haya una io libre
             sem_wait(&(semaforos->espacio_en_io));
@@ -427,8 +429,9 @@ void* procesar_conexion_io(void* arg)
                 // Buscar la IO asociada al socket desconectado
                 sem_wait(&semaforos->mutex_lista_io);
                 t_io* io_encontrada = NULL;
+                t_io* io;
                 for (int i = 0; i < list_size(lista_io); i++) {
-                    t_io* io = list_get(lista_io, i);
+                    io = list_get(lista_io, i);
                     if (io->socket == fd_conexion_io) {
                         io_encontrada = io;
                         break;
@@ -439,9 +442,10 @@ void* procesar_conexion_io(void* arg)
                 if (io_encontrada != NULL) {
                     // Validar si hay otra instancia activa con el mismo nombre
                     t_io* otra_instancia_activa = NULL;
+                    t_io* otra_io;
                     sem_wait(&semaforos->mutex_lista_io);
                     for (int i = 0; i < list_size(lista_io); i++) {
-                        t_io* otra_io = list_get(lista_io, i);
+                        otra_io = list_get(lista_io, i);
                         if (otra_io != io_encontrada &&
                             strcmp(otra_io->nombre, io_encontrada->nombre) == 0) {
                             otra_instancia_activa = otra_io;
@@ -483,7 +487,10 @@ void* procesar_conexion_io(void* arg)
                             if (strcmp(siguiente->nombre_io, io_encontrada->nombre) == 0) continue;
                             // Eliminar proceso
                             t_pcb* pcb= buscar_en_lista(lista_blocked,siguiente->pid,&(semaforos->mutex_lista_blocked));
-                            if (!pcb) continue;
+                            if (!pcb) {
+                                log_trace(logger_kernel, "EL PCB es NULL");
+                                continue;
+                                };
                             if (pcb->estado == BLOCKED) {
                                 pasar_blocked_a_exit(pcb->pid);
                             } else if (pcb->estado == SUSPBLOCKED) {
