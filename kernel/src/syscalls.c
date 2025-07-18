@@ -107,7 +107,7 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
         ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
         
-        agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
+        agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io));
         log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
 
         enviar_solicitud_io(pid,tiempo,io->socket);
