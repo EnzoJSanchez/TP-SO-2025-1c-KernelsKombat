@@ -1,5 +1,7 @@
 #include "../include/init_kernel.h"
 
+
+
 void inicializar_hilos_planificador()
 {
 
@@ -101,39 +103,60 @@ void *planificar_srt()
     while (1)
     {
         sem_wait(&(semaforos->contador_procesos_en_ready));
-        sem_wait(&(semaforos->espacio_en_cpu));
-        //TODO: CON DESALOJO
+        int size_espacio_de_cpu;
+        sem_getvalue(&(semaforos->espacio_en_cpu), &size_espacio_de_cpu);
+        if (size_espacio_de_cpu == 0) {
 
-        sem_wait(&(semaforos->mutex_lista_exec));
-        if (list_size(lista_exec) > 0) {
-            log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
-            t_pcb *pcb = NULL;
-            pcb = list_remove(lista_exec, 0);   
-            ajustar_estimacion(pcb->pid);
-            enviar_interrumpir_cpu(pcb, REPLANIFICACION);
-            log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb->pid);
+            //desalojo
+            sem_wait(&(semaforos->mutex_lista_ready));
+            ordenar_cola_ready_sjf();
+            pthread_mutex_lock(&(semaforos->mutex_pcb_a_ready));
+            pcb_en_ready = list_remove(lista_ready, 0);
+            pthread_mutex_unlock(&(semaforos->mutex_pcb_a_ready));
+            sem_post(&(semaforos->mutex_lista_ready));
 
-            continue;
+            // evaluar si dicho proceso tiene una rafaga más corta que los que se encuentran en ejecución
+            sem_wait(&(semaforos->mutex_lista_exec));
+            t_list* cpus_posibles_a_desalojar = list_filter(lista_exec, tiene_rafaga_mas_larga);
+
+            t_pcb* pcb_a_desalojar = list_get_maximum(cpus_posibles_a_desalojar, tiene_mayor_tiempo_estimado);
+
+            if (list_size(lista_exec) > 0) {
+                log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
+                list_remove_element(lista_exec, pcb_a_desalojar);
+                ajustar_estimacion(pcb_a_desalojar->pid); // confio en que anda
+                enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
+                log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
+
+                continue;
+            }
+            sem_post(&(semaforos->mutex_lista_exec));
+        } else {
+            //asigno a cpu libre
+            sem_wait(&(semaforos->espacio_en_cpu));
+            ordenar_cola_ready_sjf();
+            t_pcb* pcb_a_ejecutar = list_remove(lista_ready, 0);
+
+            sem_wait(&(semaforos->mutex_lista_exec));
+            list_add(lista_exec, pcb_a_ejecutar);
+            sem_post(&(semaforos->mutex_lista_exec));
+
+            enviar_thread_a_cpu(pcb_a_ejecutar);
+
         }
-        sem_post(&(semaforos->mutex_lista_exec));
-
-        ordenar_cola_ready_sjf();
-
-        sem_wait(&(semaforos->mutex_lista_ready));
-        t_pcb *pcb = NULL;
-        pcb = list_remove(lista_ready, 0);
-        pcb -> tiempo_restante = 0;
-        sem_post(&(semaforos->mutex_lista_ready));
-        // agrego a exec
-        sem_wait(&(semaforos->mutex_lista_exec));
-        list_add(lista_exec, pcb);
-        sem_post(&(semaforos->mutex_lista_exec));
-
-        log_trace(logger_kernel,"Paso a exec el pcb con pid:%d",pcb->pid);
-
-        // sem_wait(&(semaforos->disponibles_cpu));
-        enviar_thread_a_cpu(pcb);
     }
+}
+
+bool tiene_rafaga_mas_larga(void* ptr){
+    t_pcb* pcb = (t_pcb*)ptr;
+    return pcb->estimacion_rafaga > pcb_en_ready->estimacion_rafaga;
+}
+
+void* tiene_mayor_tiempo_estimado(void* ptr1, void* ptr2){
+    t_pcb* proc1 = (t_pcb*)ptr1;
+    t_pcb* proc2 = (t_pcb*)ptr2;
+
+    return proc1->tiempo_restante > proc2->tiempo_restante ? proc1 : proc2;
 }
 
 void ordenar_cola_ready_sjf() {
@@ -149,8 +172,8 @@ void ordenar_cola_ready_sjf() {
     sem_post(&(semaforos->mutex_lista_ready));
 }
 bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2) {
-    double p1 = proceso1 -> tiempo_restante ? proceso1 -> tiempo_restante : proceso1 -> estimacion_rafaga;
-    double p2 = proceso2 -> tiempo_restante ? proceso2 -> tiempo_restante : proceso2 -> estimacion_rafaga;
+    double p1 = proceso1 -> tiempo_restante > 0 ? proceso1 -> tiempo_restante : proceso1 -> estimacion_rafaga;
+    double p2 = proceso2 -> tiempo_restante > 0 ? proceso2 -> tiempo_restante : proceso2 -> estimacion_rafaga;
 
     return (p1 <= p2);
 }
@@ -216,8 +239,7 @@ void ajustar_estimacion(uint32_t pid) {
     
     if(pcb!=NULL){ 
     pcb->tiempo_restante = get_tiempo_actual() - pcb->tiempo_cpu;
-    pcb -> estimacion_rafaga = pcb->tiempo_restante * config_kernel-> alfa + 
-                                (1 - config_kernel -> alfa) * pcb -> estimacion_rafaga;
+    pcb -> estimacion_rafaga = pcb->tiempo_restante * config_kernel-> alfa + (1 - config_kernel -> alfa) * pcb -> estimacion_rafaga;
     }
 }
 

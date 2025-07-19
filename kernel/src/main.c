@@ -31,7 +31,6 @@ int main(int argc, char* argv[]) {
         strcpy(path_config, prefijo);
         strcat(path_config, nombre_archivo);
     } 
-    
     iniciar_modulo(path_config);
     iniciar_conexiones();
     

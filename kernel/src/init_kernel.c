@@ -13,6 +13,7 @@ int fd_server_interrupt;
 int fd_server_dispatch;
 t_list* cpus_conectadas;
 t_list* procesos_esperando_io;
+t_pcb* pcb_en_ready; 
 
 void iniciar_modulo(char *ruta_config)
 {   
@@ -28,6 +29,7 @@ void iniciar_modulo(char *ruta_config)
     inicializar_hilos_planificador(); // corto_plazo
     cpus_conectadas = list_create();
     procesos_esperando_io = list_create();
+    pcb_en_ready = malloc(sizeof(t_pcb)); 
 }
 void cargar_config_kernel(char *ruta_config)
 {
@@ -76,6 +78,8 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_conexion_dispatch),0,1);
     sem_init(&(semaforos->conexion_memoria_dump),0,0);
     pthread_mutex_init(&(semaforos)->mutex_lista_cpus, NULL);
+    pthread_mutex_init(&(semaforos)->mutex_pcb_a_ready, NULL);
+
 }
 
 int conectar_a_memoria()

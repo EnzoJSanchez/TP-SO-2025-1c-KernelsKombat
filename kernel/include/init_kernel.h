@@ -74,6 +74,7 @@ typedef struct{
     uint64_t tiempo_restante;
     uint64_t tiempo_cpu;
 }t_pcb;
+extern t_pcb* pcb_en_ready;
 
 typedef struct{
     uint32_t pid;
@@ -142,6 +143,7 @@ typedef struct{
     sem_t mutex_conexion_dispatch;
     sem_t conexion_memoria_dump;
     pthread_mutex_t mutex_lista_cpus;
+    pthread_mutex_t mutex_pcb_a_ready;
 }t_semaforos;
 extern t_semaforos* semaforos;
 
@@ -252,4 +254,6 @@ void liberar_cpu(uint32_t* pid_param);
 void ajustar_estimacion(uint32_t pid);
 void ordenar_cola_ready_sjf();
 void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado, uint32_t pid);
+void* tiene_mayor_tiempo_estimado(void* ptr1, void* ptr2);
+bool tiene_rafaga_mas_larga(void* ptr);
 #endif /* KERNEL_H_ */
