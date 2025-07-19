@@ -15,7 +15,7 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
 
     log_info(logger_kernel,"## (<PID>:%d) Se crea el proceso - Estado: NEW",pcb_nuevo->pid);
 
-    sem_post(&(semaforos->sem_procesos_new));
+    // sem_post(&(semaforos->sem_procesos_new));
 }
 
 void memory_dump(uint32_t pid)
@@ -57,13 +57,14 @@ void* atender_dump_memory(void* arg){
 
         sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
 
-        sem_post(&(semaforos->espacio_en_cpu));
+        // sem_post(&(semaforos->espacio_en_cpu));
     }
     else if (respuesta == PEDIDO_MEMORY_DUMP_RTA_OK){
         log_trace(logger_kernel,"Se recibio respuesta OK de dump para  pid: %d",pid_actual);
         //Paso a ready el hilo en ready en caso de exito del dump para continuar con la ejecucion del mismo
-        t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
-        agregar_a_lista(pcb, lista_ready, &(semaforos->mutex_lista_ready));
+        pasar_blocked_a_ready(pid_actual);
+        //t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
+        //agregar_a_lista(pcb, lista_ready, &(semaforos->mutex_lista_ready));
         sem_post(&(semaforos->contador_procesos_en_ready));
     }
     close(socket_conexion_memoria);
@@ -78,31 +79,43 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
 }
 
 void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32_t pc){
-
+    bool existe_io = false;
     t_io* io= NULL;
     for(int i = 0; i < list_size(lista_io); i++) {
         t_io* io_encontrado = list_get(lista_io, i);
         if(strcmp(io_encontrado->nombre, nombre_io) == 0) {
-            io = io_encontrado;
-            break;
+            existe_io = true;
+            if (list_size(io_encontrado->lista_procesos_bloqueados) == 0){
+                io = io_encontrado;
+                break;
+            }
         }
     }
 
-    if(io==NULL){
+    if(!existe_io || !io){
         pasar_execute_a_exit(pid);
     }
     else{
         t_pcb* pcb= buscar_en_lista(lista_exec,pid,&(semaforos->mutex_lista_exec));
         actualizar_pc(pid,pc);
         
+        // Busco pcb de lista espera de io
+        t_pcb_espera* pcb_espera = buscar_en_lista(lista_espera_io, pid, &(semaforos->mutex_procesos_espera_io));
+        // Saco el pcb de la lista de espera
+        list_remove_element(lista_espera_io, pcb_espera);
+        // free(pcb_espera);
+
         ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
-        sem_post(&(semaforos->espacio_en_cpu));
-        
-        agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io)); 
-        log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
 
-        enviar_solicitud_io(pid,tiempo,io->socket);
+        if (pcb != NULL){
+            log_trace(logger_kernel, "PID de PCB: %d", pcb->pid);
+            agregar_a_lista(pcb,io->lista_procesos_bloqueados,&(semaforos->mutex_lista_espera_io));
+            log_info(logger_kernel,"## (<%d>)- Bloqueado por IO: <%s>",pid,nombre_io);
+
+            enviar_solicitud_io(pid,tiempo,io->socket);
+        }
+        // sem_post(&(semaforos->hay_espacio_en_memoria));
 
         //sem_post(&(semaforos->sem_io_solicitud));
     }

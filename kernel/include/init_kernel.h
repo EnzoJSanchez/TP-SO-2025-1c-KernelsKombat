@@ -74,6 +74,12 @@ typedef struct{
     uint64_t tiempo_restante;
     uint64_t tiempo_cpu;
 }t_pcb;
+extern t_pcb* pcb_en_ready;
+
+typedef struct{
+    uint32_t pid;
+    char* nombre_io;
+}t_pcb_espera;
 
 typedef struct {
     t_estado estado;
@@ -116,7 +122,8 @@ typedef struct{
     sem_t mutex_lista_susblocked;
     sem_t mutex_lista_espera_io;
     sem_t mutex_lista_io;
-    
+    sem_t mutex_suspension;
+    sem_t mutex_procesos_espera_io;
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
     sem_t sem_procesos_ready;
@@ -124,6 +131,7 @@ typedef struct{
     sem_t mutex_lista_global_procesos;
     sem_t contador_procesos_en_ready;
     sem_t espacio_en_cpu;
+    sem_t espacio_en_io;
     sem_t disponibles_cpu;
     //sem_t mutex_interfaz_io;
     sem_t sem_io_sleep_en_uso;
@@ -131,10 +139,11 @@ typedef struct{
     sem_t sem_sleep_io;
     sem_t sem_finalizacion_ejecucion_cpu;
     sem_t creacion_de_estructura_cpu;
-
+    sem_t hay_espacio_en_memoria;
     sem_t mutex_conexion_dispatch;
     sem_t conexion_memoria_dump;
     pthread_mutex_t mutex_lista_cpus;
+    pthread_mutex_t mutex_pcb_a_ready;
 }t_semaforos;
 extern t_semaforos* semaforos;
 
@@ -151,6 +160,7 @@ extern t_list* lista_procesos_global;
 extern t_list* lista_espera_io;
 extern t_list* lista_suspready;
 extern t_list* lista_suspblocked;
+extern t_list* procesos_esperando_io;
 
 char* estado_to_string(t_estado estado);
 int conectar_a_memoria();
@@ -214,7 +224,7 @@ void *manejar_bloqueados();
 bool handshake_cpu(int socket, char** nombre_cpu);
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket);
 void desbloquear_pcb_io(uint32_t pid, int socket_io);
-bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)());
+bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, void (*mover_funcion)(), bool estaSuspendido);
 void agregar_io(char* nombre_io, int socket_io);
 
 void mutex_lock(char* recurso);
@@ -244,4 +254,6 @@ void liberar_cpu(uint32_t* pid_param);
 void ajustar_estimacion(uint32_t pid);
 void ordenar_cola_ready_sjf();
 void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado, uint32_t pid);
+void* tiene_mayor_tiempo_estimado(void* ptr1, void* ptr2);
+bool tiene_rafaga_mas_larga(void* ptr);
 #endif /* KERNEL_H_ */

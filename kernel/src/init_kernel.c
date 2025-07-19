@@ -12,6 +12,8 @@ t_list* lista_io;
 int fd_server_interrupt;
 int fd_server_dispatch;
 t_list* cpus_conectadas;
+t_list* procesos_esperando_io;
+t_pcb* pcb_en_ready; 
 
 void iniciar_modulo(char *ruta_config)
 {   
@@ -26,6 +28,8 @@ void iniciar_modulo(char *ruta_config)
     inicializar_hilos_largo_plazo();
     inicializar_hilos_planificador(); // corto_plazo
     cpus_conectadas = list_create();
+    procesos_esperando_io = list_create();
+    pcb_en_ready = malloc(sizeof(t_pcb)); 
 }
 void cargar_config_kernel(char *ruta_config)
 {
@@ -43,6 +47,7 @@ void cargar_config_kernel(char *ruta_config)
     config_kernel->alfa = config_get_double_value(config, "ALFA");
     config_kernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
     config_kernel->estimacion_rafaga = config_get_int_value(config,"ESTIMACION_INICIAL");
+    // config_destroy(config);
 }
 void inicializar_semaforos()
 {
@@ -51,14 +56,18 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_lista_exit), 0, 1);
     sem_init(&(semaforos->mutex_lista_aux), 0, 1);
     sem_init(&(semaforos->mutex_lista_exec), 0, 1);
+    sem_init(&(semaforos->mutex_procesos_espera_io), 0, 1);
     sem_init(&(semaforos->mutex_lista_blocked), 0, 1);
     sem_init(&(semaforos->inicializar_planificador), 0, 0);
     sem_init(&(semaforos->sem_procesos_new), 0, 0);
     sem_init(&(semaforos->mutex_lista_susblocked), 0, 1);
     sem_init(&(semaforos->mutex_lista_susready), 0, 1);
     sem_init(&(semaforos->mutex_lista_io), 0, 1);
+    sem_init(&(semaforos->hay_espacio_en_memoria), 0, 1);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
-    sem_init(&(semaforos->espacio_en_cpu), 0, 1);
+    sem_init(&(semaforos->mutex_suspension), 0, 1);
+    sem_init(&(semaforos->espacio_en_cpu), 0, 0);
+    sem_init(&(semaforos->espacio_en_io), 0, 0);
     sem_init(&(semaforos->disponibles_cpu), 0, 0);
     sem_init(&(semaforos->contador_procesos_en_ready), 0, 0);
     sem_init(&(semaforos->sem_io_sleep_en_uso),0,0); 
@@ -70,6 +79,8 @@ void inicializar_semaforos()
     sem_init(&(semaforos->mutex_conexion_dispatch),0,1);
     sem_init(&(semaforos->conexion_memoria_dump),0,0);
     pthread_mutex_init(&(semaforos)->mutex_lista_cpus, NULL);
+    pthread_mutex_init(&(semaforos)->mutex_pcb_a_ready, NULL);
+
 }
 
 int conectar_a_memoria()
@@ -205,7 +216,7 @@ void *procesar_conexion_dispatch(void* arg){
 
     // Dejo que ejecute interrupt
     sem_post(&(semaforos->creacion_de_estructura_cpu));
-    sem_post(&(semaforos->disponibles_cpu));
+    // sem_post(&(semaforos->disponibles_cpu));
     free(arg);
     // TODO: operaciones a ejecutar
     while (1)
@@ -243,7 +254,7 @@ void *procesar_conexion_dispatch(void* arg){
             liberar_cpu(&pid_proceso_salir);
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             // TODO: agregar logica de planificador mediano plazo
-            sem_post(&(semaforos->espacio_en_cpu));
+            // sem_post(&(semaforos->espacio_en_cpu));
             list_destroy_and_destroy_elements(params_proceso_salir, free);
         break;
         case PROCESO_DEVUELTO:
@@ -278,7 +289,7 @@ void *procesar_conexion_dispatch(void* arg){
             liberar_cpu(&pid_dump_args);
 
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
-            sem_post(&(semaforos->espacio_en_cpu));
+            // sem_post(&(semaforos->espacio_en_cpu));
             list_destroy_and_destroy_elements(dump_args,free);
             break;
         case IO_EJECUTAR:
@@ -292,12 +303,23 @@ void *procesar_conexion_dispatch(void* arg){
 
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", pid);
 
+            // Creo pcb para almacenarlo en lista espera
+            t_pcb_espera* nuevo_pcb_espera = malloc(sizeof(t_pcb_espera));
+            nuevo_pcb_espera->pid = pid;
+            nuevo_pcb_espera->nombre_io = dispositivo;
+            // Agrego proceso a lista de espera io
+            sem_wait(&(semaforos->mutex_lista_espera_io));
+            list_add(lista_espera_io, nuevo_pcb_espera);
+            sem_post(&(semaforos->mutex_lista_espera_io));
+            
+            // Espero a que haya una io libre
+            sem_wait(&(semaforos->espacio_en_io));
             ejecutar_io(dispositivo,tiempo_io,lista_io,pid, pc);
 
             // Libero cpu
             liberar_cpu(&pid);
 
-            // Libero dispositivo
+            // Libero memoria de dispositivo
             free(dispositivo);
 
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
@@ -363,6 +385,9 @@ void* procesar_conexion_interrupt(void* arg){
     sem_wait(&(semaforos->creacion_de_estructura_cpu));
 
     agregar_socket_interrupt_a_estructura_cpu(nombre_cpu_interrupt, &conexion_cpu);
+    
+    // Aviso que hay una cpu nueva para utilizarce
+    sem_post(&(semaforos->espacio_en_cpu));
 
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu_interrupt);
 }
@@ -383,6 +408,8 @@ void* procesar_conexion_io(void* arg)
                 t_list *params_para_creacion = recibir_paquete(fd_conexion_io);
                 char *nombre_io = list_get(params_para_creacion, 0);
                 agregar_io(nombre_io,fd_conexion_io);
+                sem_post(&(semaforos->espacio_en_io));
+                // list_destroy_and_destroy_elements(params_para_creacion, free);
             break;
             case IO_FINALIZADA:
                 t_list *params = recibir_paquete(fd_conexion_io);
@@ -394,8 +421,8 @@ void* procesar_conexion_io(void* arg)
                 uint32_t pid = *(uint32_t*) list_get(params, 0);
 
                 //log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
-
                 desbloquear_pcb_io(pid, fd_conexion_io);
+                sem_post(&(semaforos->espacio_en_io));
                 list_destroy_and_destroy_elements(params, free);
 
             // list_destroy_and_destroy_
@@ -403,13 +430,14 @@ void* procesar_conexion_io(void* arg)
 
             break;
             default:
-                log_trace(logger_kernel, "OPERACION INVALIDA RECIBIDA DE IO");
+                log_trace(logger_kernel, "IO DESCONECTADA");
 
                 // Buscar la IO asociada al socket desconectado
                 sem_wait(&semaforos->mutex_lista_io);
                 t_io* io_encontrada = NULL;
+                t_io* io;
                 for (int i = 0; i < list_size(lista_io); i++) {
-                    t_io* io = list_get(lista_io, i);
+                    io = list_get(lista_io, i);
                     if (io->socket == fd_conexion_io) {
                         io_encontrada = io;
                         break;
@@ -419,22 +447,25 @@ void* procesar_conexion_io(void* arg)
 
                 if (io_encontrada != NULL) {
                     // Validar si hay otra instancia activa con el mismo nombre
-                    bool otra_instancia_activa = false;
+                    t_io* otra_instancia_activa = NULL;
+                    t_io* otra_io;
                     sem_wait(&semaforos->mutex_lista_io);
                     for (int i = 0; i < list_size(lista_io); i++) {
-                        t_io* otra_io = list_get(lista_io, i);
+                        otra_io = list_get(lista_io, i);
                         if (otra_io != io_encontrada &&
                             strcmp(otra_io->nombre, io_encontrada->nombre) == 0) {
-                            otra_instancia_activa = true;
+                            otra_instancia_activa = otra_io;
                             break;
                         }
                     }
                     sem_post(&semaforos->mutex_lista_io);
 
+
                     // Si no hay otra instancia activa, eliminar todos los procesos encolados
                     if (!otra_instancia_activa) {
                         sem_wait(&semaforos->mutex_lista_espera_io);
-
+                        // log_trace(logger_kernel, "Size de lista procesos bloqueados: %d", list_size(io_encontrada->lista_procesos_bloqueados));
+                        
                         while (!list_is_empty(io_encontrada->lista_procesos_bloqueados)) {
                             t_pcb* pcb = list_remove(io_encontrada->lista_procesos_bloqueados, 0);
 
@@ -447,12 +478,40 @@ void* procesar_conexion_io(void* arg)
                             }
 
                             sem_post(&semaforos->sem_finalizacion_ejecucion_cpu);
-                            sem_post(&semaforos->espacio_en_cpu);
+                            // sem_post(&semaforos->espacio_en_cpu); // ????????
                         }
 
                         sem_post(&semaforos->mutex_lista_espera_io);
+                        
+                        // Itero la lista de procesos en espera
+                        sem_wait(&(semaforos->mutex_procesos_espera_io));
+                        t_list_iterator* iterador = list_iterator_create(lista_espera_io);
+                        t_pcb_espera* siguiente;
+                        while (list_iterator_has_next(iterador)){
+                            siguiente = list_iterator_next(iterador);
+                            // Comprobar el nombre de dispositivo
+                            if (strcmp(siguiente->nombre_io, io_encontrada->nombre) == 0) continue;
+                            // Eliminar proceso
+                            t_pcb* pcb= buscar_en_lista(lista_blocked,siguiente->pid,&(semaforos->mutex_lista_blocked));
+                            if (!pcb) {
+                                log_trace(logger_kernel, "EL PCB es NULL");
+                                continue;
+                                };
+                            if (pcb->estado == BLOCKED) {
+                                pasar_blocked_a_exit(pcb->pid);
+                            } else if (pcb->estado == SUSPBLOCKED) {
+                                pasar_suspblocked_a_exit(pcb->pid);
+                            }
+                            list_remove_element(lista_espera_io, siguiente);
+                        }
+                        
+                        sem_post(&(semaforos->mutex_procesos_espera_io));
+                    } else {
+                        list_add_all(otra_instancia_activa->lista_procesos_bloqueados, io_encontrada->lista_procesos_bloqueados);
                     }
-
+                    list_remove_element(lista_io, io_encontrada);
+                    free(io_encontrada->nombre);
+                    free(io_encontrada);
                     close(fd_conexion_io);
                     pthread_exit(NULL);
                 break;
@@ -506,8 +565,8 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             }
             else if(pcb->estado == SUSPBLOCKED){
                 pasar_suspblocked_a_suspready(pcb->pid);
-
-                sem_post(&(semaforos->sem_procesos_new));
+                sem_post(&(semaforos->hay_espacio_en_memoria));
+                // sem_post(&(semaforos->sem_procesos_new)); // ???????
             }
             
             return;
@@ -591,7 +650,8 @@ void liberar_cpu(uint32_t* pid_param){
         }
     }
     pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
-    sem_post(&(semaforos->disponibles_cpu));
+    // sem_post(&(semaforos->disponibles_cpu));
+    sem_post(&(semaforos->espacio_en_cpu));
 
     list_iterator_destroy(list_iterator);
 }

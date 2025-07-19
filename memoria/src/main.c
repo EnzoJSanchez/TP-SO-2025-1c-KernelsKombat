@@ -13,11 +13,11 @@ int main(int argc, char *argv[])
     }*/
 
     if(argc >= 2) {
-        char* nombre_archivo = argv[3];
+        char* nombre_archivo = argv[1];
         char* prefijo = "config/";
         int longitud_total = strlen(prefijo) + strlen(nombre_archivo) + 1;
 
-        char* path_config = malloc(longitud_total);
+        path_config = malloc(longitud_total);
         if (path_config == NULL) {
             perror("malloc");
             return 1;
