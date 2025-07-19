@@ -276,7 +276,7 @@ void memoria_atender_kernel(void *socket)
 		enviar_paquete(paquete_confirmacion_desuspender_proceso, fd_kernel);
 		eliminar_paquete(paquete_confirmacion_desuspender_proceso);
 		
-
+		list_destroy_and_destroy_elements(valores_susp, free);
 		actualizar_metricas_proceso(pid, 3);
 		break;
 	}

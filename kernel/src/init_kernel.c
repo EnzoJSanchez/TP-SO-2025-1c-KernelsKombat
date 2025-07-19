@@ -47,6 +47,7 @@ void cargar_config_kernel(char *ruta_config)
     config_kernel->alfa = config_get_double_value(config, "ALFA");
     config_kernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
     config_kernel->estimacion_rafaga = config_get_int_value(config,"ESTIMACION_INICIAL");
+    // config_destroy(config);
 }
 void inicializar_semaforos()
 {
@@ -408,6 +409,7 @@ void* procesar_conexion_io(void* arg)
                 char *nombre_io = list_get(params_para_creacion, 0);
                 agregar_io(nombre_io,fd_conexion_io);
                 sem_post(&(semaforos->espacio_en_io));
+                // list_destroy_and_destroy_elements(params_para_creacion, free);
             break;
             case IO_FINALIZADA:
                 t_list *params = recibir_paquete(fd_conexion_io);
@@ -508,6 +510,8 @@ void* procesar_conexion_io(void* arg)
                         list_add_all(otra_instancia_activa->lista_procesos_bloqueados, io_encontrada->lista_procesos_bloqueados);
                     }
                     list_remove_element(lista_io, io_encontrada);
+                    free(io_encontrada->nombre);
+                    free(io_encontrada);
                     close(fd_conexion_io);
                     pthread_exit(NULL);
                 break;

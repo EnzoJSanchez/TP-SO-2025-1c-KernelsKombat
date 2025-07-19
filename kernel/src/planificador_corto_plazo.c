@@ -7,17 +7,17 @@ void inicializar_hilos_planificador()
 
     if (strcmp(config_kernel->algoritmo_planif, "FIFO") == 0)
     {
-        log_trace(logger_kernel, "Planificador FIFO seleccionado");
+        // log_trace(logger_kernel, "Planificador FIFO seleccionado");
         crear_hilo_planificador_fifo();
     }
     else if (strcmp(config_kernel->algoritmo_planif, "SJF") == 0)
     {
-        log_trace(logger_kernel, "Planificador por SJF seleccionado");
+        // log_trace(logger_kernel, "Planificador por SJF seleccionado");
         crear_hilo_planificador_sjf();
     }
     else if (strcmp(config_kernel->algoritmo_planif, "SRT") == 0)
     {
-        log_trace(logger_kernel, "Planificador por SJF con desalojo seleccionado");
+        // log_trace(logger_kernel, "Planificador por SJF con desalojo seleccionado");
         crear_hilo_planificador_srt();
     }
     else
@@ -47,13 +47,8 @@ void *planificar_fifo()
     // mueve procesos de ready a exec
     while (1)
     {
-        int procesos_en_ready;
-        sem_getvalue(&(semaforos->contador_procesos_en_ready), &procesos_en_ready);
-        log_trace(logger_kernel, "Valor de procesos en ready: %d", procesos_en_ready);
+
         sem_wait(&(semaforos->contador_procesos_en_ready));
-        int espacio_en_cpu;
-        sem_getvalue(&(semaforos->espacio_en_cpu), &espacio_en_cpu);
-        log_trace(logger_kernel, "Valor de espacio en cpu: %d", espacio_en_cpu);
         sem_wait(&(semaforos->espacio_en_cpu));
         // saco de ready
         sem_wait(&(semaforos->mutex_lista_ready));
