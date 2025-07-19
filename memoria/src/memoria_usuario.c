@@ -91,7 +91,7 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
     return 1;
 }
 
-static void delay_mem(void){
+void delay_mem(void){
     usleep(cfg_memoria->RETARDO_MEMORIA * 1000); 
 }
 

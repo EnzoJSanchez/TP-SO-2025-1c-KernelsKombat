@@ -32,6 +32,7 @@ void informar_metricas_proceso(uint32_t);
 char* leer_contenido_memoria(uint32_t,uint32_t);
 bool escribir_contenido_memoria(t_mem_escritura*);
 void close_memoria(void);
+void delay_mem(void);
 
 extern t_config_memoria* cfg_memoria;
 extern pthread_mutex_t mutex_memoria;

@@ -53,6 +53,9 @@ void memoria_atender_cpu(void *socket)
 				break;
 			}
 
+			// Aplico retardo en cada instrucción
+			delay_mem();
+
 			//log_trace(logger_memoria, "Solicitud de instruccion con PID %d y PC %d", solicitud->pid, solicitud->program_counter);
 
 			t_instruccion *instruccion = obtener_instruccion(solicitud->pid, solicitud->program_counter);
