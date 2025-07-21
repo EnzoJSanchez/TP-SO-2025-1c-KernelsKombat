@@ -113,7 +113,7 @@ void *planificar_srt()
             // evaluar si dicho proceso tiene una rafaga más corta que los que se encuentran en ejecución
             sem_wait(&(semaforos->mutex_lista_exec));
             t_list* cpus_posibles_a_desalojar = list_filter(lista_exec, tiene_rafaga_mas_larga);
-
+ 
             t_pcb* pcb_a_desalojar = list_get_maximum(cpus_posibles_a_desalojar, tiene_mayor_tiempo_estimado);
 
             if (list_size(lista_exec) > 0) {
