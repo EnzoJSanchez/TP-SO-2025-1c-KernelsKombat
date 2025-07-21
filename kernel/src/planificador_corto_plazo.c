@@ -52,17 +52,13 @@ void *planificar_fifo()
         sem_wait(&(semaforos->espacio_en_cpu));
         // saco de ready
         sem_wait(&(semaforos->mutex_lista_ready));
-        t_pcb *pcb = NULL;
-        pcb = list_remove(lista_ready, 0);
+        t_pcb *pcb = list_get(lista_ready, 0);
         sem_post(&(semaforos->mutex_lista_ready));
-        // agrego a exec
-        sem_wait(&(semaforos->mutex_lista_exec));
-        list_add(lista_exec, pcb);
-        sem_post(&(semaforos->mutex_lista_exec));
+
+        pasar_ready_a_execute();
 
         log_trace(logger_kernel, "Paso a exec el pcb con pid:%d", pcb->pid);
 
-        // sem_wait(&(semaforos->disponibles_cpu));
         enviar_thread_a_cpu(pcb);
     }
 }
@@ -77,14 +73,11 @@ void *planificar_sjf()
         ordenar_cola_ready_sjf();
         // saco de ready
         sem_wait(&(semaforos->mutex_lista_ready));
-        t_pcb *pcb = NULL;
-        pcb = list_remove(lista_ready, 0);  
+        t_pcb *pcb = list_get(lista_ready, 0);  
         pcb -> tiempo_restante = 0;
         sem_post(&(semaforos->mutex_lista_ready));
         // agrego a exec
-        sem_wait(&(semaforos->mutex_lista_exec));
-        list_add(lista_exec, pcb);
-        sem_post(&(semaforos->mutex_lista_exec));
+        pasar_ready_a_execute();
 
         log_trace(logger_kernel,"Paso a exec el pcb con pid:%d ",pcb->pid);
 
@@ -233,8 +226,8 @@ void ajustar_estimacion(uint32_t pid) {
     t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&(semaforos->mutex_lista_global_procesos));
     
     if(pcb!=NULL){ 
-    pcb->tiempo_restante = get_tiempo_actual() - pcb->tiempo_cpu;
-    pcb -> estimacion_rafaga = pcb->tiempo_restante * config_kernel-> alfa + (1 - config_kernel -> alfa) * pcb -> estimacion_rafaga;
+        pcb->tiempo_restante = get_tiempo_actual() - pcb->tiempo_cpu;
+        pcb -> estimacion_rafaga = pcb->tiempo_restante * config_kernel-> alfa + (1 - config_kernel -> alfa) * pcb -> estimacion_rafaga;
     }
 }
 

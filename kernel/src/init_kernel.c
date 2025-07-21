@@ -253,7 +253,6 @@ void *procesar_conexion_dispatch(void* arg){
             pasar_execute_a_exit(pid_proceso_salir);
             liberar_cpu(&pid_proceso_salir);
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
-            // TODO: agregar logica de planificador mediano plazo
             // sem_post(&(semaforos->espacio_en_cpu));
             list_destroy_and_destroy_elements(params_proceso_salir, free);
         break;
@@ -276,11 +275,9 @@ void *procesar_conexion_dispatch(void* arg){
 
             log_info(logger_kernel, "## (<%d>:) - Solicitó syscall: MEMORY_DUMP",pid_dump_args);
 
-            t_pcb *pcb_dump = buscar_en_lista(lista_procesos_global, pid_dump_args, &(semaforos->mutex_lista_global_procesos));
-            if(pcb_dump != NULL){
-                pcb_dump->pc = pc_dump_args + 1;
-            }
             actualizar_pc(pid_dump_args,pc_dump_args);
+            ajustar_estimacion(pid_dump_args);
+            
             sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
             memory_dump(pid_dump_args);
             sem_wait(&(semaforos->conexion_memoria_dump));
@@ -302,6 +299,9 @@ void *procesar_conexion_dispatch(void* arg){
             uint32_t pc = *((uint32_t *)list_get(params_io, 3));
 
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: IO", pid);
+
+            actualizar_pc(pid,pc);
+            ajustar_estimacion(pid);
 
             // Creo pcb para almacenarlo en lista espera
             t_pcb_espera* nuevo_pcb_espera = malloc(sizeof(t_pcb_espera));
@@ -527,7 +527,7 @@ void agregar_io(char* nombre_io, int socket_io){
     io -> nombre = nombre_io;
     io->lista_procesos_bloqueados = list_create();
     io->socket = socket_io;
-   list_add(lista_io, io);
+    list_add(lista_io, io);
 }
 
 void desbloquear_pcb_io(uint32_t pid, int socket_io) {

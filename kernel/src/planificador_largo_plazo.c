@@ -152,7 +152,8 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
 
         if (nuevo_estado == EXITT) {
             log_info(logger_kernel, "## (<%d>) - Finaliza el proceso", pcb->pid);
-            
+            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <EXIT>", pcb->pid, estado_anterior);
+
             sem_wait(sem_destino);
             pcb->estado = nuevo_estado;
             list_add(lista_destino, pcb);

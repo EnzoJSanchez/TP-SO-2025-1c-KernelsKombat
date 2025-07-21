@@ -1,5 +1,6 @@
-NOOP
-IO IMPRESORA 15000
 INIT_PROC pri_prueba2 256
-DUMP_MEMORY
+INIT_PROC pri_prueba3 256
+INIT_PROC pri_prueba4 256
+INIT_PROC pri_prueba5 256
+INIT_PROC pri_prueba6 256
 EXIT

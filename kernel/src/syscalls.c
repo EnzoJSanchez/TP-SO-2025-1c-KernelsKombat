@@ -31,7 +31,6 @@ void memory_dump(uint32_t pid)
 void* atender_dump_memory(void* arg){
     uint32_t pid = *((uint32_t*)arg);
     free(arg);
-    ajustar_estimacion(pid);
     pasar_execute_a_blocked(pid);
     sem_post(&(semaforos->conexion_memoria_dump));
 
@@ -97,7 +96,6 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
     }
     else{
         t_pcb* pcb= buscar_en_lista(lista_exec,pid,&(semaforos->mutex_lista_exec));
-        actualizar_pc(pid,pc);
         
         // Busco pcb de lista espera de io
         t_pcb_espera* pcb_espera = buscar_en_lista(lista_espera_io, pid, &(semaforos->mutex_procesos_espera_io));
@@ -105,7 +103,6 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
         list_remove_element(lista_espera_io, pcb_espera);
         // free(pcb_espera);
 
-        ajustar_estimacion(pid);
         pasar_execute_a_blocked(pid);
 
         if (pcb != NULL){
