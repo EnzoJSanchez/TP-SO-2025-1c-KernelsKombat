@@ -55,7 +55,7 @@ void *planificar_fifo()
         t_pcb *pcb = list_get(lista_ready, 0);
         sem_post(&(semaforos->mutex_lista_ready));
 
-        pasar_ready_a_execute();
+        pasar_ready_a_execute(pcb->pid);
 
         log_trace(logger_kernel, "Paso a exec el pcb con pid:%d", pcb->pid);
 
@@ -77,7 +77,7 @@ void *planificar_sjf()
         pcb -> tiempo_restante = 0;
         sem_post(&(semaforos->mutex_lista_ready));
         // agrego a exec
-        pasar_ready_a_execute();
+        pasar_ready_a_execute(pcb->pid);
 
         log_trace(logger_kernel,"Paso a exec el pcb con pid:%d ",pcb->pid);
 
@@ -91,46 +91,58 @@ void *planificar_srt()
     while (1)
     {
         sem_wait(&(semaforos->contador_procesos_en_ready));
+
+        ordenar_cola_ready_sjf();
+
         int size_espacio_de_cpu;
         sem_getvalue(&(semaforos->espacio_en_cpu), &size_espacio_de_cpu);
-        if (size_espacio_de_cpu == 0) {
+        int size_ready;
+        sem_getvalue(&(semaforos->contador_procesos_en_ready), &size_ready);
+        log_info(logger_kernel, "Cant procesos en ready: %d", size_ready);
+        if (size_espacio_de_cpu > 0) {
 
-            //desalojo
+            //asigno a cpu libre
+            sem_wait(&(semaforos->espacio_en_cpu));
+
             sem_wait(&(semaforos->mutex_lista_ready));
-            ordenar_cola_ready_sjf();
+            t_pcb* pcb_a_ejecutar = list_get(lista_ready, 0);
+            sem_post(&(semaforos->mutex_lista_ready));
+
+            pasar_ready_a_execute(pcb_a_ejecutar->pid);
+            enviar_thread_a_cpu(pcb_a_ejecutar); 
+           
+        } else {
+            // No hay CPU libre → evaluar desalojo
+            
+            sem_wait(&(semaforos->mutex_lista_ready));
             pthread_mutex_lock(&(semaforos->mutex_pcb_a_ready));
-            pcb_en_ready = list_remove(lista_ready, 0);
+            pcb_en_ready = list_get(lista_ready, 0);
             pthread_mutex_unlock(&(semaforos->mutex_pcb_a_ready));
             sem_post(&(semaforos->mutex_lista_ready));
 
             // evaluar si dicho proceso tiene una rafaga más corta que los que se encuentran en ejecución
             sem_wait(&(semaforos->mutex_lista_exec));
-            t_list* cpus_posibles_a_desalojar = list_filter(lista_exec, tiene_rafaga_mas_larga);
- 
-            t_pcb* pcb_a_desalojar = list_get_maximum(cpus_posibles_a_desalojar, tiene_mayor_tiempo_estimado);
+            t_list* posibles_a_desalojar = list_filter(lista_exec, tiene_rafaga_mas_larga);
+            sem_post(&(semaforos->mutex_lista_exec));
 
-            if (list_size(lista_exec) > 0) {
-                log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
-                list_remove_element(lista_exec, pcb_a_desalojar);
-                ajustar_estimacion(pcb_a_desalojar->pid); // confio en que anda
-                enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
-                log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
+            bool desalojo = false;
+            
+            if(posibles_a_desalojar != NULL && list_size(posibles_a_desalojar) > 0){
 
-                continue;
+                t_pcb* pcb_a_desalojar = list_get_maximum(posibles_a_desalojar, tiene_mayor_tiempo_estimado);
+                
+                if (pcb_a_desalojar != NULL) {
+                    log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
+                    enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
+                    log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
+                    desalojo = true;
+                }
+                list_destroy(posibles_a_desalojar);
             }
-            sem_post(&(semaforos->mutex_lista_exec));
-        } else {
-            //asigno a cpu libre
-            sem_wait(&(semaforos->espacio_en_cpu));
-            ordenar_cola_ready_sjf();
-            t_pcb* pcb_a_ejecutar = list_remove(lista_ready, 0);
 
-            sem_wait(&(semaforos->mutex_lista_exec));
-            list_add(lista_exec, pcb_a_ejecutar);
-            sem_post(&(semaforos->mutex_lista_exec));
-
-            enviar_thread_a_cpu(pcb_a_ejecutar);
-
+            if(!desalojo){
+                 sem_post(&(semaforos->contador_procesos_en_ready));
+            }
         }
     }
 }
@@ -174,13 +186,13 @@ void enviar_interrumpir_cpu(t_pcb* pcb, int motivo_interrrupt){
 }
  // -----------------------------------------------------------------------------------------
 
-void pasar_ready_a_execute()
+void pasar_ready_a_execute(uint32_t pid)
 {
-    mover_procesos(lista_ready, lista_exec, &(semaforos->mutex_lista_ready), &(semaforos->mutex_lista_exec), EXEC,PID_NO_ESPECIFICADO);
+    mover_procesos(lista_ready, lista_exec, &(semaforos->mutex_lista_ready), &(semaforos->mutex_lista_exec), EXEC,pid);
 }
-void pasar_execute_a_ready()
+void pasar_execute_a_ready(uint32_t pid)
 {
-    mover_procesos(lista_exec, lista_ready, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_ready), READY,PID_NO_ESPECIFICADO);
+    mover_procesos(lista_exec, lista_ready, &(semaforos->mutex_lista_exec), &(semaforos->mutex_lista_ready), READY,pid);
 }
 void pasar_blocked_a_exit(uint32_t pid)
 {

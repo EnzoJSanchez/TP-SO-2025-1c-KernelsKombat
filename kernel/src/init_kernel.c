@@ -262,6 +262,9 @@ void *procesar_conexion_dispatch(void* arg){
             uint32_t nuevo_pc = *((uint32_t*) list_get(datos, 1));
 
             actualizar_pc(pid_proceso_devuelto,nuevo_pc);
+            
+            pasar_execute_a_ready(pid_proceso_devuelto);
+            sem_post(&(semaforos->contador_procesos_en_ready));
 
             // Libero cpu
             liberar_cpu(&pid_proceso_devuelto);
@@ -277,7 +280,7 @@ void *procesar_conexion_dispatch(void* arg){
 
             actualizar_pc(pid_dump_args,pc_dump_args);
             ajustar_estimacion(pid_dump_args);
-            
+
             sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
             memory_dump(pid_dump_args);
             sem_wait(&(semaforos->conexion_memoria_dump));
