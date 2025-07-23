@@ -70,6 +70,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->espacio_en_io), 0, 0);
     sem_init(&(semaforos->disponibles_cpu), 0, 0);
     sem_init(&(semaforos->contador_procesos_en_ready), 0, 0);
+    sem_init(&(semaforos->sem_replanificacion), 0, 0);
     sem_init(&(semaforos->sem_io_sleep_en_uso),0,0); 
     sem_init(&(semaforos->sem_io_solicitud),0,0);
     sem_init(&(semaforos->sem_sleep_io),0,0);
@@ -247,11 +248,11 @@ void *procesar_conexion_dispatch(void* arg){
         case PROCESO_SALIR:
             t_list *params_proceso_salir = recibir_paquete(fd_conexion_cpu);
             uint32_t pid_proceso_salir= *((uint32_t*) list_get(params_proceso_salir, 0));
-            sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
-
+            sem_wait(&(semaforos->sem_replanificacion));
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", pid_proceso_salir);
             
             pasar_execute_a_exit(pid_proceso_salir);
+            sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
             liberar_cpu(&pid_proceso_salir);
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
             // sem_post(&(semaforos->espacio_en_cpu));
@@ -263,11 +264,12 @@ void *procesar_conexion_dispatch(void* arg){
             uint32_t nuevo_pc = *((uint32_t*) list_get(datos, 1));
 
             actualizar_pc(pid_proceso_devuelto,nuevo_pc);
-            
+
             pasar_execute_a_ready(pid_proceso_devuelto);
             sem_post(&(semaforos->contador_procesos_en_ready));
+            sem_post (&(semaforos->sem_replanificacion));
 
-            sem_post(&(semaforos->sem_interrupcion_srt));
+            //sem_post(&(semaforos->sem_interrupcion_srt));
             // Libero cpu
             liberar_cpu(&pid_proceso_devuelto);
             
@@ -287,6 +289,7 @@ void *procesar_conexion_dispatch(void* arg){
             memory_dump(pid_dump_args);
             sem_wait(&(semaforos->conexion_memoria_dump));
     
+            sem_post (&(semaforos->sem_replanificacion));
             // Libero cpu
             liberar_cpu(&pid_dump_args);
 
@@ -320,6 +323,7 @@ void *procesar_conexion_dispatch(void* arg){
             // Espero a que haya una io libre
             sem_wait(&(semaforos->espacio_en_io));
             ejecutar_io(dispositivo,tiempo_io,lista_io,pid, pc);
+            sem_post (&(semaforos->sem_replanificacion));
 
             // Libero cpu
             liberar_cpu(&pid);
@@ -483,6 +487,7 @@ void* procesar_conexion_io(void* arg)
                             }
 
                             sem_post(&semaforos->sem_finalizacion_ejecucion_cpu);
+                            sem_post (&(semaforos->sem_replanificacion));
                             // sem_post(&semaforos->espacio_en_cpu); // ????????
                         }
 
@@ -565,6 +570,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             if(pcb->estado ==BLOCKED){
                 pasar_blocked_a_ready(pcb->pid);
                 sem_post(&(semaforos->contador_procesos_en_ready));
+            sem_post (&(semaforos->sem_replanificacion));
                // sem_post(&(semaforos->espacio_en_cpu));
                 
             }
@@ -672,19 +678,19 @@ int obtener_socket_interrupt_cpu_por_pid(uint32_t pid) {
     int socket_interrupt = -1;
 
     pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
+    t_list_iterator* list_iterator = list_iterator_create(cpus_conectadas);
 
-    bool _cpu_ejecuta_pid(void* cpu_void) {
-        t_cpu* cpu = (t_cpu*) cpu_void;
-        return cpu->pid_ejecutando == pid;
+    while (list_iterator_has_next(list_iterator)) {
+        t_cpu* cpu = (t_cpu*) list_iterator_next(list_iterator);
+
+        if (cpu->pid_ejecutando == pid) {
+            socket_interrupt = cpu->socket_interrupt;
+            break;
+        }
     }
-
-    t_cpu* cpu = list_find(cpus_conectadas, _cpu_ejecuta_pid);
-
-    if (cpu != NULL) {
-        socket_interrupt = cpu->socket_interrupt;
-    }
-
     pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
+
+
 
     return socket_interrupt;
 }

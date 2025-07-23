@@ -38,7 +38,7 @@ void crear_hilo_planificador_sjf()
 
 void crear_hilo_planificador_srt()
 {
-    pthread_create(&(hilos->hilo_srt), NULL, planificar_srt2, NULL);
+    pthread_create(&(hilos->hilo_srt), NULL, planificar_srt, NULL);
     pthread_detach(hilos->hilo_srt);
 }
 
@@ -90,7 +90,15 @@ void *planificar_srt()
 {
     while (1)
     {
-        sem_wait(&(semaforos->contador_procesos_en_ready));
+        sem_wait(&(semaforos->sem_replanificacion));
+
+        sem_wait(&(semaforos->mutex_lista_ready));
+            int cantidad = list_size(lista_ready);
+            log_trace(logger_kernel,"Cant de procesos: %d",cantidad);
+            if (cantidad < 1) {
+                 continue;
+            }
+        sem_post(&(semaforos->mutex_lista_ready));
 
         ordenar_cola_ready_sjf();
 
@@ -122,8 +130,6 @@ void *planificar_srt()
             t_list* posibles_a_desalojar = list_filter(lista_exec, tiene_rafaga_mas_larga);
             sem_post(&(semaforos->mutex_lista_exec));
 
-            bool desalojo = false;
-            
             if(posibles_a_desalojar != NULL && list_size(posibles_a_desalojar) > 0){
 
                 t_pcb* pcb_a_desalojar = list_get_maximum(posibles_a_desalojar, tiene_mayor_tiempo_estimado);
@@ -132,13 +138,8 @@ void *planificar_srt()
                     log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
                     enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
                     log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
-                    desalojo = true;
                 }
                 list_destroy(posibles_a_desalojar);
-            }
-
-            if(!desalojo){
-                 sem_post(&(semaforos->contador_procesos_en_ready));
             }
         }
     }
@@ -185,6 +186,9 @@ void *planificar_srt2()
             enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
             log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
             sem_wait(&(semaforos->sem_interrupcion_srt));
+
+            pasar_ready_a_execute(pcb_en_ready->pid);
+            enviar_thread_a_cpu(pcb_en_ready); 
         }
     }
 }
@@ -203,6 +207,7 @@ void* tiene_mayor_tiempo_estimado(void* ptr1, void* ptr2){
 
 void ordenar_cola_ready_sjf() {
     sem_wait(&(semaforos->mutex_lista_ready));
+
     list_sort(lista_ready, (void*) algoritmo_SJF);
 
     for (int i = 0; i < list_size(lista_ready); i++) {

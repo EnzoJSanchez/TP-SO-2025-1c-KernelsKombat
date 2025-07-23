@@ -50,10 +50,10 @@ int recibir_resp_de_memoria_a_solicitud(int socket_memoria){
 }
 
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejecutar){
+    log_trace(logger_kernel,"Envio pcb a cpu");
     t_cpu* cpu_a_usar = conseguir_cpu_libre();
     if (cpu_a_usar == NULL) return;
     asignar_proceso_a_cpu(cpu_a_usar, &pcb_a_ejecutar->pid);
-    
     pcb_a_ejecutar->tiempo_cpu = get_tiempo_actual();
     t_paquete * paquete=crear_paquete(PROCESO_EJECUTAR);
     uint32_t valor_pid=(uint32_t)(pcb_a_ejecutar->pid);

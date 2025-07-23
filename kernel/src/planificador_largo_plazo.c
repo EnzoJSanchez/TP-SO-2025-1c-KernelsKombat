@@ -84,6 +84,7 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
             log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
             mover_funcion();
             sem_post(&(semaforos->contador_procesos_en_ready));
+            sem_post (&(semaforos->sem_replanificacion));
             sem_post(&(semaforos->hay_espacio_en_memoria));
             return true;
         } else {
@@ -103,6 +104,7 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
         log_trace(logger_kernel, "recibi ok para mover proceso <%d> de %s a READY", un_pcb->pid, nombre_lista);
         mover_funcion();
         sem_post(&(semaforos->contador_procesos_en_ready));
+        sem_post(&(semaforos->sem_replanificacion));
         sem_post(&(semaforos->hay_espacio_en_memoria));
         return true;
     } else {
@@ -159,6 +161,7 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
             list_add(lista_destino, pcb);
             sem_post(sem_destino);
 
+            sem_post (&(semaforos->sem_replanificacion));
             pthread_t hilo_manejo_exit;
             pthread_create(&hilo_manejo_exit, NULL, enviar_a_memoria_proceso_saliente, (void*)pcb);
             pthread_detach(hilo_manejo_exit);
@@ -170,8 +173,9 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
 
             if (nuevo_estado == NEW)
                 log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <NEW>", pcb->pid, estado_anterior);
-            else if (nuevo_estado == READY)
+            else if (nuevo_estado == READY){
                 log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <READY>", pcb->pid, estado_anterior);
+            }
             else if (nuevo_estado == EXEC)
                 log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <EXEC>", pcb->pid, estado_anterior);
             else if (nuevo_estado == BLOCKED) {

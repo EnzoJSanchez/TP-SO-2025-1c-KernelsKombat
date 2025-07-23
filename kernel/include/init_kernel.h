@@ -130,6 +130,7 @@ typedef struct{
     sem_t sem_espacio_liberado_por_proceso;
     sem_t mutex_lista_global_procesos;
     sem_t contador_procesos_en_ready;
+    sem_t sem_replanificacion;
     sem_t espacio_en_cpu;
     sem_t espacio_en_io;
     sem_t disponibles_cpu;

@@ -65,6 +65,7 @@ void* atender_dump_memory(void* arg){
         //t_pcb *pcb = buscar_en_lista_y_cancelar(lista_blocked, pid_actual, &(semaforos->mutex_lista_blocked));
         //agregar_a_lista(pcb, lista_ready, &(semaforos->mutex_lista_ready));
         sem_post(&(semaforos->contador_procesos_en_ready));
+            sem_post (&(semaforos->sem_replanificacion));
     }
     close(socket_conexion_memoria);
 }
