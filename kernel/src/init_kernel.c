@@ -74,6 +74,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->sem_io_solicitud),0,0);
     sem_init(&(semaforos->sem_sleep_io),0,0);
     sem_init(&(semaforos->sem_finalizacion_ejecucion_cpu),0,0);
+    sem_init(&(semaforos->sem_interrupcion_srt), 0, 0);
     sem_init(&(semaforos->mutex_lista_espera_io),0,1);
     sem_init(&(semaforos->creacion_de_estructura_cpu),0,0);
     sem_init(&(semaforos->mutex_conexion_dispatch),0,1);
@@ -266,6 +267,7 @@ void *procesar_conexion_dispatch(void* arg){
             pasar_execute_a_ready(pid_proceso_devuelto);
             sem_post(&(semaforos->contador_procesos_en_ready));
 
+            sem_post(&(semaforos->sem_interrupcion_srt));
             // Libero cpu
             liberar_cpu(&pid_proceso_devuelto);
             
@@ -664,4 +666,25 @@ void actualizar_pc(uint32_t pid, uint32_t nuevo_pc){
     if(pcb != NULL){
         pcb->pc = nuevo_pc + 1;
     }
+}
+
+int obtener_socket_interrupt_cpu_por_pid(uint32_t pid) {
+    int socket_interrupt = -1;
+
+    pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
+
+    bool _cpu_ejecuta_pid(void* cpu_void) {
+        t_cpu* cpu = (t_cpu*) cpu_void;
+        return cpu->pid_ejecutando == pid;
+    }
+
+    t_cpu* cpu = list_find(cpus_conectadas, _cpu_ejecuta_pid);
+
+    if (cpu != NULL) {
+        socket_interrupt = cpu->socket_interrupt;
+    }
+
+    pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
+
+    return socket_interrupt;
 }

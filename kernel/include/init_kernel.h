@@ -138,6 +138,7 @@ typedef struct{
     sem_t sem_io_solicitud;
     sem_t sem_sleep_io;
     sem_t sem_finalizacion_ejecucion_cpu;
+    sem_t sem_interrupcion_srt;
     sem_t creacion_de_estructura_cpu;
     sem_t hay_espacio_en_memoria;
     sem_t mutex_conexion_dispatch;
@@ -192,6 +193,7 @@ void crear_hilo_planificador_srt();
 void *planificar_fifo();
 void *planificar_sjf();
 void *planificar_srt(); 
+void *planificar_srt2(); 
 void pasar_new_a_ready();
 void pasar_ready_a_exit();
 void pasar_new_a_exit();
@@ -256,4 +258,5 @@ void ordenar_cola_ready_sjf();
 void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado, uint32_t pid);
 void* tiene_mayor_tiempo_estimado(void* ptr1, void* ptr2);
 bool tiene_rafaga_mas_larga(void* ptr);
+int obtener_socket_interrupt_cpu_por_pid(uint32_t pid) ;
 #endif /* KERNEL_H_ */

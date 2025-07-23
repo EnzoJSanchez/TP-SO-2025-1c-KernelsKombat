@@ -38,7 +38,7 @@ void crear_hilo_planificador_sjf()
 
 void crear_hilo_planificador_srt()
 {
-    pthread_create(&(hilos->hilo_srt), NULL, planificar_srt, NULL);
+    pthread_create(&(hilos->hilo_srt), NULL, planificar_srt2, NULL);
     pthread_detach(hilos->hilo_srt);
 }
 
@@ -96,9 +96,6 @@ void *planificar_srt()
 
         int size_espacio_de_cpu;
         sem_getvalue(&(semaforos->espacio_en_cpu), &size_espacio_de_cpu);
-        int size_ready;
-        sem_getvalue(&(semaforos->contador_procesos_en_ready), &size_ready);
-        log_info(logger_kernel, "Cant procesos en ready: %d", size_ready);
         if (size_espacio_de_cpu > 0) {
 
             //asigno a cpu libre
@@ -147,6 +144,51 @@ void *planificar_srt()
     }
 }
 
+void *planificar_srt2()
+{
+    while (1)
+    {
+        sem_wait(&(semaforos->contador_procesos_en_ready));
+
+        ordenar_cola_ready_sjf();
+
+        int size_espacio_de_cpu;
+        sem_getvalue(&(semaforos->espacio_en_cpu), &size_espacio_de_cpu);
+        if (size_espacio_de_cpu > 0) {
+
+            //asigno a cpu libre
+            sem_wait(&(semaforos->espacio_en_cpu));
+
+            sem_wait(&(semaforos->mutex_lista_ready));
+            t_pcb* pcb_a_ejecutar = list_get(lista_ready, 0);
+            sem_post(&(semaforos->mutex_lista_ready));
+
+            pasar_ready_a_execute(pcb_a_ejecutar->pid);
+            enviar_thread_a_cpu(pcb_a_ejecutar); 
+           
+        } else {
+            // No hay CPU libre → evaluar desalojo
+            
+            sem_wait(&(semaforos->mutex_lista_ready));
+            pthread_mutex_lock(&(semaforos->mutex_pcb_a_ready));
+            pcb_en_ready = list_get(lista_ready, 0);
+            pthread_mutex_unlock(&(semaforos->mutex_pcb_a_ready));
+            sem_post(&(semaforos->mutex_lista_ready));
+
+            bool desalojo = false;
+
+            sem_wait(&(semaforos->mutex_lista_exec));
+            t_pcb* pcb_a_desalojar = list_get(lista_exec, 0);
+            sem_post(&(semaforos->mutex_lista_exec));
+            
+            log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
+            enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
+            log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
+            sem_wait(&(semaforos->sem_interrupcion_srt));
+        }
+    }
+}
+
 bool tiene_rafaga_mas_larga(void* ptr){
     t_pcb* pcb = (t_pcb*)ptr;
     return pcb->estimacion_rafaga > pcb_en_ready->estimacion_rafaga;
@@ -179,10 +221,17 @@ bool algoritmo_SJF(t_pcb* proceso1, t_pcb* proceso2) {
 }
 
 void enviar_interrumpir_cpu(t_pcb* pcb, int motivo_interrrupt){
-    t_paquete* paquete=crear_paquete(motivo_interrrupt);
-    agregar_a_paquete(paquete,&(pcb->pid),sizeof(int));
-    enviar_paquete(paquete,config_kernel->conexion_cpu_interrupt);
-    eliminar_paquete(paquete);
+
+    int socket_interrupt = obtener_socket_interrupt_cpu_por_pid(pcb->pid);
+    if(socket_interrupt != NULL){
+        t_paquete* paquete=crear_paquete(REPLANIFICACION);
+        agregar_a_paquete(paquete,&(pcb->pid),sizeof(int));
+        enviar_paquete(paquete,socket_interrupt);
+        eliminar_paquete(paquete);
+    }else{
+        log_error(logger_kernel, "No se encontró CPU ejecutando PID %d para desalojar", pcb->pid);
+    }
+
 }
  // -----------------------------------------------------------------------------------------
 

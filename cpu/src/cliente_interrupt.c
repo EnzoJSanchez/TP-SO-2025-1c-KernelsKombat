@@ -50,9 +50,9 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
             case REPLANIFICACION:
             {
                 log_info(logger_cpu,"## Llega interrupción al puerto Interrupt");
+                t_list* paquete = recibir_paquete(socket_kernel_interrupt);
                 // Recibo PID
-                uint32_t pid_interrupcion;
-                recv(socket_kernel_interrupt, &pid_interrupcion, sizeof(uint32_t), MSG_WAITALL);
+                uint32_t pid_interrupcion = *((uint32_t *)list_get(paquete, 0));;
 
                 // Checkeo si el pid de la interrupción es el mismo al pid que esta ejecutando
                 pthread_mutex_lock(&mutex_proceso_actual);
@@ -67,6 +67,7 @@ int procesar_conexion_interrupt(t_log *logger, char *server_name) {
                 interrupcion_kernel = true;
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
 
+                list_destroy_and_destroy_elements(paquete, free);
                 break;
             }
             default:
