@@ -263,7 +263,7 @@ void *procesar_conexion_dispatch(void* arg){
             uint32_t nuevo_pc = *((uint32_t*) list_get(datos, 1));
 
             actualizar_pc(pid_proceso_devuelto,nuevo_pc);
-
+            ajustar_estimacion(pid_proceso_devuelto);
             pasar_execute_a_ready(pid_proceso_devuelto);
             sem_post(&(semaforos->contador_procesos_en_ready));
             sem_post (&(semaforos->sem_replanificacion));

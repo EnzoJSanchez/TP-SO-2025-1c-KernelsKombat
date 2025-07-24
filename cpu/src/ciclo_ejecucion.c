@@ -7,6 +7,18 @@ void* ejecutar_ciclo_de_instrucciones(void)
         sem_wait(&sem_inicio_ejecucion);
         if (apagar_cpu) return NULL;
         while(!fin_ciclo){
+
+            // Chequeo si hay interrupciones
+            pthread_mutex_lock(&mutex_interrupcion_kernel);
+            if (interrupcion_kernel){
+                log_trace(logger_cpu,"Hubo una interrupción");
+                liberar_cpu();
+                devolver_proceso_a_kernel();
+                cortar_ciclo();
+                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
+                break;
+            }
+            pthread_mutex_unlock(&mutex_interrupcion_kernel);  
             
             // log_trace(logger_cpu, "Inicio etapa Fetch: PC=%d", proceso_actual->pc);
             instr_t *inst = fetch(socket_memoria, proceso_actual);
@@ -28,17 +40,7 @@ void* ejecutar_ciclo_de_instrucciones(void)
                 pthread_mutex_lock(&mutex_interrupcion_kernel);
                 cortar_ciclo();
                 pthread_mutex_unlock(&mutex_interrupcion_kernel);
-            }
-
-            // Chequeo si hay interrupciones
-            pthread_mutex_lock(&mutex_interrupcion_kernel);
-            if (interrupcion_kernel){
-                log_trace(logger_cpu,"Hubo una interrupción");
-                liberar_cpu();
-                devolver_proceso_a_kernel();
-                cortar_ciclo();
-            }
-            pthread_mutex_unlock(&mutex_interrupcion_kernel);            
+            }          
         }
         log_trace(logger_cpu, "Terminó ciclo de instrucciones de proceso, %s libre", cpu_nombre);  
         sem_post(&sem_nuevo_proceso);

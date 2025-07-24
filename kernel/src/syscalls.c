@@ -116,7 +116,6 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
 
         //sem_post(&(semaforos->sem_io_solicitud));
     }
-    log_info(logger_kernel,"## (<%d>)- Salio de IO <%s>",pid,nombre_io);
 }
 
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
