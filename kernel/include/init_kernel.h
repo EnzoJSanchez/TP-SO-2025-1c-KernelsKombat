@@ -218,7 +218,7 @@ t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar);
 void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io,uint32_t pid, uint32_t pc);
-int comparar_por_tamanio(void* pcb1, void* pcb2);
+bool comparar_por_tamanio(void* pcb1, void* pcb2);
 void proceso_mas_chico(t_list* procesos);
 void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_ms);
 void actualizar_metrica_estado(t_list* lista, t_estado estado);

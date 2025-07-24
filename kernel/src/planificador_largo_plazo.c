@@ -252,13 +252,19 @@ void agregar_a_lista(t_pcb *pcb,t_list* lista,sem_t* sem){
 void proceso_mas_chico(t_list* procesos){
     list_sort(procesos, comparar_por_tamanio);
 }
-int comparar_por_tamanio(void* pcb1, void* pcb2) {
+
+bool comparar_por_tamanio(void* pcb1, void* pcb2) {
     t_pcb* p1 = (t_pcb*)pcb1;
     t_pcb* p2 = (t_pcb*)pcb2;
-    if (p1->tamanio_proceso < p2->tamanio_proceso) return -1;
-    if (p1->tamanio_proceso > p2->tamanio_proceso) return 1;
-    return 0;
+
+    if (p1->tamanio_proceso < p2->tamanio_proceso)
+        return true;
+    if (p1->tamanio_proceso > p2->tamanio_proceso)
+        return false;
+
+    return p1->pid < p2->pid;
 }
+
 
 void loguear_metricas(t_pcb* pcb) {
     uint64_t tiempo_new = 0, tiempo_ready = 0, tiempo_exit = 0, tiempo_blocked = 0, tiempo_exec = 0, tiempo_suspblocked = 0, tiempo_suspready = 0;
