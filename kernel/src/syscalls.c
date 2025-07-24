@@ -15,7 +15,7 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
 
     log_info(logger_kernel,"## (<PID>:%d) Se crea el proceso - Estado: NEW",pcb_nuevo->pid);
 
-    // sem_post(&(semaforos->sem_procesos_new));
+    sem_post(&(semaforos->hay_espacio_en_memoria));
 }
 
 void memory_dump(uint32_t pid)
@@ -55,7 +55,6 @@ void* atender_dump_memory(void* arg){
         }
 
         sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
-
         // sem_post(&(semaforos->espacio_en_cpu));
     }
     else if (respuesta == PEDIDO_MEMORY_DUMP_RTA_OK){

@@ -93,11 +93,10 @@ void *planificar_srt()
         sem_wait(&(semaforos->sem_replanificacion));
 
         sem_wait(&(semaforos->mutex_lista_ready));
-            int cantidad = list_size(lista_ready);
-            log_trace(logger_kernel,"Cant de procesos: %d",cantidad);
-            if (cantidad < 1) {
-                 continue;
-            }
+        if (list_size(lista_ready) < 1) {
+            sem_post(&(semaforos->mutex_lista_ready));
+            continue;
+        }
         sem_post(&(semaforos->mutex_lista_ready));
 
         ordenar_cola_ready_sjf();
@@ -130,6 +129,7 @@ void *planificar_srt()
             t_list* posibles_a_desalojar = list_filter(lista_exec, tiene_rafaga_mas_larga);
             sem_post(&(semaforos->mutex_lista_exec));
 
+            log_trace(logger_kernel, "Evaluando si (%d) puede desalojar a algún proceso, posibles a desalojar: (%d)", pcb_en_ready->pid, list_size(posibles_a_desalojar));
             if(posibles_a_desalojar != NULL && list_size(posibles_a_desalojar) > 0){
 
                 t_pcb* pcb_a_desalojar = list_get_maximum(posibles_a_desalojar, tiene_mayor_tiempo_estimado);

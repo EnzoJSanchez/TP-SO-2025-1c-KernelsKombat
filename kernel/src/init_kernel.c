@@ -231,7 +231,6 @@ void *procesar_conexion_dispatch(void* arg){
         {
 
         case PROCESO_CREAR:
-            log_info(logger_kernel,"## - Solicitó syscall: INIT_PROC");
 
             t_list *param_creacion = recibir_paquete(fd_conexion_cpu);
             char *ruta_codigo = list_get(param_creacion, 0);
@@ -248,10 +247,10 @@ void *procesar_conexion_dispatch(void* arg){
         case PROCESO_SALIR:
             t_list *params_proceso_salir = recibir_paquete(fd_conexion_cpu);
             uint32_t pid_proceso_salir= *((uint32_t*) list_get(params_proceso_salir, 0));
-            sem_wait(&(semaforos->sem_replanificacion));
             log_info(logger_kernel, "## (<%d>) - Solicitó syscall: EXIT:", pid_proceso_salir);
             
             pasar_execute_a_exit(pid_proceso_salir);
+            sem_post(&(semaforos->sem_replanificacion));
             sem_post (&(semaforos->sem_finalizacion_ejecucion_cpu));
             liberar_cpu(&pid_proceso_salir);
             //enviar_respuesta_syscall_a_cpu(REPLANIFICACION);
@@ -570,7 +569,7 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
             if(pcb->estado ==BLOCKED){
                 pasar_blocked_a_ready(pcb->pid);
                 sem_post(&(semaforos->contador_procesos_en_ready));
-            sem_post (&(semaforos->sem_replanificacion));
+                sem_post (&(semaforos->sem_replanificacion));
                // sem_post(&(semaforos->espacio_en_cpu));
                 
             }
