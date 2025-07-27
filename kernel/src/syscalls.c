@@ -77,6 +77,7 @@ void enviar_a_memoria_memory_dump(int pid,int socket_conexion_memoria){
     eliminar_paquete(paquete_dump);
 }
 
+/*
 void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32_t pc){
     bool existe_io = false;
     t_io* io= NULL;
@@ -117,6 +118,53 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
         //sem_post(&(semaforos->sem_io_solicitud));
     }
 }
+*/
+
+void ejecutar_io(char* nombre_io,uint64_t tiempo,uint32_t pid){
+
+    sem_wait(&(semaforos->mutex_lista_io));
+
+    t_io* grupo = buscar_io_grupo_por_nombre(nombre_io);
+
+    if(grupo == NULL){
+        pasar_execute_a_exit(pid);
+        return;
+    }
+    
+    pasar_execute_a_blocked(pid);
+
+    t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&semaforos->mutex_lista_global_procesos);
+
+    pcb->tiempo_io = tiempo;
+
+    sem_wait(&semaforos->mutex_procesos_bloqueados_io);
+    list_add(grupo->procesos_bloqueados,pcb);
+    sem_post(&semaforos->mutex_procesos_bloqueados_io);
+    sem_post(&semaforos->mutex_lista_io);
+
+    t_io_instancia* io_instancia = buscar_io_libre(grupo,pcb->pid);
+    
+    if(io_instancia != NULL){
+        enviar_solicitud_io(pid,tiempo,io_instancia->socket);
+    }
+
+    
+}
+
+t_io_instancia* buscar_io_libre(t_io* io,uint32_t pid){
+    t_io_instancia* io_instancia = NULL;
+    sem_wait(&semaforos->mutex_lista_io_instancias);
+    for(int i=0; i<list_size(io->instancias);i++){
+        t_io_instancia* nueva_instancia = list_get(io->instancias,i);
+        if(nueva_instancia->libre == true){
+            io_instancia = nueva_instancia;
+            io_instancia->pid_actual = pid;
+            io_instancia->libre = false;
+        }
+    }
+    sem_post(&semaforos->mutex_lista_io_instancias);
+    return io_instancia;
+}
 
 void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
     //log_trace(logger_kernel,"enviar solicitud io (<%d>)",pid);
@@ -125,4 +173,12 @@ void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
     agregar_a_paquete(paquete,&tiempo,sizeof(int));
     enviar_paquete(paquete,socket);
     eliminar_paquete(paquete);
+}
+
+ t_io* buscar_io_grupo_por_nombre( char* nombre_io){
+    return NULL;
+}
+
+t_io_instancia* buscar_io_instancia(int socket_io){
+    return NULL;
 }

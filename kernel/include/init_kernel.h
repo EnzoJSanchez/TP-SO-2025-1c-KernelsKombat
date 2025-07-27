@@ -73,6 +73,7 @@ typedef struct{
     double estimacion_rafaga;
     uint64_t tiempo_restante;
     uint64_t tiempo_cpu;
+    uint64_t tiempo_io;
 }t_pcb;
 extern t_pcb* pcb_en_ready;
 
@@ -90,11 +91,25 @@ typedef struct {
     t_estado estado;
     uint64_t tiempo_ms;
 } metrica_tiempo_t;
+/*
 typedef struct{
     char* nombre;
     t_list* lista_procesos_bloqueados;
     int socket;
 }t_io;
+*/
+
+typedef struct {
+    int socket;
+    bool libre;
+    uint32_t pid_actual;
+} t_io_instancia;
+
+typedef struct {
+    char* nombre;
+    t_list* instancias;
+    t_list* procesos_bloqueados;
+} t_io;
 
 //---------------------- HILOS ------------------------------
 typedef struct{
@@ -123,6 +138,8 @@ typedef struct{
     sem_t mutex_lista_espera_io;
     sem_t mutex_lista_io;
     sem_t mutex_suspension;
+    sem_t mutex_procesos_bloqueados_io;
+    sem_t mutex_lista_io_instancias;
     sem_t mutex_procesos_espera_io;
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
@@ -214,10 +231,10 @@ void pasar_suspblocked_a_suspready(uint32_t);
 void pasar_execute_a_blocked(uint32_t);
 void* planificar_procesos();
 void inicializar_listas();
-t_pcb* buscar_proceso_por(int pid_buscado);
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar);
-void ejecutar_io(char* dispositivo,int tiempo,t_list* lista_io,uint32_t pid, uint32_t pc);
+void ejecutar_io(char* dispositivo,uint64_t tiempo,uint32_t pid);
+t_io_instancia* buscar_io_libre(t_io* io,uint32_t pid);
 bool comparar_por_tamanio(void* pcb1, void* pcb2);
 void proceso_mas_chico(t_list* procesos);
 void actualizar_metrica_tiempo(t_list* lista, t_estado estado, uint64_t tiempo_ms);
@@ -260,4 +277,7 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
 void* tiene_mayor_tiempo_estimado(void* ptr1, void* ptr2);
 bool tiene_rafaga_mas_larga(void* ptr);
 int obtener_socket_interrupt_cpu_por_pid(uint32_t pid) ;
+t_io_instancia* buscar_io_instancia(int socket_io);
+t_io* buscar_io_grupo_por_nombre( char* nombre_io);
+
 #endif /* KERNEL_H_ */
