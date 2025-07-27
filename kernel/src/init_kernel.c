@@ -431,6 +431,7 @@ void* procesar_conexion_io(void* arg)
             break;
             default:
                 log_trace(logger_kernel, "IO DESCONECTADA");
+                desconectar_io(fd_conexion_io);
 
                 // Buscar la IO asociada al socket desconectado
                 // t_io* io_encontrada = NULL;
@@ -606,7 +607,6 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
 */
 
 void desbloquear_pcb_io(uint32_t pid,int socket_io){
-    t_io_instancia* io_instancia = buscar_io_instancia(socket_io);
     t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&(semaforos->mutex_lista_global_procesos));
     
     if(pcb->estado == BLOCKED){
@@ -619,6 +619,7 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
 
     sem_wait(&semaforos->mutex_lista_io);
     t_io* io_grupo = list_get(lista_io,0);
+    t_io_instancia* io_instancia = buscar_io_instancia(socket_io,io_grupo);
     buscar_en_lista_y_cancelar(io_grupo->procesos_bloqueados,pid,&semaforos->mutex_procesos_bloqueados_io);
     if(list_size(io_grupo->procesos_bloqueados) > 0){
         t_pcb* pcb_bloqueado = list_get(io_grupo->procesos_bloqueados,0);
@@ -626,10 +627,6 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
     }
     sem_post(&semaforos->mutex_lista_io);
     
-
-
-
-
 }
 
 

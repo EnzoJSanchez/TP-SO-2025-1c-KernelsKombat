@@ -120,9 +120,10 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
 }
 */
 
-void ejecutar_io(char* nombre_io,uint64_t tiempo,uint32_t pid){
+void ejecutar_io(char* nombre_io,uint32_t tiempo,uint32_t pid){
 
-    sem_wait(&(semaforos->mutex_lista_io));
+    log_trace(logger_kernel,"llego a ejecutar_io");
+    // sem_wait(&(semaforos->mutex_lista_io));
 
     t_io* grupo = buscar_io_grupo_por_nombre(nombre_io);
 
@@ -130,7 +131,7 @@ void ejecutar_io(char* nombre_io,uint64_t tiempo,uint32_t pid){
         pasar_execute_a_exit(pid);
         return;
     }
-    
+    log_trace(logger_kernel,"llego a ejecutar_io x2");
     pasar_execute_a_blocked(pid);
 
     t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&semaforos->mutex_lista_global_procesos);
@@ -140,15 +141,25 @@ void ejecutar_io(char* nombre_io,uint64_t tiempo,uint32_t pid){
     sem_wait(&semaforos->mutex_procesos_bloqueados_io);
     list_add(grupo->procesos_bloqueados,pcb);
     sem_post(&semaforos->mutex_procesos_bloqueados_io);
-    sem_post(&semaforos->mutex_lista_io);
+    // sem_post(&semaforos->mutex_lista_io);
+
+    log_trace(logger_kernel,"llego a ejecutar_io x3");
 
     t_io_instancia* io_instancia = buscar_io_libre(grupo,pcb->pid);
     
     if(io_instancia != NULL){
         enviar_solicitud_io(pid,tiempo,io_instancia->socket);
     }
+    log_trace(logger_kernel,"llego a ejecutar_io x4");
+}
 
-    
+void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
+    //log_trace(logger_kernel,"enviar solicitud io (<%d>)",pid);
+    t_paquete *paquete=crear_paquete(SOLICITUD_IO);
+    agregar_a_paquete(paquete, &pid,sizeof(uint32_t) );
+    agregar_a_paquete(paquete,&tiempo,sizeof(int));
+    enviar_paquete(paquete,socket);
+    eliminar_paquete(paquete);
 }
 
 t_io_instancia* buscar_io_libre(t_io* io,uint32_t pid){
@@ -166,19 +177,148 @@ t_io_instancia* buscar_io_libre(t_io* io,uint32_t pid){
     return io_instancia;
 }
 
-void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
-    //log_trace(logger_kernel,"enviar solicitud io (<%d>)",pid);
-    t_paquete *paquete=crear_paquete(SOLICITUD_IO);
-    agregar_a_paquete(paquete, &pid,sizeof(uint32_t) );
-    agregar_a_paquete(paquete,&tiempo,sizeof(int));
-    enviar_paquete(paquete,socket);
-    eliminar_paquete(paquete);
+t_io* buscar_io_grupo_por_nombre( char* nombre_io){
+    t_io* io = NULL;
+    // sem_wait(&semaforos->mutex_lista_io);
+    for(int i=0; i<list_size(lista_io);i++){
+        t_io* nueva_io = list_get(lista_io,i);
+
+        if(strcmp(io->nombre, nombre_io) == 0){
+            io = nueva_io;
+        }
+    }
+    // sem_post(&semaforos->mutex_lista_io);
+    return io;
 }
 
- t_io* buscar_io_grupo_por_nombre( char* nombre_io){
-    return NULL;
+t_io_instancia* buscar_io_instancia(int socket_io, t_io* io_grupo){
+    t_io_instancia* io_instancia = NULL;
+    sem_wait(&semaforos->mutex_lista_io_instancias);
+    for(int i=0; i<list_size(io_grupo->instancias);i++){
+        t_io_instancia* nueva_instancia = list_get(io_grupo->instancias,i);
+        if(nueva_instancia-> socket == socket_io){
+            io_instancia = nueva_instancia;
+            io_instancia->pid_actual = -1;
+            io_instancia->libre = true;
+        }
+    }
+    sem_post(&semaforos->mutex_lista_io_instancias);
+    return io_instancia;
 }
 
-t_io_instancia* buscar_io_instancia(int socket_io){
-    return NULL;
+t_io_instancia* buscar_otra_instancia(t_io* io_grupo, t_io_instancia* io_instancia ){
+    t_io_instancia* nueva_instancia = NULL;
+    sem_wait(&semaforos->mutex_lista_io_instancias);
+    for(int i=0; i<list_size(io_grupo->instancias);i++){
+        nueva_instancia = list_get(io_grupo->instancias,i);
+        if(nueva_instancia != io_instancia ){
+            return nueva_instancia;
+        }
+    }
+    sem_post(&semaforos->mutex_lista_io_instancias);
+    return nueva_instancia;
+}
+
+void desconectar_io(int socket){
+
+    sem_wait(&semaforos->mutex_lista_io);
+    t_io* io_grupo = list_get(lista_io,0);
+    sem_post(&semaforos->mutex_lista_io);
+
+    t_io_instancia* io_instancia = buscar_io_instancia(socket, io_grupo);
+
+    t_io_instancia* otra_io_instancia = buscar_otra_instancia(io_grupo, io_instancia);
+
+    if(otra_io_instancia != NULL){
+        
+        if(io_instancia->pid_actual != -1){
+
+            t_pcb* pcb_actual = buscar_en_lista(lista_procesos_global,io_instancia->pid_actual,&(semaforos->mutex_lista_global_procesos));
+            if(pcb_actual != NULL){
+                if (pcb_actual->estado == BLOCKED) {
+                    pasar_blocked_a_exit(pcb_actual->pid);
+                } else if (pcb_actual->estado == SUSPBLOCKED) {
+                    pasar_suspblocked_a_exit(pcb_actual->pid);
+                }
+            }
+        }
+
+    }else{
+        sem_wait(&semaforos->mutex_procesos_bloqueados_io);
+        for(int i = 0; i < list_size(io_grupo->procesos_bloqueados); i++){
+            t_pcb* pcb = list_remove(io_grupo->procesos_bloqueados,i);
+            if(pcb != NULL){
+                if (pcb->estado == BLOCKED) {
+                    pasar_blocked_a_exit(pcb->pid);
+                } else if (pcb->estado == SUSPBLOCKED) {
+                    pasar_suspblocked_a_exit(pcb->pid);
+                }
+            }
+        }
+        sem_post(&semaforos->mutex_procesos_bloqueados_io);
+    }
+    sem_wait(&semaforos->mutex_lista_io_instancias);
+    list_remove_element(io_grupo->instancias, io_instancia);
+    sem_wait(&semaforos->mutex_lista_io_instancias);
+    sem_post (&(semaforos->sem_replanificacion));
+
+
+
+     // Buscar la IO asociada al socket desconectado
+
+                // if (io_encontrada != NULL) {
+
+
+                //     // Si no hay otra instancia activa, eliminar todos los procesos encolados
+                //     if (!otra_instancia_activa) {
+                //         sem_wait(&semaforos->mutex_lista_espera_io);
+                //         // log_trace(logger_kernel, "Size de lista procesos bloqueados: %d", list_size(io_encontrada->lista_procesos_bloqueados));
+                        
+                //         while (!list_is_empty(io_encontrada->lista_procesos_bloqueados)) {
+                //             t_pcb* pcb = list_remove(io_encontrada->lista_procesos_bloqueados, 0);
+
+                //             log_trace(logger_kernel, "IO <%s> desconectada. Proceso <%d> finaliza anormalmente", io_encontrada->nombre, pcb->pid);
+
+                //             if (pcb->estado == BLOCKED) {
+                //                 pasar_blocked_a_exit(pcb->pid);
+                //             } else if (pcb->estado == SUSPBLOCKED) {
+                //                 pasar_suspblocked_a_exit(pcb->pid);
+                //             }
+
+                //             sem_post(&semaforos->sem_finalizacion_ejecucion_cpu);
+                //             sem_post (&(semaforos->sem_replanificacion));
+                //             // sem_post(&semaforos->espacio_en_cpu); // ????????
+                //         }
+
+                //         sem_post(&semaforos->mutex_lista_espera_io);
+                        
+                //         // Itero la lista de procesos en espera
+                //         sem_wait(&(semaforos->mutex_procesos_espera_io));
+                //         t_list_iterator* iterador = list_iterator_create(lista_espera_io);
+                //         t_pcb_espera* siguiente;
+                //         while (list_iterator_has_next(iterador)){
+                //             siguiente = list_iterator_next(iterador);
+                //             // Comprobar el nombre de dispositivo
+                //             if (strcmp(siguiente->nombre_io, io_encontrada->nombre) == 0) continue;
+                //             // Eliminar proceso
+                //             t_pcb* pcb= buscar_en_lista(lista_blocked,siguiente->pid,&(semaforos->mutex_lista_blocked));
+                //             if (!pcb) {
+                //                 log_trace(logger_kernel, "EL PCB es NULL");
+                //                 continue;
+                //                 };
+                //             if (pcb->estado == BLOCKED) {
+                //                 pasar_blocked_a_exit(pcb->pid);
+                //             } else if (pcb->estado == SUSPBLOCKED) {
+                //                 pasar_suspblocked_a_exit(pcb->pid);
+                //             }
+                //             list_remove_element(lista_espera_io, siguiente);
+                //         }
+                        
+                //         sem_post(&(semaforos->mutex_procesos_espera_io));
+                //     } else {
+                //         list_add_all(otra_instancia_activa->lista_procesos_bloqueados, io_encontrada->lista_procesos_bloqueados);
+                //     }
+                    //list_remove_element(lista_io, io_encontrada);
+                    // free(io_encontrada->nombre);
+                    // free(io_encontrada);
 }
