@@ -146,6 +146,8 @@ void ejecutar_io(char* nombre_io,uint32_t tiempo,uint32_t pid){
     
     if(io_instancia != NULL){
         enviar_solicitud_io(pid,tiempo,io_instancia->socket);
+    }else{
+        log_trace(logger_kernel,"Espero para ejecutar io");
     }
     log_trace(logger_kernel,"llego a ejecutar_io x4");
 }

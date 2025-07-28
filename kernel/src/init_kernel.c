@@ -631,7 +631,11 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
     sem_wait(&semaforos->mutex_procesos_bloqueados_io);
     if(list_size(io_grupo->procesos_bloqueados) > 0){
         t_pcb* pcb_bloqueado = list_get(io_grupo->procesos_bloqueados,0);
+        sem_post(&semaforos->mutex_procesos_bloqueados_io);
+        
         ejecutar_io(io_grupo->nombre,pcb_bloqueado->tiempo_io,pcb_bloqueado->pid);
+
+        return;
     }
     sem_post(&semaforos->mutex_procesos_bloqueados_io);
     
