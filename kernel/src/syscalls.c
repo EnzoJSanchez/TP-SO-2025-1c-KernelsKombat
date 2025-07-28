@@ -121,17 +121,15 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
 */
 
 void ejecutar_io(char* nombre_io,uint32_t tiempo,uint32_t pid){
-    t_io* grupo = buscar_io_grupo_por_nombre(nombre_io);
-    log_trace(logger_kernel,"llego a ejecutar_io");
-    pthread_mutex_lock(&(semaforos->mutex_lista_io));
-    log_trace(logger_kernel,"entra lock ejecutar_io");
 
+    t_io* grupo = buscar_io_grupo_por_nombre(nombre_io);
+
+    log_trace(logger_kernel,"llego a ejecutar_io PID: %d",pid);
 
     if(grupo == NULL){
         pasar_execute_a_exit(pid);
         return;
     }
-    log_trace(logger_kernel,"llego a ejecutar_io x2");
     pasar_execute_a_blocked(pid);
 
     t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&semaforos->mutex_lista_global_procesos);
@@ -141,7 +139,6 @@ void ejecutar_io(char* nombre_io,uint32_t tiempo,uint32_t pid){
     sem_wait(&semaforos->mutex_procesos_bloqueados_io);
     list_add(grupo->procesos_bloqueados,pcb);
     sem_post(&semaforos->mutex_procesos_bloqueados_io);
-    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
 
     log_trace(logger_kernel,"llego a ejecutar_io x3");
 

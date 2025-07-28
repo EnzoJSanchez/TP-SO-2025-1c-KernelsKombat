@@ -614,22 +614,26 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
     t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&(semaforos->mutex_lista_global_procesos));
     
     if(pcb->estado == BLOCKED){
-        pasar_blocked_a_exit(pid);
+        pasar_blocked_a_ready(pid);
     }
     else if(pcb->estado == SUSBLOCKED){
-        pasar_suspblocked_a_exit(pid);
+        pasar_suspblocked_a_suspready(pid);
     }
     //TODO: SIN MULTIPLES GRUPOS
 
     pthread_mutex_lock(&(semaforos->mutex_lista_io));
     t_io* io_grupo = list_get(lista_io,0);
+    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
+
     t_io_instancia* io_instancia = buscar_io_instancia(socket_io,io_grupo);
     buscar_en_lista_y_cancelar(io_grupo->procesos_bloqueados,pid,&semaforos->mutex_procesos_bloqueados_io);
+
+    sem_wait(&semaforos->mutex_procesos_bloqueados_io);
     if(list_size(io_grupo->procesos_bloqueados) > 0){
         t_pcb* pcb_bloqueado = list_get(io_grupo->procesos_bloqueados,0);
         ejecutar_io(io_grupo->nombre,pcb_bloqueado->tiempo_io,pcb_bloqueado->pid);
     }
-    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
+    sem_post(&semaforos->mutex_procesos_bloqueados_io);
     
 }
 
