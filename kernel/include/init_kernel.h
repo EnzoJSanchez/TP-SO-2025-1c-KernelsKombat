@@ -136,7 +136,7 @@ typedef struct{
     sem_t mutex_lista_susready;
     sem_t mutex_lista_susblocked;
     sem_t mutex_lista_espera_io;
-    sem_t mutex_lista_io;
+    pthread_mutex_t mutex_lista_io;
     sem_t mutex_suspension;
     sem_t mutex_procesos_bloqueados_io;
     sem_t mutex_lista_io_instancias;

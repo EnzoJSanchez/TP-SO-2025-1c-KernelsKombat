@@ -121,11 +121,11 @@ void ejecutar_io(char* nombre_io,int tiempo,t_list* lista_io,uint32_t pid,uint32
 */
 
 void ejecutar_io(char* nombre_io,uint32_t tiempo,uint32_t pid){
-
-    log_trace(logger_kernel,"llego a ejecutar_io");
-    // sem_wait(&(semaforos->mutex_lista_io));
-
     t_io* grupo = buscar_io_grupo_por_nombre(nombre_io);
+    log_trace(logger_kernel,"llego a ejecutar_io");
+    pthread_mutex_lock(&(semaforos->mutex_lista_io));
+    log_trace(logger_kernel,"entra lock ejecutar_io");
+
 
     if(grupo == NULL){
         pasar_execute_a_exit(pid);
@@ -141,7 +141,7 @@ void ejecutar_io(char* nombre_io,uint32_t tiempo,uint32_t pid){
     sem_wait(&semaforos->mutex_procesos_bloqueados_io);
     list_add(grupo->procesos_bloqueados,pcb);
     sem_post(&semaforos->mutex_procesos_bloqueados_io);
-    // sem_post(&semaforos->mutex_lista_io);
+    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
 
     log_trace(logger_kernel,"llego a ejecutar_io x3");
 
@@ -165,6 +165,8 @@ void enviar_solicitud_io(uint32_t pid,int tiempo,int socket){
 t_io_instancia* buscar_io_libre(t_io* io,uint32_t pid){
     t_io_instancia* io_instancia = NULL;
     sem_wait(&semaforos->mutex_lista_io_instancias);
+
+    
     for(int i=0; i<list_size(io->instancias);i++){
         t_io_instancia* nueva_instancia = list_get(io->instancias,i);
         if(nueva_instancia->libre == true){
@@ -179,15 +181,23 @@ t_io_instancia* buscar_io_libre(t_io* io,uint32_t pid){
 
 t_io* buscar_io_grupo_por_nombre( char* nombre_io){
     t_io* io = NULL;
-    // sem_wait(&semaforos->mutex_lista_io);
+    log_trace(logger_kernel,"esperando lock buscar_io_Grupo");
+    pthread_mutex_lock(&(semaforos->mutex_lista_io));
+    log_trace(logger_kernel,"entra lock buscar_io");
+
+    
     for(int i=0; i<list_size(lista_io);i++){
         t_io* nueva_io = list_get(lista_io,i);
-
-        if(strcmp(io->nombre, nombre_io) == 0){
+        if(nueva_io==NULL){
+            log_trace(logger_kernel,"nueva io NULL");
+            log_trace(logger_kernel, "Tamaño de la lista_io: %d", list_size(lista_io));
+        }
+        if(strcmp(nueva_io->nombre, nombre_io) == 0){
             io = nueva_io;
         }
     }
-    // sem_post(&semaforos->mutex_lista_io);
+    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
+    log_trace(logger_kernel,"entra unlock buscar_io");
     return io;
 }
 
@@ -221,9 +231,9 @@ t_io_instancia* buscar_otra_instancia(t_io* io_grupo, t_io_instancia* io_instanc
 
 void desconectar_io(int socket){
 
-    sem_wait(&semaforos->mutex_lista_io);
+    pthread_mutex_lock(&(semaforos->mutex_lista_io));
     t_io* io_grupo = list_get(lista_io,0);
-    sem_post(&semaforos->mutex_lista_io);
+    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
 
     t_io_instancia* io_instancia = buscar_io_instancia(socket, io_grupo);
 

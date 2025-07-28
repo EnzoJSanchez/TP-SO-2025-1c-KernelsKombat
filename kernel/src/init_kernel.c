@@ -64,7 +64,6 @@ void inicializar_semaforos()
     sem_init(&(semaforos->sem_procesos_new), 0, 0);
     sem_init(&(semaforos->mutex_lista_susblocked), 0, 1);
     sem_init(&(semaforos->mutex_lista_susready), 0, 1);
-    sem_init(&(semaforos->mutex_lista_io), 0, 1);
     sem_init(&(semaforos->hay_espacio_en_memoria), 0, 1);
     sem_init(&(semaforos->mutex_lista_global_procesos), 0, 1);
     sem_init(&(semaforos->mutex_suspension), 0, 1);
@@ -84,6 +83,7 @@ void inicializar_semaforos()
     sem_init(&(semaforos->conexion_memoria_dump),0,0);
     pthread_mutex_init(&(semaforos)->mutex_lista_cpus, NULL);
     pthread_mutex_init(&(semaforos)->mutex_pcb_a_ready, NULL);
+    pthread_mutex_init(&(semaforos)->mutex_lista_io,NULL);
 
 }
 
@@ -534,9 +534,11 @@ void agregar_io(char* nombre_io, int socket_io){
 */
 
 void agregar_io(char* nombre_io, int socket_io) {
-    sem_wait(&(semaforos->mutex_lista_io));
-
     t_io* grupo = buscar_io_grupo_por_nombre(nombre_io);
+    
+    pthread_mutex_lock(&(semaforos->mutex_lista_io));
+    log_trace(logger_kernel,"entra lock agregar io");
+
 
     // Si no existe el grupo lo creo
     if (grupo == NULL) {
@@ -553,7 +555,9 @@ void agregar_io(char* nombre_io, int socket_io) {
     instancia->pid_actual = -1;
     list_add(grupo->instancias, instancia);
 
-    sem_post(&(semaforos->mutex_lista_io));
+    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
+    log_trace(logger_kernel,"entra unlock agregar io");
+
 }
 
 /*
@@ -617,7 +621,7 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
     }
     //TODO: SIN MULTIPLES GRUPOS
 
-    sem_wait(&semaforos->mutex_lista_io);
+    pthread_mutex_lock(&(semaforos->mutex_lista_io));
     t_io* io_grupo = list_get(lista_io,0);
     t_io_instancia* io_instancia = buscar_io_instancia(socket_io,io_grupo);
     buscar_en_lista_y_cancelar(io_grupo->procesos_bloqueados,pid,&semaforos->mutex_procesos_bloqueados_io);
@@ -625,7 +629,7 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
         t_pcb* pcb_bloqueado = list_get(io_grupo->procesos_bloqueados,0);
         ejecutar_io(io_grupo->nombre,pcb_bloqueado->tiempo_io,pcb_bloqueado->pid);
     }
-    sem_post(&semaforos->mutex_lista_io);
+    pthread_mutex_unlock(&(semaforos->mutex_lista_io));
     
 }
 
