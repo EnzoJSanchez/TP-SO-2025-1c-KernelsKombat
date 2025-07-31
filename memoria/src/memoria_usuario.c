@@ -75,9 +75,9 @@ bool levantar_instrucciones(t_m_crear_proceso *valores_proceso)
         for (i; i < 2; i++)
             instruccion->parametro[i] = NULL;
         
-        pthread_mutex_lock(&mutex_lista);
+        pthread_mutex_lock(&mutex_instrucciones);
         list_add(instrucciones, instruccion);
-        pthread_mutex_unlock(&mutex_lista);
+        pthread_mutex_unlock(&mutex_instrucciones);
         //loggear_instruccion(instruccion);
 
         index++;
@@ -155,6 +155,7 @@ unsigned int cant_paginas_necesarias(int tamanio_proceso) {
 
 int marcos_disponibles()
 {
+    pthread_mutex_lock(&mutex_marcos);
     t_list_iterator *i_marcos = list_iterator_create(bitmap_marcos);
     t_marco *marco;
     int marcos_disponibles = 0;
@@ -168,6 +169,7 @@ int marcos_disponibles()
     }
 
     list_iterator_destroy(i_marcos);
+    pthread_mutex_unlock(&mutex_marcos);
 
     return marcos_disponibles;
 }
@@ -182,7 +184,7 @@ bool hay_espacio_disponible(t_m_crear_proceso *valores_proceso)
 
 uint32_t asignar_marco(t_pagina *pagina)
 {
-    pthread_mutex_unlock(&mutex_lista);
+    pthread_mutex_lock(&mutex_marcos);
 
     t_list_iterator *i_marcos = list_iterator_create(bitmap_marcos);
     t_marco *marco;
@@ -203,7 +205,7 @@ uint32_t asignar_marco(t_pagina *pagina)
     }
 
     list_iterator_destroy(i_marcos);
-    pthread_mutex_unlock(&mutex_lista);
+    pthread_mutex_unlock(&mutex_marcos);
 
 
     return nro_marco;
@@ -246,9 +248,11 @@ void liberar_tabla_paginas_recursiva(t_tabla_paginas *tabla)
             // Liberar marco si corresponde
             if (pagina->presencia && pagina->marco != -1)
             {
+                pthread_mutex_lock(&mutex_marcos);
                 t_marco *marco = list_get(bitmap_marcos, pagina->marco);
                 marco->libre = 1;
-                marco->pid = 0;
+                marco->pid = -1;
+                pthread_mutex_unlock(&mutex_marcos);
             }
 
             free(pagina);
@@ -267,6 +271,7 @@ void liberar_tabla_paginas_recursiva(t_tabla_paginas *tabla)
 // Libero todas las tablas de páginas y páginas asociadas a un proceso dado su PID
 void liberar_tablas_proceso(uint32_t pid)
 {
+    pthread_mutex_lock(&mutex_procesos_con_tablas);
     for (int i = 0; i < list_size(procesos_con_tablas); i++)
     {
         t_proceso_memoria_tabla *entrada = list_get(procesos_con_tablas, i);
@@ -276,9 +281,12 @@ void liberar_tablas_proceso(uint32_t pid)
             list_remove(procesos_con_tablas, i);
             free(entrada);
             log_info(logger_memoria, "Se liberaron las estructuras de memoria para PID %d", pid);
+            pthread_mutex_unlock(&mutex_procesos_con_tablas);
             return;
         }
     }
+
+    pthread_mutex_unlock(&mutex_procesos_con_tablas);
 
     log_warning(logger_memoria, "No se encontraron estructuras de memoria para liberar del PID %d", pid);
 }
@@ -286,31 +294,38 @@ void liberar_tablas_proceso(uint32_t pid)
 // Libero los marcos fisicos asignados a un proceso dado su PID
 void liberar_marcos_proceso(uint32_t pid)
 {
+    pthread_mutex_lock(&mutex_marcos);
     t_list_iterator *it = list_iterator_create(bitmap_marcos);
+    t_marco *marco;
 
     while (list_iterator_has_next(it))
     {
-        t_marco *marco = list_iterator_next(it);
+        marco = list_iterator_next(it);
         if (marco->pid == pid)
         {
-            marco->pid = 0;
+            marco->pid = -1;
             marco->libre = 1;
         }
     }
 
     list_iterator_destroy(it);
+    pthread_mutex_unlock(&mutex_marcos);
 }
 
 t_tabla_paginas *obtener_tabla_raiz(uint32_t pid)
 {
+    pthread_mutex_lock(&mutex_procesos_con_tablas);
     for (int i = 0; i < list_size(procesos_con_tablas); i++)
     {
         t_proceso_memoria_tabla *entrada = list_get(procesos_con_tablas, i);
-        if (entrada->pid == pid)
+        if (entrada->pid == pid) {
+            pthread_mutex_unlock(&mutex_procesos_con_tablas);
             return entrada->tabla_raiz;
+        }
     }
 
     log_error(logger_memoria, "No se encontró tabla de páginas raíz para PID %d", pid);
+    pthread_mutex_unlock(&mutex_procesos_con_tablas);
     return NULL;
 }
 
@@ -395,9 +410,11 @@ void recorrer_y_guardar_paginas_en_swap(t_tabla_paginas* tabla, int nivel_actual
                 guardar_pagina_en_swap(pid, pagina->numero_pagina, contenido);
 
                 // libero marco
+                pthread_mutex_lock(&mutex_marcos);
                 t_marco* marco = list_get(bitmap_marcos, pagina->marco);
                 marco->libre = 1;
-                marco->pid = 0;
+                marco->pid = -1;
+                pthread_mutex_unlock(&mutex_marcos);
 
                 pagina->presencia = 0;
                 pagina->marco = -1;
@@ -467,7 +484,9 @@ void crear_metricas_al_proceso(uint32_t pid) {
     metricas->instrucciones_solicitadas = 0;
     metricas->subidas_a_memoria = 0;
 
+    pthread_mutex_lock(&mutex_metricas);
     list_add(metricas_procesos,metricas);
+    pthread_mutex_unlock(&mutex_metricas);
 
     return;
 }
@@ -485,9 +504,9 @@ bool inicializar_proceso(t_m_crear_proceso *val)
     t_proceso_memoria_tabla *entrada = malloc(sizeof(*entrada));
     entrada->pid = val->pid;
     entrada->tabla_raiz = tabla_raiz;
-    pthread_mutex_lock(&mutex_lista);
+    pthread_mutex_lock(&mutex_procesos_con_tablas);
     list_add(procesos_con_tablas, entrada);
-    pthread_mutex_unlock(&mutex_lista);
+    pthread_mutex_unlock(&mutex_procesos_con_tablas);
 
     crear_metricas_al_proceso(val->pid);
 
@@ -563,10 +582,12 @@ void actualizar_metricas(int op,t_metricas* metricas) {
 }
 
 void actualizar_metricas_proceso(uint32_t pid,int operacion) {
+    pthread_mutex_lock(&mutex_metricas);
     t_list_iterator *i_metricas = list_iterator_create(metricas_procesos);
+    t_metricas *metricas;
 
     while (list_iterator_has_next(i_metricas)) {
-        t_metricas *metricas = list_iterator_next(i_metricas);
+        metricas = list_iterator_next(i_metricas);
 
         if (metricas->pid == pid) {
             actualizar_metricas(operacion,metricas);
@@ -575,15 +596,18 @@ void actualizar_metricas_proceso(uint32_t pid,int operacion) {
     }
 
     list_iterator_destroy(i_metricas);
+    pthread_mutex_unlock(&mutex_metricas);
     
     return;
 }
 
 void informar_metricas_proceso(uint32_t pid) {
+    pthread_mutex_lock(&mutex_metricas);
     t_list_iterator *i_metricas = list_iterator_create(metricas_procesos);
+    t_metricas *metricas;
 
     while (list_iterator_has_next(i_metricas)) {
-        t_metricas *metricas = list_iterator_next(i_metricas);
+        metricas = list_iterator_next(i_metricas);
 
         if (metricas->pid == pid) {
             log_info(logger_memoria,"## PID: %u - Proceso Destruido - Métricas - Accesos TP: %u; Instrucciones solicitadas: %u; SWAP: %u; Memoria principal: %u; Lecturas en memoria: %u; Escrituras en memoria: %u",metricas->pid,metricas->accesos_tablas,metricas->instrucciones_solicitadas,metricas->bajadas_a_swap,metricas->subidas_a_memoria,metricas->lecturas,metricas->escrituras);
@@ -594,6 +618,7 @@ void informar_metricas_proceso(uint32_t pid) {
     }
 
     list_iterator_destroy(i_metricas);
+    pthread_mutex_unlock(&mutex_metricas);
 
     return;
 }

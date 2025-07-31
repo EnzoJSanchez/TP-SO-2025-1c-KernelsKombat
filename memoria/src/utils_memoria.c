@@ -196,8 +196,8 @@ static void destruir_instruccion(void *elem)
 
 void liberar_instrucciones_proceso(uint32_t pid)
 {
-
-    for (int idx = list_size(instrucciones) - 1; idx >= 0; idx--)
+    pthread_mutex_lock(&mutex_instrucciones);
+	for (int idx = list_size(instrucciones) - 1; idx >= 0; idx--)
     {
         t_instruccion *ins = list_get(instrucciones, idx);
 
@@ -207,6 +207,7 @@ void liberar_instrucciones_proceso(uint32_t pid)
             destruir_instruccion(ins);   
         }
     }
+	pthread_mutex_unlock(&mutex_instrucciones);
 }
 
 void destruir_lista_instrucciones(void)

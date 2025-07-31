@@ -4,10 +4,10 @@ int socket_cpu;
 
 t_instruccion *obtener_instruccion(uint32_t pid, uint32_t pc)
 {
+    pthread_mutex_lock(&mutex_instrucciones);
     t_list_iterator *i_instrucciones = list_iterator_create(instrucciones);
     t_instruccion *instruccion;
 
-    pthread_mutex_lock(&mutex_lista);
     while (list_iterator_has_next(i_instrucciones))
     {
         instruccion = list_iterator_next(i_instrucciones);
@@ -20,7 +20,7 @@ t_instruccion *obtener_instruccion(uint32_t pid, uint32_t pc)
     }
 
     list_iterator_destroy(i_instrucciones);
-    pthread_mutex_unlock(&mutex_lista);
+    pthread_mutex_unlock(&mutex_instrucciones);
 
     return instruccion;
 }
