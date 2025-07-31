@@ -282,10 +282,12 @@ void desconectar_io(int socket){
         sem_post(&semaforos->mutex_procesos_bloqueados_io);
 
         pthread_mutex_lock(&(semaforos->mutex_lista_io));
-        list_remove(lista_io, 0); 
+        t_io* io_borrar = list_remove(lista_io, 0);
+        free(io_borrar);
         pthread_mutex_unlock(&(semaforos->mutex_lista_io));
     }
 
+    free(io_instancia);
     sem_post(&(semaforos->sem_replanificacion));
 }
 

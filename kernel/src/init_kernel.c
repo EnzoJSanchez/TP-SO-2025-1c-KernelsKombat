@@ -35,19 +35,20 @@ void cargar_config_kernel(char *ruta_config)
 {
     t_config *config = iniciar_config(ruta_config, logger_kernel);
     config_kernel = malloc(sizeof(t_config_kernel));
-    config_kernel->algoritmo_planif = config_get_string_value(config, "ALGORITMO_CORTO_PLAZO");
-    config_kernel->algoritmo_planif_largo_plazo = config_get_string_value(config, "ALGORITMO_INGRESO_A_READY");
-    config_kernel->ip_memoria = config_get_string_value(config, "IP_MEMORIA");
-    config_kernel->puerto_memoria = config_get_string_value(config, "PUERTO_MEMORIA");
+    config_kernel->algoritmo_planif = strdup(config_get_string_value(config, "ALGORITMO_CORTO_PLAZO"));
+    config_kernel->algoritmo_planif_largo_plazo = strdup(config_get_string_value(config, "ALGORITMO_INGRESO_A_READY"));
+    config_kernel->ip_memoria = strdup(config_get_string_value(config, "IP_MEMORIA"));
+    config_kernel->puerto_memoria = strdup(config_get_string_value(config, "PUERTO_MEMORIA"));
     logger_kernel = log_create("logs_kernel.log", "KERNEL", true, log_level_from_string(strdup(config_get_string_value(config, "LOG_LEVEL"))));
-    config_kernel->log_level = config_get_string_value(config, "LOG_LEVEL");
-    config_kernel->puerto_dispatch = config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH");
-    config_kernel->puerto_interrupt = config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT");
-    config_kernel->puerto_io = config_get_string_value(config, "PUERTO_ESCUCHA_IO");
+    config_kernel->log_level = strdup(config_get_string_value(config, "LOG_LEVEL"));
+    config_kernel->puerto_dispatch = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH"));
+    config_kernel->puerto_interrupt = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT"));
+    config_kernel->puerto_io = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_IO"));
     config_kernel->alfa = config_get_double_value(config, "ALFA");
     config_kernel->tiempo_suspension = config_get_int_value(config, "TIEMPO_SUSPENSION");
     config_kernel->estimacion_rafaga = config_get_int_value(config,"ESTIMACION_INICIAL");
-    // config_destroy(config);
+    free(ruta_config);
+    config_destroy(config);
 }
 void inicializar_semaforos()
 {
@@ -212,6 +213,7 @@ void *procesar_conexion_dispatch(void* arg){
 
     // Asigno datos a estructura de cpu
     t_cpu* cpu = crear_estructura_cpu(nombre_cpu_dispatch, &conexion_cpu);
+    free(nombre_cpu_dispatch); // agregue esto
 
     // Agrego estructura cpu a la lista
     pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
@@ -352,7 +354,7 @@ bool handshake_cpu(int socket, char** nombre_cpu){
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
     send(socket, &respuestaOk, sizeof(uint32_t), 0);
-    // list_destroy_and_destroy_elements(params_para_creacion, free);
+    list_destroy_and_destroy_elements(params_para_creacion, free);
 
     return true;
 }
@@ -415,7 +417,7 @@ void* procesar_conexion_io(void* arg)
                 char *nombre_io = list_get(params_para_creacion, 0);
                 agregar_io(nombre_io,fd_conexion_io);
                 sem_post(&(semaforos->espacio_en_io));
-                // list_destroy_and_destroy_elements(params_para_creacion, free);
+                list_destroy_and_destroy_elements(params_para_creacion, free);
             break;
             case IO_FINALIZADA:
                 t_list *params = recibir_paquete(fd_conexion_io);
