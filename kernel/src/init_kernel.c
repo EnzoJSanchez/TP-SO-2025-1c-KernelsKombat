@@ -312,7 +312,7 @@ void *procesar_conexion_dispatch(void* arg){
             actualizar_pc(pid,pc);
             ajustar_estimacion(pid);
             
-            ejecutar_io(dispositivo,tiempo_io,pid);
+            ejecutar_io(dispositivo,tiempo_io,pid, true);
             
             sem_post (&(semaforos->sem_replanificacion));
 
@@ -401,7 +401,13 @@ void* procesar_conexion_io(void* arg)
     {
         
         int operacion = recibir_operacion(fd_conexion_io);
-        //log_trace(logger_kernel, "se recibio el codigo de operacion: %d", operacion);
+        if(operacion <= 0){
+            log_trace(logger_kernel, "IO DESCONECTADA");
+            desconectar_io(fd_conexion_io);
+            close(fd_conexion_io);
+            pthread_exit(NULL);
+            return;
+        }
         switch (operacion)
         {
             case HANDSHAKE:
@@ -423,6 +429,7 @@ void* procesar_conexion_io(void* arg)
                 //log_trace(logger_kernel, "PID recibido desde IO_FINALIZADA: %u", pid);
                 desbloquear_pcb_io(pid, fd_conexion_io);
                 sem_post(&(semaforos->espacio_en_io));
+                sem_post (&(semaforos->sem_replanificacion));
                 list_destroy_and_destroy_elements(params, free);
 
             // list_destroy_and_destroy_
@@ -432,6 +439,7 @@ void* procesar_conexion_io(void* arg)
             default:
                 log_trace(logger_kernel, "IO DESCONECTADA");
                 desconectar_io(fd_conexion_io);
+                log_trace(logger_kernel, "FIN IO DESCONECTADA");
 
                 // Buscar la IO asociada al socket desconectado
                 // t_io* io_encontrada = NULL;
@@ -537,8 +545,6 @@ void agregar_io(char* nombre_io, int socket_io) {
     t_io* grupo = buscar_io_grupo_por_nombre(nombre_io);
     
     pthread_mutex_lock(&(semaforos->mutex_lista_io));
-    log_trace(logger_kernel,"entra lock agregar io");
-
 
     // Si no existe el grupo lo creo
     if (grupo == NULL) {
@@ -556,8 +562,6 @@ void agregar_io(char* nombre_io, int socket_io) {
     list_add(grupo->instancias, instancia);
 
     pthread_mutex_unlock(&(semaforos->mutex_lista_io));
-    log_trace(logger_kernel,"entra unlock agregar io");
-
 }
 
 /*
@@ -612,12 +616,14 @@ void desbloquear_pcb_io(uint32_t pid, int socket_io) {
 
 void desbloquear_pcb_io(uint32_t pid,int socket_io){
     t_pcb* pcb = buscar_en_lista(lista_procesos_global,pid,&(semaforos->mutex_lista_global_procesos));
-    
+    log_info(logger_kernel, "IO FINALIZADA para PID %d", pcb->pid);
     if(pcb->estado == BLOCKED){
         pasar_blocked_a_ready(pid);
+        sem_post(&(semaforos->contador_procesos_en_ready));
     }
-    else if(pcb->estado == SUSBLOCKED){
+    else if(pcb->estado == SUSPBLOCKED){
         pasar_suspblocked_a_suspready(pid);
+        sem_post(&(semaforos->hay_espacio_en_memoria));
     }
     //TODO: SIN MULTIPLES GRUPOS
 
@@ -626,21 +632,40 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
     pthread_mutex_unlock(&(semaforos->mutex_lista_io));
 
     t_io_instancia* io_instancia = buscar_io_instancia(socket_io,io_grupo);
-    buscar_en_lista_y_cancelar(io_grupo->procesos_bloqueados,pid,&semaforos->mutex_procesos_bloqueados_io);
+    
+    bool tiene_pid(void* elemento) {
+        t_pcb* pcb = (t_pcb*)elemento;
+        return pcb->pid == pid;
+    }
 
     sem_wait(&semaforos->mutex_procesos_bloqueados_io);
-    if(list_size(io_grupo->procesos_bloqueados) > 0){
-        t_pcb* pcb_bloqueado = list_get(io_grupo->procesos_bloqueados,0);
+    
+    log_info(logger_kernel, "ANTES de sacar el proceso:");
+    log_lista_bloqueados(io_grupo->procesos_bloqueados);
+        list_remove_by_condition(io_grupo->procesos_bloqueados, tiene_pid);
+    log_info(logger_kernel, "DESPUÉS de sacar el proceso:");
+    log_lista_bloqueados(io_grupo->procesos_bloqueados);
+    sem_post(&semaforos->mutex_procesos_bloqueados_io);
+
+    if(hay_procesos_pendientes_en_bloqueados(io_grupo, io_instancia)){
+
+        sem_wait(&semaforos->mutex_procesos_bloqueados_io);
+        t_pcb* pcb_bloqueado = list_remove(io_grupo->procesos_bloqueados,0);
         sem_post(&semaforos->mutex_procesos_bloqueados_io);
-        
-        ejecutar_io(io_grupo->nombre,pcb_bloqueado->tiempo_io,pcb_bloqueado->pid);
+
+        ejecutar_io(io_grupo->nombre,pcb_bloqueado->tiempo_io,pcb_bloqueado->pid, false);
 
         return;
     }
-    sem_post(&semaforos->mutex_procesos_bloqueados_io);
     
 }
-
+void log_lista_bloqueados(t_list* lista) {
+    log_info(logger_kernel, "Procesos bloqueados (%d):", list_size(lista));
+    for (int i = 0; i < list_size(lista); i++) {
+        t_pcb* pcb = list_get(lista, i);
+        log_info(logger_kernel, "PCB BLOQUEADO CON - PID: %d", pcb->pid);
+    }
+}
 
 t_cpu* crear_estructura_cpu(char* nombre_cpu_dispatch, int* conexion_cpu){
     t_cpu* nueva_cpu = malloc(sizeof(t_cpu));

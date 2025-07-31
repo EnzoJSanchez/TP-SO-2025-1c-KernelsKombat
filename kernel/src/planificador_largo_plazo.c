@@ -40,7 +40,7 @@ void* planificar_procesos() {
         // sem_wait(&(semaforos->sem_procesos_new));
         sem_wait(&(semaforos->hay_espacio_en_memoria));
 
-        if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSP_READY", pasar_suspready_a_ready,true))
+        if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSPREADY", pasar_suspready_a_ready,true))
             continue;
 
         intentar_admitir_proceso(lista_new, &(semaforos->mutex_lista_new), "NEW", pasar_new_a_ready,false);
@@ -157,7 +157,7 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
             log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <EXIT>", pcb->pid, estado_anterior);
 
             sem_wait(sem_destino);
-            pcb->estado = nuevo_estado;
+            pcb->estado = nuevo_estado; 
             list_add(lista_destino, pcb);
             sem_post(sem_destino);
 
@@ -183,7 +183,7 @@ void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_orig
                 pthread_t hilo_suspension;
                 pthread_create(&hilo_suspension, NULL, evaluar_suspension, (void*)pcb);
                 pthread_detach(hilo_suspension);
-            } else if (nuevo_estado == SUSPBLOCKED)
+            } else if (nuevo_estado == SUSPBLOCKED) 
                 log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <SUSPEND BLOCKED>", pcb->pid, estado_anterior);
             else if (nuevo_estado == SUSPREADY)
                 log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <SUSPEND READY>", pcb->pid, estado_anterior);

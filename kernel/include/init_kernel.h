@@ -41,7 +41,6 @@ typedef enum estado{
     READY,
     EXEC,
     BLOCKED,
-    SUSBLOCKED,
     SUSREADY,
     SUSPBLOCKED,
     SUSPREADY,
@@ -234,7 +233,7 @@ void* planificar_procesos();
 void inicializar_listas();
 void mostrar_pcb(t_pcb* pcb, t_log* logger);
 void enviar_thread_a_cpu(t_pcb* pcb_a_ejetucar);
-void ejecutar_io(char* dispositivo,uint32_t tiempo,uint32_t pid);
+void ejecutar_io(char* dispositivo,uint32_t tiempo,uint32_t pid, bool ejecutando);
 t_io_instancia* buscar_io_libre(t_io* io,uint32_t pid);
 bool comparar_por_tamanio(void* pcb1, void* pcb2);
 void proceso_mas_chico(t_list* procesos);
@@ -281,5 +280,6 @@ int obtener_socket_interrupt_cpu_por_pid(uint32_t pid) ;
 t_io_instancia* buscar_io_instancia(int socket_io, t_io* io_grupo);
 t_io* buscar_io_grupo_por_nombre( char* nombre_io);
 void desconectar_io(int socket);
-
+t_io* buscar_io_grupo_por_socket(int socket);
+bool hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_instancia);
 #endif /* KERNEL_H_ */
