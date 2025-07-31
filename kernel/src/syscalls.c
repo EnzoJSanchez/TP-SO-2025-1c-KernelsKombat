@@ -283,6 +283,9 @@ void desconectar_io(int socket){
 
         pthread_mutex_lock(&(semaforos->mutex_lista_io));
         t_io* io_borrar = list_remove(lista_io, 0);
+        list_destroy_and_destroy_elements(io_borrar->instancias,free);
+        list_destroy_and_destroy_elements(io_borrar->procesos_bloqueados,free);
+        free(io_borrar->nombre);
         free(io_borrar);
         pthread_mutex_unlock(&(semaforos->mutex_lista_io));
     }

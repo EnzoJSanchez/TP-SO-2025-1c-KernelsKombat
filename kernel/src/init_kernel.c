@@ -39,7 +39,9 @@ void cargar_config_kernel(char *ruta_config)
     config_kernel->algoritmo_planif_largo_plazo = strdup(config_get_string_value(config, "ALGORITMO_INGRESO_A_READY"));
     config_kernel->ip_memoria = strdup(config_get_string_value(config, "IP_MEMORIA"));
     config_kernel->puerto_memoria = strdup(config_get_string_value(config, "PUERTO_MEMORIA"));
-    logger_kernel = log_create("logs_kernel.log", "KERNEL", true, log_level_from_string(strdup(config_get_string_value(config, "LOG_LEVEL"))));
+    char* log_level = strdup(config_get_string_value(config, "LOG_LEVEL"));
+    logger_kernel = log_create("logs_kernel.log", "KERNEL", true, log_level_from_string(log_level));
+    free(log_level);
     config_kernel->log_level = strdup(config_get_string_value(config, "LOG_LEVEL"));
     config_kernel->puerto_dispatch = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_DISPATCH"));
     config_kernel->puerto_interrupt = strdup(config_get_string_value(config, "PUERTO_ESCUCHA_INTERRUPT"));
