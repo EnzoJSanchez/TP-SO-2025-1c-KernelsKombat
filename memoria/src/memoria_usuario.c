@@ -248,7 +248,7 @@ void liberar_tabla_paginas_recursiva(t_tabla_paginas *tabla)
             {
                 t_marco *marco = list_get(bitmap_marcos, pagina->marco);
                 marco->libre = 1;
-                marco->pid = 0;
+                marco->pid = -1;
             }
 
             free(pagina);
@@ -293,7 +293,7 @@ void liberar_marcos_proceso(uint32_t pid)
         t_marco *marco = list_iterator_next(it);
         if (marco->pid == pid)
         {
-            marco->pid = 0;
+            marco->pid = -1;
             marco->libre = 1;
         }
     }
@@ -397,7 +397,7 @@ void recorrer_y_guardar_paginas_en_swap(t_tabla_paginas* tabla, int nivel_actual
                 // libero marco
                 t_marco* marco = list_get(bitmap_marcos, pagina->marco);
                 marco->libre = 1;
-                marco->pid = 0;
+                marco->pid = -1;
 
                 pagina->presencia = 0;
                 pagina->marco = -1;
