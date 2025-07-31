@@ -149,7 +149,7 @@ void *planificar_srt()
                     enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
                     log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
                 }
-                list_destroy(posibles_a_desalojar);
+                list_destroy_and_destroy_elements(posibles_a_desalojar,free);
             }
         }
     }
