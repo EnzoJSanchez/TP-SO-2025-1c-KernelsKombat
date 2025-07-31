@@ -34,9 +34,13 @@ sem_t sem_entrada_tp;
 sem_t sem_escribir_en_memoria;
 sem_t sem_leer_en_memoria;
 sem_t sem_esperar_conexion_dispatch;
-pthread_mutex_t mutex_interrupcion_kernel;
-pthread_mutex_t mutex_proceso_interrumpido_actual;
 pthread_mutex_t mutex_proceso_actual;
+pthread_mutex_t mutex_proceso_interrumpido_actual;
+pthread_mutex_t mutex_interrupcion_kernel;
+pthread_mutex_t mutex_instruccion;
+pthread_mutex_t mutex_valor_leido;
+pthread_mutex_t mutex_marco_pedido;
+pthread_mutex_t mutex_contenido_recibido;
 
 void iniciar_semaforos(void){
     sem_init(&sem_inicio_ejecucion, 0, 0);
@@ -57,6 +61,11 @@ void iniciar_semaforos(void){
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
     pthread_mutex_init(&mutex_proceso_interrumpido_actual, NULL);
     pthread_mutex_init(&mutex_proceso_actual, NULL);
+    pthread_mutex_init(&mutex_instruccion, NULL);
+    pthread_mutex_init(&mutex_valor_leido, NULL);
+    pthread_mutex_init(&mutex_marco_pedido, NULL);
+    pthread_mutex_init(&mutex_contenido_recibido, NULL);
+
 }
 
 t_config_cpu *cfg_cpu_start()

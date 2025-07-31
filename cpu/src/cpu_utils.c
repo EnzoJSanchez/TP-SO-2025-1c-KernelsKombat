@@ -138,8 +138,9 @@ void read_inst(char* dir_logica, char* tamanio, t_proceso* proceso, int conexion
     // Chequeo si hubo error al escribir en memoria
     if (error_escribir_en_memoria) return;
 
+    pthread_mutex_lock(&mutex_valor_leido);
     log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %s", proceso_actual->pid,dir_fisica_result, valor_leido_en_memoria); //LOG OBLIGATORIO
-    
+    pthread_mutex_unlock(&mutex_valor_leido);
 }
 
 void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* tamanio, int* pos_pag_en_cache){
@@ -201,6 +202,7 @@ void write_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* datos){
 
         // Chequeo si hubo error al escribir en memoria
         if (error_escribir_en_memoria) return;
+        pthread_mutex_lock(&mutex_valor_leido);
         if (strcmp(valor_leido_en_memoria, "") == 0){
             guardar_contenido_en_cache(nro_pag, &pos_pag_en_cache, datos, &desplaza);
             // log_trace(logger_cpu, "La página buscada aún vacía");
@@ -208,6 +210,7 @@ void write_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* datos){
             // log_trace(logger_cpu, "Valor de la página buscada: %s", valor_leido_en_memoria);
             guardar_contenido_en_cache(nro_pag, &pos_pag_en_cache, valor_leido_en_memoria, &desplaza);
         }
+        pthread_mutex_unlock(&mutex_valor_leido);
         escribir_pag_en_cache(desplazamiento, datos, cache[pos_pag_en_cache].contenido);
         cache[pos_pag_en_cache].uso = 1;
         cache[pos_pag_en_cache].modificado = 1;
@@ -453,7 +456,9 @@ void mmu_calcular_marco(uint32_t* nro_pag){
         if (error_entrada_tp_memoria) return;
         i++;
     }
+    pthread_mutex_lock(&mutex_marco_pedido);
     log_info(logger_cpu, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", proceso_actual->pid, *nro_pag, marco_pedido_a_mem);
+    pthread_mutex_unlock(&mutex_marco_pedido);
     return;
 }
 
@@ -511,7 +516,9 @@ void agregar_a_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar, int* entr
 
 
 void guardar_marco_en_tlb(uint32_t* nro_pag){
+    pthread_mutex_lock(&mutex_marco_pedido);
     if (is_tlb_full(nro_pag, &marco_pedido_a_mem)) reemplazar_en_tlb(nro_pag, &marco_pedido_a_mem);
+    pthread_mutex_unlock(&mutex_marco_pedido);
 }
 
 void reemplazar_en_tlb(uint32_t* pag_a_guardar, uint32_t* marco_a_guardar){
@@ -626,7 +633,7 @@ void agregar_a_cache(uint32_t* pag_a_guardar, char* contenido_a_guardar, int pos
 
     // Copiar contenido
     memcpy(cache[pos_pag_en_cache].contenido + *desplazamiento, contenido_a_guardar, len);
-    
+
     log_info(logger_cpu, "PID: %u - Cache Add - Pagina: %u", proceso_actual->pid, *pag_a_guardar);
 
     // Pone modificado a 1, excepto cuando se guarda en cache contenido que viene de memoria
@@ -770,7 +777,9 @@ void volcar_contenido_cache(){
     escribir_en_memoria(&dir_fi, cache[puntero_cache].contenido);
     sem_wait(&sem_escribir_en_memoria);
     free(contenido_a_pasar);
+    pthread_mutex_lock(&mutex_marco_pedido);
     log_info(logger_cpu, "PID: %u - Memory Update - Página: %u - Frame: %u", proceso_actual->pid, cache[puntero_cache].pagina, marco_pedido_a_mem);
+    pthread_mutex_unlock(&mutex_marco_pedido);
 }
 
 
@@ -795,7 +804,9 @@ void realizar_traduccion(uint32_t* nro_pag, uint32_t* marco_a_usar){
     // Utilizo MMU
     mmu_calcular_marco(nro_pag);
     if (error_entrada_tp_memoria) return;
+    pthread_mutex_lock(&mutex_marco_pedido);
     *marco_a_usar = marco_pedido_a_mem;
+    pthread_mutex_unlock(&mutex_marco_pedido);
 
     // Guardo marco en TLB
     if (tlb_habilitada) guardar_marco_en_tlb(nro_pag);
@@ -1013,12 +1024,17 @@ bool realizar_handshake_con_kernel(int socket_cliente, char* servidor_nombre){
 void liberar_memoria()
 {
     // Liberar semáforos y mutex
-    liberar_sem_mutex();
     // Liberar variables
+    pthread_mutex_lock(&mutex_contenido_recibido);
     if (contenido_recibido != NULL) liberar_variable(contenido_recibido);
+    pthread_mutex_unlock(&mutex_contenido_recibido);
+    pthread_mutex_lock(&mutex_valor_leido);
     if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
+    pthread_mutex_lock(&mutex_valor_leido);
+
     free(proceso_actual);
     // Liberar config y logger(declarados en init_cpu)
+    liberar_sem_mutex();
     cerrar_programa();
 }
 

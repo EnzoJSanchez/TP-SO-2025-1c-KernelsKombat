@@ -120,9 +120,6 @@ void liberar_memoria();
 extern sem_t sem_valor_instruccion;
 extern sem_t sem_interrupcion_kernel;
 extern sem_t sem_check_interrupcion_kernel;
-extern pthread_mutex_t mutex_proceso_actual;
-extern pthread_mutex_t mutex_proceso_interrumpido_actual;
-extern pthread_mutex_t mutex_interrupcion_kernel;
 extern sem_t sem_nuevo_proceso;
 extern sem_t sem_inicio_ejecucion;
 extern sem_t sem_conexion_dispatch_iniciada;
@@ -135,6 +132,13 @@ extern sem_t sem_entrada_tp;
 extern sem_t sem_escribir_en_memoria;
 extern sem_t sem_leer_en_memoria;
 extern sem_t sem_esperar_conexion_dispatch;
+extern pthread_mutex_t mutex_proceso_actual;
+extern pthread_mutex_t mutex_proceso_interrumpido_actual;
+extern pthread_mutex_t mutex_interrupcion_kernel;
+extern pthread_mutex_t mutex_instruccion;
+extern pthread_mutex_t mutex_valor_leido;
+extern pthread_mutex_t mutex_marco_pedido;
+extern pthread_mutex_t mutex_contenido_recibido;
 
 // Variables globales
 extern char* cpu_nombre;

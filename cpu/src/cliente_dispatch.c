@@ -67,7 +67,6 @@ int procesar_conexion_dispatch(t_log *logger, char *server_name){
                 sem_post(&sem_inicio_ejecucion);
                 
                 // Libero memoria
-                pthread_mutex_unlock(&mutex_proceso_actual);
                 list_destroy_and_destroy_elements(lista_paquete_proceso_ejecutar,free);
 
                 break;

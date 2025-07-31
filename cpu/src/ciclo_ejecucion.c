@@ -20,15 +20,21 @@ void* ejecutar_ciclo_de_instrucciones(void)
             }
             pthread_mutex_unlock(&mutex_interrupcion_kernel);  
             
-            // log_trace(logger_cpu, "Inicio etapa Fetch: PC=%d", proceso_actual->pc);
+            // Etapa Fetch
+            pthread_mutex_lock(&mutex_instruccion);
             instr_t *inst = fetch(socket_memoria, proceso_actual);
-
+            pthread_mutex_unlock(&mutex_instruccion);
+            
+            // Etapa Decode
             op_code tipo_inst;
-            // log_trace(logger_cpu, "Inicio etapa Decode");
+            pthread_mutex_lock(&mutex_instruccion);
             tipo_inst = decode(inst);
+            pthread_mutex_unlock(&mutex_instruccion);
 
-            // log_trace(logger_cpu, "Inicio etapa Execute");
+            // Etapa Execute;
+            pthread_mutex_lock(&mutex_instruccion);
             execute(inst, tipo_inst, proceso_actual, socket_memoria, socket_kernel_dispatch, socket_kernel_interrupt);
+            pthread_mutex_unlock(&mutex_instruccion);
 
             if (tipo_inst != EXIT && tipo_inst != GOTO) {
                 actualizar_program_counter();

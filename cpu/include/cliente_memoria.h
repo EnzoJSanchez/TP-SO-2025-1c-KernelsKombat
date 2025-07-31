@@ -10,6 +10,9 @@
 #include "../include/init_cpu.h"
 #include "../include/cpu_utils.h"
 #include "../include/ciclo_ejecucion.h"
+#include <semaphore.h>
+
+
 void* atender_memoria (void *socket);
 
 extern int socket_memoria;

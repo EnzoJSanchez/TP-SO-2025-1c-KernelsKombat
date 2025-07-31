@@ -29,20 +29,17 @@ void* atender_memoria(void *socket_mr) {
                 t_list* lista_paquete_instruccion_rec = recibir_paquete_instruccion(socket_memoria_server, &code_num);
                 
                 // Liberar instr_a_ejecutar anterior antes de asignar uno nuevo
+
                 if (instr_a_ejecutar != NULL) {
                     free_instr(instr_a_ejecutar);
                     instr_a_ejecutar = NULL;
                 }
                 instr_a_ejecutar = instruccion_deserializar(lista_paquete_instruccion_rec, &code_num);
 
-                if (instr_a_ejecutar != NULL) {
-                    // log_trace(logger_cpu, "EL código de instrucción es %d ",instr_a_ejecutar->id);
+                if (!instr_a_ejecutar) log_error(logger_cpu, "Error al deserializar la instrucción"); 
 
-                    // Semáforo para el flujo del FETCH
-                    sem_post(&sem_valor_instruccion);
-                } else {
-                    log_error(logger_cpu, "Error al deserializar la instrucción");
-                }
+                sem_post(&sem_valor_instruccion);
+                
                 // Liberar lista después de su uso
                 list_destroy_and_destroy_elements(lista_paquete_instruccion_rec, free);
                 break;
@@ -51,9 +48,11 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_CONTENIDO_PAGINA_RTA_OK:
             {
                 t_list* lista_paquete_contenido_pagina = recibir_paquete(socket_memoria_server);
+                pthread_mutex_lock(&mutex_contenido_recibido);
                 if (contenido_recibido != NULL) liberar_variable(contenido_recibido);
                 contenido_recibido = malloc(tam_pag);
                 memcpy(contenido_recibido, (char*)list_get(lista_paquete_contenido_pagina, 0), tam_pag);
+                pthread_mutex_unlock(&mutex_contenido_recibido);
                 sem_post(&sem_contenido_pag);
                 list_destroy_and_destroy_elements(lista_paquete_contenido_pagina,free);
                 break;
@@ -70,8 +69,9 @@ void* atender_memoria(void *socket_mr) {
             case SOLICITUD_ENTRADA_TP_RTA_OK:
             {
                 t_list* lista_paquete_entrada_tp = recibir_paquete(socket_memoria_server);
+                pthread_mutex_lock(&mutex_marco_pedido);
                 marco_pedido_a_mem = *(uint32_t*) list_get(lista_paquete_entrada_tp, 0);
-                // log_trace(logger_cpu, "valor recibido de memoria: %d", *marco_pedido_a_mem);
+                pthread_mutex_unlock(&mutex_marco_pedido);
                 sem_post(&sem_entrada_tp);
                 list_destroy_and_destroy_elements(lista_paquete_entrada_tp,free);
                 break;
@@ -103,12 +103,12 @@ void* atender_memoria(void *socket_mr) {
                 t_list* lista_paquete_leer_en_memoria = recibir_paquete(socket_memoria_server);
                 uint32_t tam_valor = *(uint32_t*) list_get(lista_paquete_leer_en_memoria,0);
 
-                // log_trace(logger_cpu, "Valor tamanio: %d", tam_valor);
+                pthread_mutex_lock(&mutex_valor_leido);
                 if (valor_leido_en_memoria != NULL) liberar_variable(valor_leido_en_memoria);
-                
                 valor_leido_en_memoria = malloc(tam_valor + 1);
                 memcpy(valor_leido_en_memoria, (char*) list_get(lista_paquete_leer_en_memoria, 1), tam_valor);
                 valor_leido_en_memoria[tam_valor] = '\0';
+                pthread_mutex_unlock(&mutex_valor_leido);
 
                 es_contenido_leido = true;
 
