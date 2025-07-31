@@ -350,6 +350,7 @@ bool handshake_cpu(int socket, char** nombre_cpu){
     }
     t_list *params_para_creacion = recibir_paquete(socket);
     *nombre_cpu = (char*) list_get(params_para_creacion, 0);
+
     // list_destroy_and_destroy_elements(params_para_creacion, free);
     // log_trace(logger_kernel, "------>>> El nombre de la CPU es: %s", *nombre_cpu);
 
@@ -394,6 +395,7 @@ void* procesar_conexion_interrupt(void* arg){
     sem_post(&(semaforos->espacio_en_cpu));
 
     log_trace(logger_kernel, "CPU %s realizó handshake correctamente en conexión interrupt", nombre_cpu_interrupt);
+    free(nombre_cpu_interrupt); // agregue esto
 }
 
 void* procesar_conexion_io(void* arg)
