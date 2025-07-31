@@ -354,7 +354,7 @@ bool handshake_cpu(int socket, char** nombre_cpu){
     // Devolver respuesta de handshake
     int respuestaOk = HANDSHAKE_OK;
     send(socket, &respuestaOk, sizeof(uint32_t), 0);
-    list_destroy_and_destroy_elements(params_para_creacion, free);
+    list_destroy(params_para_creacion);
 
     return true;
 }
