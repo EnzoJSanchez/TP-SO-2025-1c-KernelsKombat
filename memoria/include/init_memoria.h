@@ -108,9 +108,11 @@ extern t_config_memoria *cfg_memoria;
 extern void* memoria_usuario;    
 extern pthread_mutex_t mutex_memoria;
 extern pthread_mutex_t mutex_contexto_tp;
-extern pthread_mutex_t mutex_lista;
+extern pthread_mutex_t mutex_marcos;
 extern pthread_mutex_t mutex_swap;
-
+extern pthread_mutex_t mutex_instrucciones;
+extern pthread_mutex_t mutex_metricas;
+extern pthread_mutex_t mutex_procesos_con_tablas;
 
 int init(char *path_config);
 int checkProperties(char *path_config);
