@@ -215,7 +215,6 @@ void *procesar_conexion_dispatch(void* arg){
 
     // Asigno datos a estructura de cpu
     t_cpu* cpu = crear_estructura_cpu(nombre_cpu_dispatch, &conexion_cpu);
-    free(nombre_cpu_dispatch); // agregue esto
 
     // Agrego estructura cpu a la lista
     pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
@@ -334,6 +333,7 @@ void *procesar_conexion_dispatch(void* arg){
         
         default:
             log_trace(logger_kernel," OPERACION INVALIDA RECIBIDA DE CPU ");
+            free(nombre_cpu_dispatch); // agregue esto
             
             return EXIT_FAILURE;
          break;
