@@ -47,11 +47,14 @@ void *planificar_fifo()
     // mueve procesos de ready a exec
     while (1)
     {
-
         sem_wait(&(semaforos->contador_procesos_en_ready));
         sem_wait(&(semaforos->espacio_en_cpu));
-        // saco de ready
+
         sem_wait(&(semaforos->mutex_lista_ready));
+        if (list_size(lista_ready) < 1) {
+            sem_post(&(semaforos->mutex_lista_ready));
+            continue;
+        }
         t_pcb *pcb = list_get(lista_ready, 0);
         sem_post(&(semaforos->mutex_lista_ready));
 
@@ -69,6 +72,13 @@ void *planificar_sjf()
     {
         sem_wait(&(semaforos->contador_procesos_en_ready));
         sem_wait(&(semaforos->espacio_en_cpu));
+
+        sem_wait(&(semaforos->mutex_lista_ready));
+        if (list_size(lista_ready) < 1) {
+            sem_post(&(semaforos->mutex_lista_ready));
+            continue;
+        }
+        sem_post(&(semaforos->mutex_lista_ready));
 
         ordenar_cola_ready_sjf();
         // saco de ready
@@ -139,8 +149,10 @@ void *planificar_srt()
                     enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
                     log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
                 }
-                list_destroy(posibles_a_desalojar);
+                
             }
+
+            list_destroy_and_destroy_elements(posibles_a_desalojar,free);
         }
     }
 }

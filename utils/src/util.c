@@ -1,7 +1,7 @@
 #include "utils.h"
 
 int iniciar_servidor(t_log* logger, const char* name, char* ip, char* puerto) {
-    printf("ip: %s, puerto: %s", ip, puerto);
+    //printf("ip: %s, puerto: %s", ip, puerto);
     log_trace(logger, "Iniciando servidor...");
     
     int socket_servidor;
