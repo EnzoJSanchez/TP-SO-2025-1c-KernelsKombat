@@ -397,10 +397,10 @@ void recorrer_y_guardar_paginas_en_swap(t_tabla_paginas* tabla, int nivel_actual
         if (!tabla->entrada[i]) continue;
 
         if (nivel_actual == cfg_memoria->CANTIDAD_NIVELES) {
-            // si es el ultimo nivel, es una pagina
+            // Si es el último nivel, es una página
             t_pagina* pagina = (t_pagina*) tabla->entrada[i];
 
-            if (pagina->presencia && pagina->marco != -1) {
+            if (pagina->presencia && pagina->marco < list_size(bitmap_marcos)) {
                 uint32_t offset = pagina->marco * cfg_memoria->TAM_PAGINA;
                 void* contenido = malloc(cfg_memoria->TAM_PAGINA);
 
@@ -410,23 +410,33 @@ void recorrer_y_guardar_paginas_en_swap(t_tabla_paginas* tabla, int nivel_actual
 
                 guardar_pagina_en_swap(pid, pagina->numero_pagina, contenido);
 
-                // libero marco
+                // liberar marco
                 pthread_mutex_lock(&mutex_marcos);
+
+                if (pagina->marco >= list_size(bitmap_marcos)) {
+                    log_error(logger_memoria, "PID %d: Error al acceder al marco %u (fuera de rango)", pid, pagina->marco);
+                    pthread_mutex_unlock(&mutex_marcos);
+                    free(contenido);
+                    continue;
+                }
+
                 t_marco* marco = list_get(bitmap_marcos, pagina->marco);
                 marco->libre = 1;
                 marco->pid = -1;
                 pthread_mutex_unlock(&mutex_marcos);
 
                 pagina->presencia = 0;
-                pagina->marco = -1;
+                pagina->marco = UINT32_MAX;
 
                 free(contenido);
 
-                log_info(logger_memoria, "Página %d del PID %d movida a swap", pagina->numero_pagina, pid);
+                log_trace(logger_memoria, "Página %d del PID %d movida a swap", pagina->numero_pagina, pid);
+            } else {
+                log_debug(logger_memoria, "PID %d: Página %d no está presente o marco inválido (%u)", pid, pagina->numero_pagina, pagina->marco);
             }
 
         } else {
-            // Sino, es una tabla de páginas intermedia, llamo recursivamente
+            // Tabla intermedia: llamada recursiva
             recorrer_y_guardar_paginas_en_swap((t_tabla_paginas*)tabla->entrada[i], nivel_actual + 1, pid);
         }
     }

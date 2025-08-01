@@ -39,7 +39,12 @@ void* planificar_procesos() {
     while (1) {
         // sem_wait(&(semaforos->sem_procesos_new));
         sem_wait(&(semaforos->hay_espacio_en_memoria));
-        if (!hay_espacio) continue;
+        pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+        if (!hay_espacio) {
+            pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
+            continue;
+        }
+        pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
 
         if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSPREADY", pasar_suspready_a_ready,true))
             continue;

@@ -248,40 +248,69 @@ void desconectar_io(int socket){
     sem_wait(&semaforos->mutex_lista_io_instancias);
 
     list_remove_element(io_grupo->instancias, io_instancia);
+    log_warning(logger_kernel, "Entre a semaforo de io_instancia");
 
     sem_post(&semaforos->mutex_lista_io_instancias);
+    log_warning(logger_kernel, "Sali a semaforo de io_instancia");
 
     t_io_instancia* otra_io_instancia = buscar_otra_instancia(io_grupo, io_instancia);
 
     if(otra_io_instancia != NULL){
+        log_warning(logger_kernel, "Hay otra instancia");
         if(io_instancia->pid_actual != -1){
+            log_warning(logger_kernel, "Instancia diferente de -1");
             t_pcb* pcb_actual = buscar_en_lista(lista_procesos_global, io_instancia->pid_actual, &(semaforos->mutex_lista_global_procesos));
+            log_warning(logger_kernel, "PCB actual: ");
             if(pcb_actual != NULL){
+                
                 if (pcb_actual->estado == BLOCKED) {
+                    log_warning(logger_kernel, "Voy a mandar la io desde bloqueado a exit");
                     pasar_blocked_a_exit(pcb_actual->pid);
                 } else if (pcb_actual->estado == SUSPBLOCKED) {
+                    log_warning(logger_kernel, "Voy a mandar la io desde susp a exit");
                     pasar_suspblocked_a_exit(pcb_actual->pid);
                 }
+
+                bool tiene_pid(void* elemento) {
+                    t_pcb* pcb = (t_pcb*)elemento;
+                    return pcb->pid == pcb_actual->pid;
+                }
+
+                sem_wait(&semaforos->mutex_procesos_bloqueados_io);
+                
+                log_info(logger_kernel, "ANTES de sacar el proceso:");
+                log_lista_bloqueados(io_grupo->procesos_bloqueados);
+                    list_remove_by_condition(io_grupo->procesos_bloqueados, tiene_pid);
+                log_info(logger_kernel, "DESPUÉS de sacar el proceso:");
+                log_lista_bloqueados(io_grupo->procesos_bloqueados);
+                sem_post(&semaforos->mutex_procesos_bloqueados_io);
+                
+                
             } else {
-                //log_warning(logger_kernel, "[IO] No se encontró PCB para PID %d en lista global", io_instancia->pid_actual);
+                log_warning(logger_kernel, "[IO] No se encontró PCB para PID %d en lista global", io_instancia->pid_actual);
             }
         }
 
     } else {
+        log_warning(logger_kernel, "Entre al else");
         sem_wait(&semaforos->mutex_procesos_bloqueados_io);
         int cantidad = list_size(io_grupo->procesos_bloqueados);
+        log_warning(logger_kernel, "Cantidad: %d",cantidad);
 
         for(int i = 0; i < cantidad; i++){
             t_pcb* pcb = list_remove(io_grupo->procesos_bloqueados, 0); // Siempre sacamos el primero
             if(pcb != NULL){
+                //pthread_mutex_lock(&pcb->mutex_pcb);
                 if (pcb->estado == BLOCKED) {
                     pasar_blocked_a_exit(pcb->pid);
                 } else if (pcb->estado == SUSPBLOCKED) {
                     pasar_suspblocked_a_exit(pcb->pid);
                 }
+                //pthread_mutex_unlock(&pcb->mutex_pcb);
             }
         }
         sem_post(&semaforos->mutex_procesos_bloqueados_io);
+        log_warning(logger_kernel, "Pase el post procesos bloqueados io");
 
         pthread_mutex_lock(&(semaforos->mutex_lista_io));
         t_io* io_borrar = list_remove(lista_io, 0);
@@ -290,8 +319,10 @@ void desconectar_io(int socket){
         free(io_borrar->nombre);
         free(io_borrar);
         pthread_mutex_unlock(&(semaforos->mutex_lista_io));
+        log_warning(logger_kernel, "Borro instancias bien");
     }
 
+    log_warning(logger_kernel, "Al final de desconectar IO");
     free(io_instancia);
     sem_post(&(semaforos->sem_replanificacion));
 }
