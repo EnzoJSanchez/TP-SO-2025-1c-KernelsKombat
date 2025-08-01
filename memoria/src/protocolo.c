@@ -12,7 +12,7 @@ void memoria_atender_cpu(void *socket)
 
 	free(socket);
 	op_code response;
-	log_trace(logger_memoria, "Handshake realizado con cliente cpu(%d)", fd_cpu);
+	log_info(logger_memoria, "Handshake realizado con cliente CPU: %d", fd_cpu);
 	response = HANDSHAKE_OK;
 
 	if (send(fd_cpu, &response, sizeof(uint32_t), 0) != sizeof(uint32_t))
@@ -128,7 +128,7 @@ void memoria_atender_cpu(void *socket)
 
 			bool respuesta = escribir_contenido_memoria(contenido);
 
-			log_info(logger_memoria,"## PID: %u - Escritura - Dir. Física: %u - Tamaño: %u - Contenido leido: %s",contenido->pid,contenido->dir_fisica,contenido->tamanio,contenido);
+			log_info(logger_memoria,"## PID: %u - Escritura - Dir. Física: %u - Tamaño: %u",contenido->pid,contenido->dir_fisica,contenido->tamanio);
 
 			if (!respuesta)
 				enviar_respuesta_escribir_memoria(fd_cpu, ESCRIBIR_EN_MEMORIA_RTA_ERROR);
@@ -137,8 +137,6 @@ void memoria_atender_cpu(void *socket)
 				actualizar_metricas_proceso(contenido->pid, 5);
 				enviar_respuesta_escribir_memoria(fd_cpu, ESCRIBIR_EN_MEMORIA_RTA_OK);
 			}
-
-			log_info(logger_memoria,"## PID: %u - Escritura - Dir. Física: %u - Tamaño: %u",contenido->pid,contenido->dir_fisica,contenido->tamanio);
 
 			free(contenido);
 			break;
@@ -162,7 +160,6 @@ void memoria_atender_kernel(void *socket)
 	free(socket);
 
 	op_code response;
-	//log_trace(logger_memoria, "Handshake realizado con cliente(%d)", fd_kernel);
 	response = HANDSHAKE_OK;
 
 	if (send(fd_kernel, &response, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
@@ -171,8 +168,6 @@ void memoria_atender_kernel(void *socket)
 		return;
 	}
 
-	// while (1) {
-	//  Se queda esperando a que Kernel le envie algo y extrae el cod de operacion
 	int cod_op = recibir_operacion(fd_kernel);
 
 	switch (cod_op)
@@ -191,7 +186,7 @@ void memoria_atender_kernel(void *socket)
 
 		if (!hay_espacio_disponible(iniciar_proceso))
 		{
-			log_error(logger_memoria, "No hay espacio suficiente");
+			log_warning(logger_memoria, "No hay espacio suficiente");
 			enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_ERROR);
 		}
 		else
@@ -203,7 +198,7 @@ void memoria_atender_kernel(void *socket)
 				enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_ERROR);
 			else
 			{
-				log_trace(logger_memoria, "PID: %d - Proceso creado - Tamanio: %d", iniciar_proceso->pid, iniciar_proceso->tamanio_proceso);
+				log_info(logger_memoria, "PID: %d - Proceso creado - Tamanio: %d", iniciar_proceso->pid, iniciar_proceso->tamanio_proceso);
 				enviar_respuesta_iniciar_proceso(iniciar_proceso, fd_kernel, INICIAR_PROCESO_RTA_OK);
 			}
 		}
@@ -212,7 +207,7 @@ void memoria_atender_kernel(void *socket)
 		list_destroy_and_destroy_elements(valores_pcb, free); //TODO: Rompe esto
 		break;
 	case FINALIZAR_PROCESO:
-		log_trace(logger_memoria, "Se recibió solicitud para finalizar proceso \n");
+		log_info(logger_memoria, "Se recibió solicitud para finalizar proceso \n");
 		t_list *valores_fin_proceso = recibir_paquete(fd_kernel);
 
 		if (valores_fin_proceso == NULL)
@@ -232,7 +227,7 @@ void memoria_atender_kernel(void *socket)
 		break;
 
 	case SOLICITUD_ESPACIO_LIBRE:
-		log_trace(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
+		log_info(logger_memoria, "Solicitud de espacio libre recibida de Kernel");
 		uint32_t espacio_libre = marcos_disponibles() * cfg_memoria->TAM_PAGINA;
 		if (send(fd_kernel, &espacio_libre, sizeof(uint32_t), MSG_WAITALL) != sizeof(uint32_t))
 		{
@@ -284,12 +279,12 @@ void memoria_atender_kernel(void *socket)
 		break;
 	}
 	case FINALIZAR_CONEXION:
-		log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
+		log_info(logger_memoria, "Se desconecto Kernel correctamente. \n");
 		pthread_exit(NULL);
 		break;
 	case PEDIDO_MEMORY_DUMP:
 	{
-		log_trace(logger_memoria, "Recibido: PEDIDO_MEMORY_DUMP \n");
+		log_info(logger_memoria, "Recibido: PEDIDO_MEMORY_DUMP \n");
 
 		t_list *valores_ped_dump = recibir_paquete(fd_kernel);
 		if (valores_ped_dump == NULL)
@@ -320,7 +315,7 @@ void memoria_atender_kernel(void *socket)
 		eliminar_paquete(paquete_confirmacion_memory_dump);
 
 		if (exito_dump)
-			log_trace(logger_memoria, "Memory dump realizado con éxito para PID %d", pid);
+			log_info(logger_memoria, "Memory dump realizado con éxito para PID %d", pid);
 		else
 			log_error(logger_memoria, "Falló el memory dump para PID %d", pid);
 		break;
@@ -335,6 +330,6 @@ void memoria_atender_kernel(void *socket)
 		// log_trace(logger_memoria, "Operacion desconocida: %d", cod_op); //TODO: Arreglar
 		break;
 	}
-	log_trace(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
+	log_info(logger_memoria, "Se desconecto el cliente <Kernel> correctamente. \n");
 	//}
 }

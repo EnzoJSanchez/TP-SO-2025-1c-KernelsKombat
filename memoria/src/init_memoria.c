@@ -23,7 +23,7 @@ void crear_memoria_usuario(int tam_memoria) {
     // memset(memoria_usuario, 0, tam_memoria);
 
     if(memoria_usuario)
-        log_trace(logger_memoria,"Memoria de usuario inicializada correctamente. Tamanio asignado: %d Bytes",tam_memoria);
+        log_info(logger_memoria,"Memoria de usuario inicializada correctamente. Tamanio asignado: %d Bytes",tam_memoria);
     else
         log_error(logger_memoria,"Error al inicializar la memoria de usuario");
 
@@ -43,7 +43,7 @@ void crear_marcos_memoria(uint32_t tamanio_memoria, uint32_t tamanio_marco) {
 		list_add(bitmap_marcos, marco);
 	}
 
-    log_trace(logger_memoria,"Memoria dividida en marcos correctamente. Cantidad: %d",cantidad_marcos);
+    log_info(logger_memoria,"Memoria dividida en marcos correctamente. Cantidad: %d",cantidad_marcos);
 
     return;
 }

@@ -66,7 +66,7 @@ void guardar_pagina_en_swap(uint32_t pid, uint32_t nro_pagina, void *contenido)
     }
 
     pthread_mutex_unlock(&mutex_swap);  
-    log_error(logger_memoria, "No hay espacio en swap para guardar la pagina del PID %d\n", pid);
+    log_warning(logger_memoria, "No hay espacio en swap para guardar la pagina del PID %d\n", pid);
 }
 
 void *cargar_pagina_desde_swap(uint32_t pid, uint32_t nro_pagina)

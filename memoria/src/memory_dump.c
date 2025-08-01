@@ -44,7 +44,7 @@ bool recorrer_tablas_y_dump(t_tabla_paginas *tabla, FILE *archivo) {
 bool realizar_memory_dump(uint32_t pid) {
     t_tabla_paginas *tabla_raiz = obtener_tabla_raiz(pid);
     if (!tabla_raiz) {
-        log_error(logger_memoria, "No se encontró la tabla de páginas del PID %d para dump", pid);
+        log_warning(logger_memoria, "No se encontró la tabla de páginas del PID %d para dump", pid);
         return false;
     }
 
