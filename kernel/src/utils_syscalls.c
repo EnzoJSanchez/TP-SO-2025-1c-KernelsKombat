@@ -1,22 +1,24 @@
 #include "../include/init_kernel.h"
 
 
-t_pcb* crear_pcb(int tam_proceso,char* archivo_instrucciones) {
+t_pcb* crear_pcb(int tam_proceso, char* archivo_instrucciones) {
     t_pcb* pcb = malloc(sizeof(t_pcb));
-    pcb->tamanio_proceso=tam_proceso;
+    pcb->tamanio_proceso = tam_proceso;
     pcb->metricasDeEstado = list_create();
     pcb->metricasDeTiempo = list_create();
     pcb->estimacion_rafaga = config_kernel->estimacion_rafaga;
     pcb->tiempo_restante = 0.0;
-    pcb->pid=contador_pid;
+    pcb->pid = contador_pid++;
     pcb->pc = 0;
     pcb->tiempo_cpu = 0;
-    contador_pid++;
     pcb->cronometro_estado = temporal_create();
-    pcb->ruta_pseudocodigo=strdup(archivo_instrucciones);
- 
+    pcb->ruta_pseudocodigo = strdup(archivo_instrucciones);
+    pcb->fue_suspendido = false;                               
+    pthread_mutex_init(&pcb->mutex_pcb, NULL);                 
+
     return pcb;
 }
+
 
 void enviar_solicitud_espacio_a_memoria(t_pcb* pcb,int socket){
     //memoria solo necesita tamanio de proceso y el pid 
@@ -92,25 +94,27 @@ t_pcb* buscar_en_lista(t_list* lista,int pid,sem_t* sem){
     return NULL;
 }
 
-void* enviar_a_memoria_proceso_saliente(void* t){
-    t_pcb* pcb=(t_pcb*)t;
-    t_paquete *paquete=crear_paquete(FINALIZAR_PROCESO);
-    agregar_a_paquete(paquete,&(pcb->pid),sizeof(uint32_t));
-    int fd_memoria=conectar_a_memoria();
-    enviar_paquete(paquete,fd_memoria);
-   
-   
-    //espero respuesta de memoria;
-    int rta=recibir_resp_de_memoria_a_solicitud(fd_memoria);
-    if(rta==FINALIZAR_PROCESO_RTA_OK){
+void* enviar_a_memoria_proceso_saliente(void* t) {
+    t_pcb* pcb = (t_pcb*)t;
+    t_paquete *paquete = crear_paquete(FINALIZAR_PROCESO);
+    agregar_a_paquete(paquete, &(pcb->pid), sizeof(uint32_t));
+    int fd_memoria = conectar_a_memoria();
+    enviar_paquete(paquete, fd_memoria);
+
+    int rta = recibir_resp_de_memoria_a_solicitud(fd_memoria);
+    if (rta == FINALIZAR_PROCESO_RTA_OK) {
         loguear_metricas(pcb);
         sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
-        // sem_post(&(semaforos->sem_procesos_new));
         sem_post(&(semaforos->hay_espacio_en_memoria));
+    } else {
+        log_trace(logger_kernel, "## MEMORIA no logró finalizar el proceso %d", pcb->pid);
     }
-    else{
-        log_trace(logger_kernel, "## MEMORIA no logro Finalizar el proceso %d",pcb->pid);
-    }
+
     close(fd_memoria);
     eliminar_paquete(paquete);
+
+    usleep(config_kernel->tiempo_suspension * 2 * 1000);
+    pthread_mutex_destroy(&pcb->mutex_pcb); 
+
+    return NULL;
 }

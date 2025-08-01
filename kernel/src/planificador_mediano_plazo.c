@@ -2,20 +2,24 @@
 
 void* evaluar_suspension(void* arg) {
     t_pcb* pcb = (t_pcb*)arg;
-    usleep(config_kernel->tiempo_suspension * 1000);
-    sem_wait(&semaforos->mutex_suspension);
-    // Si después de ese tiempo sigue bloqueado → lo paso a SUSP. BLOCKED
-    if (pcb->estado == BLOCKED) {
-        log_info(logger_kernel, "## (%d) Excedió tiempo en BLOCKED, pasa a SUSP. BLOCKED", pcb->pid);
 
+    usleep(config_kernel->tiempo_suspension * 1000);  
+
+    pthread_mutex_lock(&pcb->mutex_pcb);
+    if (pcb->estado == BLOCKED && !pcb->fue_suspendido) {
+        pcb->fue_suspendido = true;
+        pthread_mutex_unlock(&pcb->mutex_pcb);
+
+        log_info(logger_kernel, "## Evaluando suspensión del proceso <%d>", pcb->pid);
         pasar_blocked_a_suspblocked(pcb->pid);
-
         notificar_suspension_memoria(pcb);
+    } else {
+        pthread_mutex_unlock(&pcb->mutex_pcb);
     }
-    sem_post(&semaforos->mutex_suspension);
 
     return NULL;
 }
+
 
 void notificar_suspension_memoria(t_pcb* un_pcb){
     int socket_memoria=conectar_a_memoria();
