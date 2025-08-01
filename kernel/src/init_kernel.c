@@ -13,6 +13,7 @@ int fd_server_interrupt;
 int fd_server_dispatch;
 t_list* cpus_conectadas;
 t_list* procesos_esperando_io;
+bool hay_espacio = true;
 
 void iniciar_modulo(char *ruta_config)
 {   
@@ -86,7 +87,7 @@ void inicializar_semaforos()
     pthread_mutex_init(&(semaforos)->mutex_lista_cpus, NULL);
     pthread_mutex_init(&(semaforos)->mutex_pcb_a_ready, NULL);
     pthread_mutex_init(&(semaforos)->mutex_lista_io,NULL);
-
+    pthread_mutex_init(&(semaforos)->mutex_hay_espacio,NULL);
 }
 
 int conectar_a_memoria()
@@ -628,7 +629,10 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
     }
     else if(pcb->estado == SUSPBLOCKED){
         pasar_suspblocked_a_suspready(pid);
-        sem_post(&(semaforos->hay_espacio_en_memoria));
+        sem_post(&(semaforos->hay_espacio_en_memoria)); 
+        pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+        hay_espacio = true;
+        pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
     }
     //TODO: SIN MULTIPLES GRUPOS
 

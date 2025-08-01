@@ -35,6 +35,7 @@ extern int contador_pid;//contador de pids de procesos
 extern int socket_cpu;
 extern char* nombre_cpu;
 extern t_list* cpus_conectadas;
+extern bool hay_espacio;
 
 typedef enum estado{
     NEW,
@@ -143,8 +144,8 @@ typedef struct{
     sem_t mutex_procesos_espera_io;
     sem_t inicializar_planificador;
     sem_t sem_procesos_new;//contado de procesos en new
-    sem_t sem_procesos_ready;
-    sem_t sem_espacio_liberado_por_proceso;
+    // sem_t sem_procesos_ready;
+    // sem_t sem_espacio_liberado_por_proceso;
     sem_t mutex_lista_global_procesos;
     sem_t contador_procesos_en_ready;
     sem_t sem_replanificacion;
@@ -163,6 +164,7 @@ typedef struct{
     sem_t conexion_memoria_dump;
     pthread_mutex_t mutex_lista_cpus;
     pthread_mutex_t mutex_pcb_a_ready;
+    pthread_mutex_t mutex_hay_espacio;
 }t_semaforos;
 extern t_semaforos* semaforos;
 

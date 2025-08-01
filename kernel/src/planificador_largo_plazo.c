@@ -39,6 +39,7 @@ void* planificar_procesos() {
     while (1) {
         // sem_wait(&(semaforos->sem_procesos_new));
         sem_wait(&(semaforos->hay_espacio_en_memoria));
+        if (!hay_espacio) continue;
 
         if (intentar_admitir_proceso(lista_suspready, &(semaforos->mutex_lista_susready), "SUSPREADY", pasar_suspready_a_ready,true))
             continue;
@@ -86,9 +87,15 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
             sem_post(&(semaforos->contador_procesos_en_ready));
             sem_post (&(semaforos->sem_replanificacion));
             sem_post(&(semaforos->hay_espacio_en_memoria));
+            pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+            hay_espacio = true;
+            pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
             return true;
         } else {
             log_trace(logger_kernel, "No hay espacio en memoria para proceso <%d> de %s", un_pcb->pid, nombre_lista);
+            pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+            hay_espacio = false;
+            pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
             return false;
         }
 
@@ -106,9 +113,15 @@ bool intentar_admitir_proceso(t_list* lista, sem_t* mutex, char* nombre_lista, v
         sem_post(&(semaforos->contador_procesos_en_ready));
         sem_post(&(semaforos->sem_replanificacion));
         sem_post(&(semaforos->hay_espacio_en_memoria));
+        pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+        hay_espacio = true;
+        pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
         return true;
     } else {
         log_trace(logger_kernel, "No hay espacio en memoria para proceso <%d> de %s", un_pcb->pid, nombre_lista);
+        pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+        hay_espacio = false;
+        pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
         return false;
     }
 }
