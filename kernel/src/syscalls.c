@@ -322,6 +322,7 @@ bool hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_ins
 
         bool esta_ejecutando_en_otra = false;
 
+        sem_wait(&semaforos->mutex_lista_io_instancias);
         // Reviso si ese mismo proceso está ejecutándose en otra instancia del grupo
         for (int j = 0; j < list_size(grupo->instancias); j++) {
             t_io_instancia* otra_instancia = list_get(grupo->instancias, j);
@@ -333,6 +334,7 @@ bool hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_ins
                 break;
             }
         }
+        sem_post(&semaforos->mutex_lista_io_instancias);
 
         if (!esta_ejecutando_en_otra) {
             hay_pendientes = true;

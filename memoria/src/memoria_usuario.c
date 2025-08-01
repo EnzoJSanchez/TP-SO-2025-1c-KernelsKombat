@@ -170,6 +170,7 @@ int marcos_disponibles()
 
     list_iterator_destroy(i_marcos);
     pthread_mutex_unlock(&mutex_marcos);
+    log_warning(logger_memoria, "Cantidad marcos disponibles: %d", marcos_disponibles);
 
     return marcos_disponibles;
 }
