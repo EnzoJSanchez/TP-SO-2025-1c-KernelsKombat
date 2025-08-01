@@ -26,5 +26,8 @@ void notificar_suspension_memoria(t_pcb* un_pcb){
     if(respuesta==SUSPENSION_OK){
         // sem_post(&(semaforos->sem_procesos_new));
         sem_post(&(semaforos->hay_espacio_en_memoria));
+        pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+        hay_espacio = true;
+        pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
     }
 }

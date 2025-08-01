@@ -15,7 +15,9 @@ void process_create(char* ruta_instrucciones,int tam_proceso){
 
     log_info(logger_kernel,"## (<PID>:%d) Se crea el proceso - Estado: NEW",pcb_nuevo->pid);
 
-    sem_post(&(semaforos->hay_espacio_en_memoria));
+    pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+    if (hay_espacio) sem_post(&(semaforos->hay_espacio_en_memoria));
+    pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
 }
 
 void memory_dump(uint32_t pid)

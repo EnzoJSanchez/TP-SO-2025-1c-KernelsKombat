@@ -104,8 +104,11 @@ void* enviar_a_memoria_proceso_saliente(void* t) {
     int rta = recibir_resp_de_memoria_a_solicitud(fd_memoria);
     if (rta == FINALIZAR_PROCESO_RTA_OK) {
         loguear_metricas(pcb);
-        sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
+        // sem_post(&(semaforos->sem_espacio_liberado_por_proceso));
         sem_post(&(semaforos->hay_espacio_en_memoria));
+        pthread_mutex_lock(&(semaforos->mutex_hay_espacio));
+        hay_espacio = true;
+        pthread_mutex_unlock(&(semaforos->mutex_hay_espacio));
     } else {
         log_trace(logger_kernel, "## MEMORIA no logró finalizar el proceso %d", pcb->pid);
     }
