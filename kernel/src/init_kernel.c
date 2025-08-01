@@ -656,13 +656,20 @@ void desbloquear_pcb_io(uint32_t pid,int socket_io){
     log_lista_bloqueados(io_grupo->procesos_bloqueados);
     sem_post(&semaforos->mutex_procesos_bloqueados_io);
 
-    if(hay_procesos_pendientes_en_bloqueados(io_grupo, io_instancia)){
+    t_pcb* hay_pendiente = hay_procesos_pendientes_en_bloqueados(io_grupo,io_instancia);
+
+    if(hay_pendiente!=NULL){
+
+        bool tiene_pid_bloqueado(void* elemento) {
+        t_pcb* pcb = (t_pcb*)elemento;
+        return pcb->pid == hay_pendiente->pid;
+        }
 
         sem_wait(&semaforos->mutex_procesos_bloqueados_io);
-        t_pcb* pcb_bloqueado = list_remove(io_grupo->procesos_bloqueados,0);
+        list_remove_by_condition(io_grupo->procesos_bloqueados, tiene_pid_bloqueado);
         sem_post(&semaforos->mutex_procesos_bloqueados_io);
-
-        ejecutar_io(io_grupo->nombre,pcb_bloqueado->tiempo_io,pcb_bloqueado->pid, false);
+        
+        ejecutar_io(io_grupo->nombre,hay_pendiente->tiempo_io,hay_pendiente->pid, false);
 
         return;
     }
