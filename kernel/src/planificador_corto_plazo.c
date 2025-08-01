@@ -152,7 +152,7 @@ void *planificar_srt()
                 
             }
 
-            list_destroy_and_destroy_elements(posibles_a_desalojar,free);
+            list_destroy(posibles_a_desalojar);
         }
     }
 }
