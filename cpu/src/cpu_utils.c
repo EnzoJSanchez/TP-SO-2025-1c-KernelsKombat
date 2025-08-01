@@ -166,6 +166,7 @@ void read_en_cache(uint32_t* nro_pag, uint32_t* desplazamiento, char* tamanio, i
         contenido_leido[tamanio_num] = '\0';
         log_info(logger_cpu, "## PID: %u - Acción: LEER - Dirección Física: %u - Valor: %s", proceso_actual->pid,dir_fisica_result, contenido_leido); //LOG OBLIGATORIO
     }
+    free(contenido_leido);
 
 }
 
