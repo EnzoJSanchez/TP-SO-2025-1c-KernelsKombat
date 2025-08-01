@@ -120,79 +120,67 @@ void finalizar_conexion(int socket){
 }
 
 void mover_procesos(t_list* lista_origen, t_list* lista_destino, sem_t* sem_origen, sem_t* sem_destino, t_estado nuevo_estado, uint32_t pid) {
-    if (!list_is_empty(lista_origen)) {
-        sem_wait(sem_origen);
+    t_pcb* pcb = NULL;
 
-        t_pcb* pcb = NULL;
-        if (pid != PID_NO_ESPECIFICADO) {
-            sem_post(sem_origen);
-            pcb = buscar_en_lista_y_cancelar(lista_origen, pid,sem_origen);
-            if (pcb == NULL) {
-                log_warning(logger_kernel, "No se encontró el PID %d en la lista origen", pid);
-                return;
-            }
-        } else {
-            pcb = (t_pcb*)list_remove(lista_origen, 0);
-        }
+    sem_wait(sem_origen);
 
-        char* estado_anterior = estado_to_string(pcb->estado);
-
-        actualizar_metrica_estado(pcb->metricasDeEstado, nuevo_estado);
-
-        uint64_t tiempo_ms = 0;
-        if (pcb->cronometro_estado != NULL) {
-            tiempo_ms = temporal_gettime(pcb->cronometro_estado);
-            temporal_destroy(pcb->cronometro_estado);
-            pcb->cronometro_estado = NULL;
-        }
-
-        actualizar_metrica_tiempo(pcb->metricasDeTiempo, pcb->estado, tiempo_ms);
-
-        pcb->cronometro_estado = temporal_create();
-
+    if (list_is_empty(lista_origen)) {
         sem_post(sem_origen);
+        return;
+    }
 
-        if (nuevo_estado == EXITT) {
-            log_info(logger_kernel, "## (<%d>) - Finaliza el proceso", pcb->pid);
-            log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <EXIT>", pcb->pid, estado_anterior);
+    if (pid != PID_NO_ESPECIFICADO) {
+        sem_post(sem_origen);
+        pcb = buscar_en_lista_y_cancelar(lista_origen, pid, sem_origen);
+        if (pcb == NULL) {
+            log_warning(logger_kernel, "No se encontró el PID %d en la lista origen", pid);
+            return;
+        }
+    } else {
+        pcb = list_remove(lista_origen, 0);
+        sem_post(sem_origen);
+    }
 
-            sem_wait(sem_destino);
-            pcb->estado = nuevo_estado; 
-            list_add(lista_destino, pcb);
-            sem_post(sem_destino);
+    // Protección del PCB
+    pthread_mutex_lock(&pcb->mutex_pcb);
+    char* estado_anterior = estado_to_string(pcb->estado);
+    actualizar_metrica_estado(pcb->metricasDeEstado, nuevo_estado);
 
-            sem_post (&(semaforos->sem_replanificacion));
-            pthread_t hilo_manejo_exit;
-            pthread_create(&hilo_manejo_exit, NULL, enviar_a_memoria_proceso_saliente, (void*)pcb);
-            pthread_detach(hilo_manejo_exit);
-        } else {
-            sem_wait(sem_destino);
-            pcb->estado = nuevo_estado;
-            list_add(lista_destino, pcb);
-            sem_post(sem_destino);
+    uint64_t tiempo_ms = 0;
+    if (pcb->cronometro_estado != NULL) {
+        tiempo_ms = temporal_gettime(pcb->cronometro_estado);
+        temporal_destroy(pcb->cronometro_estado);
+        pcb->cronometro_estado = NULL;
+    }
 
-            if (nuevo_estado == NEW)
-                log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <NEW>", pcb->pid, estado_anterior);
-            else if (nuevo_estado == READY){
-                log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <READY>", pcb->pid, estado_anterior);
-            }
-            else if (nuevo_estado == EXEC)
-                log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <EXEC>", pcb->pid, estado_anterior);
-            else if (nuevo_estado == BLOCKED) {
-                log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <BLOCKED>", pcb->pid, estado_anterior);
-                pthread_t hilo_suspension;
-                pthread_create(&hilo_suspension, NULL, evaluar_suspension, (void*)pcb);
-                pthread_detach(hilo_suspension);
-            } else if (nuevo_estado == SUSPBLOCKED) 
-                log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <SUSPEND BLOCKED>", pcb->pid, estado_anterior);
-            else if (nuevo_estado == SUSPREADY)
-                log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <SUSPEND READY>", pcb->pid, estado_anterior);
-            else
-                log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <%d>", pcb->pid, estado_anterior, nuevo_estado);
+    actualizar_metrica_tiempo(pcb->metricasDeTiempo, pcb->estado, tiempo_ms);
+    pcb->cronometro_estado = temporal_create();
+    pcb->estado = nuevo_estado;
+    pthread_mutex_unlock(&pcb->mutex_pcb);
+
+    sem_wait(sem_destino);
+    list_add(lista_destino, pcb);
+    sem_post(sem_destino);
+
+    if (nuevo_estado == EXITT) {
+        log_info(logger_kernel, "## (<%d>) - Finaliza el proceso", pcb->pid);
+        log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <EXIT>", pcb->pid, estado_anterior);
+        sem_post (&(semaforos->sem_replanificacion));
+
+        pthread_t hilo_manejo_exit;
+        pthread_create(&hilo_manejo_exit, NULL, enviar_a_memoria_proceso_saliente, (void*)pcb);
+        pthread_detach(hilo_manejo_exit);
+    } else {
+        log_info(logger_kernel, "## (%d) Pasa del estado %s al estado <%s>", pcb->pid, estado_anterior, estado_to_string(nuevo_estado));
+
+        if (nuevo_estado == BLOCKED) {
+            // Crea el hilo de suspensión *solo* si corresponde
+            pthread_t hilo_suspension;
+            pthread_create(&hilo_suspension, NULL, evaluar_suspension, (void*)pcb);
+            pthread_detach(hilo_suspension);
         }
     }
 }
-
 
 void pasar_new_a_ready() {
     mover_procesos(lista_new, lista_ready, &(semaforos->mutex_lista_new), &(semaforos->mutex_lista_ready), READY,PID_NO_ESPECIFICADO); 

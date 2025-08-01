@@ -60,7 +60,7 @@ typedef struct{
 }t_cpu;
 extern t_cpu* nueva_cpu;
 
-typedef struct{
+typedef struct {
     uint32_t pid;
     uint32_t pc;
     t_estado estado;
@@ -73,7 +73,10 @@ typedef struct{
     uint64_t tiempo_restante;
     uint64_t tiempo_cpu;
     uint32_t tiempo_io;
-}t_pcb;
+    bool fue_suspendido;                // 🔹 Nuevo campo
+    pthread_mutex_t mutex_pcb;          // Mutex para proteger el PCB
+} t_pcb;
+
 extern t_pcb* pcb_en_ready;
 
 typedef struct{
