@@ -132,6 +132,7 @@ extern sem_t sem_entrada_tp;
 extern sem_t sem_escribir_en_memoria;
 extern sem_t sem_leer_en_memoria;
 extern sem_t sem_esperar_conexion_dispatch;
+extern sem_t sem_valor_tam_pag;
 extern pthread_mutex_t mutex_proceso_actual;
 extern pthread_mutex_t mutex_proceso_interrumpido_actual;
 extern pthread_mutex_t mutex_interrupcion_kernel;

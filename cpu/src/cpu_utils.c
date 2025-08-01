@@ -469,6 +469,7 @@ uint32_t mmu_calcular_dir_fisica(uint32_t* desplazamiento, uint32_t* marco_a_usa
 
 // TLB
 void iniciar_tlb(void){
+    sem_wait(&sem_valor_tam_pag);
     tlb = malloc(sizeof(t_tlb) * cfg_cpu->ENTRADAS_TLB);
     for (int i = 0; i < cfg_cpu->ENTRADAS_TLB; i++){
         tlb[i].validez = 0;
@@ -559,6 +560,7 @@ void vaciar_tlb(void){
 
 // CACHE
 void iniciar_cache(void){
+    sem_wait(&sem_valor_tam_pag);
     cache = malloc(sizeof(t_cache) * cfg_cpu->ENTRADAS_CACHE);
     for (int i = 0; i < cfg_cpu->ENTRADAS_CACHE; i++){
         cache[i].pagina = 0;
@@ -992,6 +994,10 @@ bool realizar_handshake_con_memoria (int socket_cliente){
     tam_pag = *(uint32_t*)list_get(paquete_handshake_memoria, 0);
     entradas_por_tabla = *(uint32_t*)list_get(paquete_handshake_memoria, 1);
     cantidad_niveles_tp = *(uint32_t*)list_get(paquete_handshake_memoria, 2);
+
+    //Avisto que ya tengo el valor de tam_pag para iniciar cache y tlb
+    sem_post(&sem_valor_tam_pag);
+    sem_post(&sem_valor_tam_pag);
 
     // log_trace(logger_cpu, "Los valores recibidos en handshake-memoria tam_pag: %d, cantidad_niveles_pag: %d y cantidad_niveles_tp: %d", tam_pag, entradas_por_tabla, cantidad_niveles_tp);
     list_destroy_and_destroy_elements(paquete_handshake_memoria, free);
