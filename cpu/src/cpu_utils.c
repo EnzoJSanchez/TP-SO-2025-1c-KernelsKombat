@@ -357,8 +357,9 @@ t_list* recibir_paquete_instruccion(int socket_cliente, int* code_num)
             break;
         }
 
-        char* valor = malloc(tamanio);
+        char* valor = malloc(tamanio +1);
         memcpy(valor, buffer + desplazamiento, tamanio);
+        valor[tamanio] = '\0';
         desplazamiento += tamanio;
 
         list_add(valores, valor);
