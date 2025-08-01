@@ -57,9 +57,8 @@ int esperar_cliente(t_log* logger, const char* name, int socket_servidor) {
 
     int socket_cliente = accept(socket_servidor, (void*) &dir_cliente, &tam_direccion);
 
-    //log_trace(logger, "Cliente conectado (a %s)\n", name);
-
-	log_trace(logger, "Se conecto el cliente <%s> correctamente en el socket: %d", name,socket_cliente);
+	if(strcmp(name,"Memoria") == 1)
+		log_trace(logger, "Se conecto el cliente <%s> correctamente en el socket: %d", name,socket_cliente);
 
     return socket_cliente;
 }

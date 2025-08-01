@@ -48,7 +48,7 @@ void iniciar_conexiones(char *ip_memoria) {
                 pthread_detach(hilo_cliente);
                 break;
             case HANDSHAKE_KERNEL:
-                log_info(logger_memoria, "Se conectó Kernel");
+                log_info(logger_memoria, "## Kernel Conectado - FD del socket: <%d>",socket_cliente);
                 pthread_create(&hilo_cliente, NULL, (void*)memoria_atender_kernel, socket_nuevo);
                 pthread_detach(hilo_cliente);
                 break;

@@ -42,11 +42,11 @@ int main(int argc, char *argv[])
     
     inicializar_swapfile(cfg_memoria->PATH_SWAPFILE,cfg_memoria->TAM_MEMORIA / cfg_memoria->TAM_PAGINA,cfg_memoria->TAM_PAGINA);
 
-    log_trace(logger_memoria, "Se inicializo correctamente el swapfile");
+    log_info(logger_memoria, "Se inicializo correctamente el swapfile");
 
     iniciar_conexiones(ip_memoria);
     
-    log_trace(logger_memoria, "Se iniciaron correctamente los servers");
+    log_info(logger_memoria, "Se iniciaron correctamente los servers");
 
     return 0;
 }

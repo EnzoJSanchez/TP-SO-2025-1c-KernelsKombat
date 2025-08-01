@@ -63,7 +63,7 @@ void enviar_respuesta_escribir_memoria(int socket_cpu,op_code op_code) {
 	agregar_a_paquete(paquete, &op_code, sizeof(op_code));
     
     enviar_paquete(paquete,socket_cpu);   
-    log_trace(logger_memoria,"Respuesta de escritura en memoria enviada a CPU correctamente. \n"); 
+    log_info(logger_memoria,"Respuesta de escritura en memoria enviada a CPU correctamente. \n"); 
     eliminar_paquete(paquete);
 
 	return;
@@ -76,7 +76,7 @@ void enviar_respuesta_memoria(int fd_cpu,char* contenido_leido,op_code op_code) 
 
 	if(op_code == LEER_EN_MEMORIA_RTA_OK){
 		uint32_t tam_leido = strlen(contenido_leido);
-		log_trace(logger_memoria, "tamanio enviado: %d", tam_leido);
+		//log_info(logger_memoria, "tamanio enviado: %d", tam_leido);
 		agregar_a_paquete(paquete,&tam_leido, sizeof(uint32_t));
 		agregar_a_paquete(paquete,contenido_leido, tam_leido);
 	}
