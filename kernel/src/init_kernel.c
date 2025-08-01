@@ -672,7 +672,7 @@ void log_lista_bloqueados(t_list* lista) {
     log_info(logger_kernel, "Procesos bloqueados (%d):", list_size(lista));
     for (int i = 0; i < list_size(lista); i++) {
         t_pcb* pcb = list_get(lista, i);
-        log_info(logger_kernel, "PCB BLOQUEADO CON - PID: %d", pcb->pid);
+        // log_info(logger_kernel, "PCB BLOQUEADO CON - PID: %d", pcb->pid);
     }
 }
 
