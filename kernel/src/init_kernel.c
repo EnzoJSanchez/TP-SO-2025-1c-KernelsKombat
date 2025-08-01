@@ -764,15 +764,18 @@ int obtener_socket_interrupt_cpu_por_pid(uint32_t pid) {
 
     pthread_mutex_lock(&(semaforos)->mutex_lista_cpus);
     t_list_iterator* list_iterator = list_iterator_create(cpus_conectadas);
+    t_cpu* cpu;
 
     while (list_iterator_has_next(list_iterator)) {
-        t_cpu* cpu = (t_cpu*) list_iterator_next(list_iterator);
+        cpu = (t_cpu*) list_iterator_next(list_iterator);
 
         if (cpu->pid_ejecutando == pid) {
             socket_interrupt = cpu->socket_interrupt;
             break;
         }
     }
+
+    list_iterator_destroy(list_iterator);
     pthread_mutex_unlock(&(semaforos)->mutex_lista_cpus);
 
 
