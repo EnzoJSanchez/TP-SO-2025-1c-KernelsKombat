@@ -77,8 +77,6 @@ typedef struct {
     pthread_mutex_t mutex_pcb;          // Mutex para proteger el PCB
 } t_pcb;
 
-extern t_pcb* pcb_en_ready;
-
 typedef struct{
     uint32_t pid;
     char* nombre_io;

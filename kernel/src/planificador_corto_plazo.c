@@ -127,7 +127,7 @@ void *planificar_srt()
            
         } else {
             // No hay CPU libre → evaluar desalojo
-            
+            t_pcb* pcb_en_ready = NULL;
             sem_wait(&(semaforos->mutex_lista_ready));
             pthread_mutex_lock(&(semaforos->mutex_pcb_a_ready));
             pcb_en_ready = list_get(lista_ready, 0);
@@ -136,7 +136,15 @@ void *planificar_srt()
 
             // evaluar si dicho proceso tiene una rafaga más corta que los que se encuentran en ejecución
             sem_wait(&(semaforos->mutex_lista_exec));
-            t_list* posibles_a_desalojar = list_filter(lista_exec, tiene_rafaga_mas_larga);
+            t_list* posibles_a_desalojar = list_create();
+
+            for (int i = 0; i < list_size(lista_exec); i++) {
+                t_pcb* candidato = list_get(lista_exec, i);
+
+                if (candidato->estimacion_rafaga > pcb_en_ready->estimacion_rafaga) {
+                    list_add(posibles_a_desalojar,candidato);
+                }
+            }
             sem_post(&(semaforos->mutex_lista_exec));
 
             log_trace(logger_kernel, "Evaluando si (%d) puede desalojar a algún proceso, posibles a desalojar: (%d)", pcb_en_ready->pid, list_size(posibles_a_desalojar));
@@ -157,58 +165,24 @@ void *planificar_srt()
     }
 }
 
-void *planificar_srt2()
-{
-    while (1)
-    {
-        sem_wait(&(semaforos->contador_procesos_en_ready));
-
-        ordenar_cola_ready_sjf();
-
-        int size_espacio_de_cpu;
-        sem_getvalue(&(semaforos->espacio_en_cpu), &size_espacio_de_cpu);
-        if (size_espacio_de_cpu > 0) {
-
-            //asigno a cpu libre
-            sem_wait(&(semaforos->espacio_en_cpu));
-
-            sem_wait(&(semaforos->mutex_lista_ready));
-            t_pcb* pcb_a_ejecutar = list_get(lista_ready, 0);
-            sem_post(&(semaforos->mutex_lista_ready));
-
-            pasar_ready_a_execute(pcb_a_ejecutar->pid);
-            enviar_thread_a_cpu(pcb_a_ejecutar); 
-           
-        } else {
-            // No hay CPU libre → evaluar desalojo
-            
-            sem_wait(&(semaforos->mutex_lista_ready));
-            pthread_mutex_lock(&(semaforos->mutex_pcb_a_ready));
-            pcb_en_ready = list_get(lista_ready, 0);
-            pthread_mutex_unlock(&(semaforos->mutex_pcb_a_ready));
-            sem_post(&(semaforos->mutex_lista_ready));
-
-            bool desalojo = false;
-
-            sem_wait(&(semaforos->mutex_lista_exec));
-            t_pcb* pcb_a_desalojar = list_get(lista_exec, 0);
-            sem_post(&(semaforos->mutex_lista_exec));
-            
-            log_info(logger_kernel, "Enviando interrupción a CPU INTERRUPT");
-            enviar_interrumpir_cpu(pcb_a_desalojar, REPLANIFICACION);
-            log_info(logger_kernel, "## (<%d>) - Desalojo por algoritmo SRT",pcb_a_desalojar->pid);
-            sem_wait(&(semaforos->sem_interrupcion_srt));
-
-            pasar_ready_a_execute(pcb_en_ready->pid);
-            enviar_thread_a_cpu(pcb_en_ready); 
+t_pcb* encontrar_pcb_con_rafaga_mas_larga(t_list* lista, t_pcb* referencia) {
+    for (int i = 0; i < list_size(lista); i++) {
+        t_pcb* candidato = list_get(lista, i);
+        if (candidato->estimacion_rafaga > referencia->estimacion_rafaga) {
+            return candidato;
         }
     }
+    return NULL;
 }
 
+/*
 bool tiene_rafaga_mas_larga(void* ptr){
     t_pcb* pcb = (t_pcb*)ptr;
     return pcb->estimacion_rafaga > pcb_en_ready->estimacion_rafaga;
 }
+*/
+
+
 
 void* tiene_mayor_tiempo_estimado(void* ptr1, void* ptr2){
     t_pcb* proc1 = (t_pcb*)ptr1;
