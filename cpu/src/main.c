@@ -37,7 +37,6 @@ int main(int argc, char *argv[])
 
     if(argc >= 3) free(path_config);
     
-    inicializar_estructuras();
 
     log_trace(logger_cpu, "Iniciando %s", cpu_nombre);
 
@@ -49,6 +48,7 @@ int main(int argc, char *argv[])
     pthread_create(&hilo_memoria, NULL, atender_memoria, &socket_memoria);
     // log_trace(logger_cpu,"Conexión memoria: %d",socket_memoria);
 
+    inicializar_estructuras();
 
     //////////////////////////// CONEXIONES CON KERNEL ////////////////////////////
     pthread_t hilo_cliente_dispatch;

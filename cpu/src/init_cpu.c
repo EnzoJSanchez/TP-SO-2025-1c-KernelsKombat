@@ -34,6 +34,7 @@ sem_t sem_entrada_tp;
 sem_t sem_escribir_en_memoria;
 sem_t sem_leer_en_memoria;
 sem_t sem_esperar_conexion_dispatch;
+sem_t sem_valor_tam_pag;
 pthread_mutex_t mutex_proceso_actual;
 pthread_mutex_t mutex_proceso_interrumpido_actual;
 pthread_mutex_t mutex_interrupcion_kernel;
@@ -58,6 +59,7 @@ void iniciar_semaforos(void){
     sem_init(&sem_escribir_en_memoria, 0, 0);
     sem_init(&sem_leer_en_memoria, 0, 0);
     sem_init(&sem_esperar_conexion_dispatch, 0, 0);
+    sem_init(&sem_valor_tam_pag, 0, 0);
     pthread_mutex_init(&mutex_interrupcion_kernel, NULL);
     pthread_mutex_init(&mutex_proceso_interrumpido_actual, NULL);
     pthread_mutex_init(&mutex_proceso_actual, NULL);
@@ -201,7 +203,6 @@ char * conseguir_nombre_log(){
 void inicializar_estructuras(){
     if (cfg_cpu->ENTRADAS_TLB > 0) iniciar_tlb();
     if (cfg_cpu->ENTRADAS_CACHE > 0) iniciar_cache();
-
 }
 
 void cerrar_programa() {
