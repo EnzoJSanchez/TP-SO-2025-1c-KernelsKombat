@@ -311,9 +311,10 @@ t_io* buscar_io_grupo_por_socket(int socket) {
     pthread_mutex_unlock(&semaforos->mutex_lista_io);
     return NULL;
 }
-bool hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_instancia)
+
+t_pcb* hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_instancia)
 {
-    bool hay_pendientes = false;
+    t_pcb* hay_pendientes = NULL;
 
     sem_wait(&semaforos->mutex_procesos_bloqueados_io);
 
@@ -323,22 +324,21 @@ bool hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_ins
         bool esta_ejecutando_en_otra = false;
 
         sem_wait(&semaforos->mutex_lista_io_instancias);
-        // Reviso si ese mismo proceso está ejecutándose en otra instancia del grupo
         for (int j = 0; j < list_size(grupo->instancias); j++) {
             t_io_instancia* otra_instancia = list_get(grupo->instancias, j);
 
             if (otra_instancia == esta_instancia) continue;
 
-            if (otra_instancia->pid_actual != -1 && otra_instancia->pid_actual == pcb->pid) {
+            if (otra_instancia->pid_actual == pcb->pid) {
                 esta_ejecutando_en_otra = true;
-                break;
+                break;  // no hace falta seguir buscando
             }
         }
         sem_post(&semaforos->mutex_lista_io_instancias);
 
         if (!esta_ejecutando_en_otra) {
-            hay_pendientes = true;
-            break; // con uno que haya alcanza
+            hay_pendientes = pcb;
+            break;  // encontramos uno válido, salimos
         }
     }
 

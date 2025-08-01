@@ -284,5 +284,5 @@ t_io_instancia* buscar_io_instancia(int socket_io, t_io* io_grupo);
 t_io* buscar_io_grupo_por_nombre( char* nombre_io);
 void desconectar_io(int socket);
 t_io* buscar_io_grupo_por_socket(int socket);
-bool hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_instancia);
+t_pcb* hay_procesos_pendientes_en_bloqueados(t_io* grupo, t_io_instancia* esta_instancia);
 #endif /* KERNEL_H_ */
