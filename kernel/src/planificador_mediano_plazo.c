@@ -5,16 +5,16 @@ void* evaluar_suspension(void* arg) {
     sem_wait(&semaforos->mutex_suspension);
     if (pcb->estado == BLOCKED) {
         log_info(logger_kernel, "## (%d) Excedió tiempo en BLOCKED, pasa a SUSP. BLOCKED", pcb->pid);
-        sem_wait(&semaforos->mutex_suspension);
 
         pasar_blocked_a_suspblocked(pcb->pid);
+
         notificar_suspension_memoria(pcb);
-        
-        sem_post(&semaforos->mutex_suspension);
     }
+    sem_post(&semaforos->mutex_suspension);
 
     return NULL;
 }
+
 
 
 void notificar_suspension_memoria(t_pcb* un_pcb){
